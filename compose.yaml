@@ -1,0 +1,20 @@
+name: teachmatch
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: teachmatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-teachmatch_local_only}
+      POSTGRES_DB: teachmatch
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - teachmatch_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teachmatch -d teachmatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+volumes:
+  teachmatch_pgdata:

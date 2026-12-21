@@ -1,0 +1,1 @@
+export default function Loading() { return <main className="container loading-state" id="main-content" aria-busy="true" aria-label="กำลังโหลด"><div className="skeleton skeleton-title"/><div className="jobs-grid">{[1, 2, 3].map(i => <div className="skeleton skeleton-card" key={i}/>)}</div></main>; }
