@@ -1,0 +1,90 @@
+name: CI
+
+# Required checks for main. The job names below are what the GitHub ruleset
+# requires; rename a job only together with the ruleset.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Explicit bash runs with -eo pipefail, so a failing command in a pipe fails the step.
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  migrations:
+    name: Migrations on PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        # Same major version as the Supabase database (17.x).
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: teachmatch
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      # A throwaway database inside this job; never the production one.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/teachmatch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # Production records a checksum per applied migration and refuses to deploy
+      # when one changes, which a fresh database here would not notice.
+      - name: Applied migrations are unchanged
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only --diff-filter=MDR HEAD^1 HEAD -- database/migrations)
+          if [ -n "$changed" ]; then
+            echo "::error::Existing migrations must not be edited, renamed or deleted. Add a new numbered file instead."
+            echo "$changed"
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - name: Second run applies nothing
+        run: |
+          npm run db:migrate | tee second-run.log
+          if grep -q '^Applied ' second-run.log; then
+            echo "::error::A second migration run applied files again."
+            exit 1
+          fi

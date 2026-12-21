@@ -31,7 +31,7 @@
 
 - Supabase **หยุดโปรเจ็กต์อัตโนมัติ (pause) เมื่อมีการใช้งานน้อยติดต่อกัน 7 วัน** ระหว่างนั้นเว็บจะต่อฐานข้อมูลไม่ได้ Supabase จะส่งอีเมลเตือนล่วงหน้า กู้คืนได้ที่ Dashboard โดยกด **Resume project** ข้อมูลไม่หาย
 - ฐานข้อมูลได้ 500 MB ไฟล์ PDF ที่อัปโหลดบน Vercel เก็บใน PostgreSQL ไฟล์ละไม่เกิน 4 MB จึงกินพื้นที่เร็ว ควรย้ายไป object storage ก่อนเปิดรับผู้ใช้จำนวนมาก (ดู H4 ใน [system-design-review.md](system-design-review.md))
-- build ของ Preview จะพังด้วย "DATABASE_URL is missing" เพราะตั้งฐานข้อมูลไว้เฉพาะ Production ถ้าต้องการ Preview ที่ใช้งานได้ ให้สร้างโปรเจ็กต์ Supabase แยกแล้วตั้งตัวแปรชุดเดียวกันเฉพาะ Preview
+- Preview deploy ถูกปิดไว้ใน `vercel.json` (`git.deploymentEnabled` ให้ deploy เฉพาะ `main`) เพราะตั้งฐานข้อมูลไว้เฉพาะ Production ถ้าต้องการ Preview ที่ใช้งานได้ ให้สร้างโปรเจ็กต์ Supabase แยก ตั้งตัวแปรชุดเดียวกันเฉพาะ Preview แล้วลบบรรทัด `"**": false`
 
 Vercel ให้ URL ของ production และ branch ผ่าน system environment variables หากเพิ่มโดเมนที่ไม่ได้อยู่ในตัวแปรเหล่านั้น ให้ตั้ง `APP_URL` เป็น URL จริง เช่น `https://jobs.example.com` และ redeploy
 
@@ -41,7 +41,28 @@ Vercel ให้เฉพาะ**เจ้าของ repository** ที่อ
 
 1. เจ้าของ repo login Vercel ด้วย GitHub แล้วกด **Add New… → Project** และ **Import** `NarueponMU/teacher-jobs` ถ้าไม่เห็น repo ให้กด **Adjust GitHub App Permissions** แล้วเพิ่ม repo นี้ใน **Repository access** ถ้ามีโปรเจ็กต์อยู่แล้ว ให้เชื่อมที่ **Settings → Git** แทน
 2. Vercel เลือก `main` เป็น Production Branch ให้อัตโนมัติ เปลี่ยนได้ที่ **Settings → Environments → Production → Branch Tracking**
-3. หลังจากนั้น commit และ `git push origin main` ตามปกติ Vercel จะ build และ deploy อัตโนมัติ ติดตามผลที่ **Deployments**
+3. หลังจากนั้นทุก commit ที่เข้า `main` Vercel จะ build และ deploy อัตโนมัติ ติดตามผลที่ **Deployments** เมื่อตั้ง ruleset ตามหัวข้อถัดไปแล้ว โค้ดจะเข้า `main` ได้ผ่าน PR ที่ CI ผ่านเท่านั้น
 4. บนแผน Hobby กับ repo แบบ private commit ของคนอื่นจะไม่ถูก deploy เอง แต่จะขึ้นไปพร้อม commit ถัดไปของเจ้าของ ถ้าต้องการให้ทุกคน deploy ได้ ให้ใช้แผน Pro หรือทำ repo เป็น public
 
 ถ้ายังไม่ได้เชื่อม Git สามารถ deploy รอบใหม่ด้วย `vercel --prod` จากโฟลเดอร์ที่ลิงก์กับโปรเจ็กต์แล้ว
+
+## ตรวจโค้ดก่อนขึ้น production
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) รันสองงานทุกครั้งที่เปิดหรืออัปเดต PR และทุกครั้งที่ `main` เปลี่ยน
+
+- **Typecheck, lint, test, build**
+- **Migrations on PostgreSQL** รัน migration ทั้งหมดบน PostgreSQL 17 ชั่วคราวใน CI แล้วรันซ้ำเพื่อยืนยันว่ารอบสองไม่ทำอะไร ใน PR งานนี้ยังไม่ยอมให้แก้ เปลี่ยนชื่อ หรือลบไฟล์ migration เดิม เพราะ production เก็บ checksum ไว้และจะ deploy ไม่ผ่าน
+
+Vercel deploy ทุก commit บน `main` ทันทีโดยไม่รอ CI จึงต้องกั้นที่ GitHub ให้ `main` รับโค้ดจาก PR ที่ CI ผ่านแล้วเท่านั้น ตั้งครั้งเดียวหลังจาก CI รันครั้งแรกแล้ว เพราะ GitHub ค้นชื่อ check ได้เมื่อเคยรันมาก่อน
+
+1. GitHub → repo → **Settings → Rules → Rulesets → New ruleset → New branch ruleset**
+2. ตั้งชื่อ `main` ให้ **Enforcement status** เป็น **Active** และเว้น **Bypass list** ว่างไว้ กฎจะได้ใช้กับเจ้าของ repo ด้วย
+3. **Target branches → Add target → Include default branch**
+4. เปิดกฎเหล่านี้
+   - **Restrict deletions** และ **Block force pushes**
+   - **Require linear history**
+   - **Require a pull request before merging** ตั้ง **Allowed merge methods** เป็น **Squash** ส่วน **Required approvals** ตั้ง `1` ถ้ามีอีกคนรีวิวให้ได้ทุกครั้ง (คนเปิด PR อนุมัติ PR ของตัวเองไม่ได้) ถ้าไม่มีให้ตั้ง `0`
+   - **Require status checks to pass** เปิด **Require branches to be up to date before merging** แล้ว **Add checks** เลือก `Typecheck, lint, test, build` และ `Migrations on PostgreSQL`
+5. กด **Create**
+
+หลังจากนี้ทำงานบน branch แล้วเปิด PR เข้า `main` เมื่อ CI ผ่านจึงกด **Squash and merge** แล้ว Vercel จะ deploy commit นั้นขึ้น production ถ้าเปลี่ยนชื่องานใน `ci.yml` ต้องแก้ชื่อ check ใน ruleset ด้วย ไม่เช่นนั้นจะ merge ไม่ได้
