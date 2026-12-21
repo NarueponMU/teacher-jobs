@@ -4,7 +4,7 @@ Production on Vercel uses Supabase as plain PostgreSQL only: the app connects fr
 
 Connection facts this setup depends on:
 
-- Supabase signs its certificates with its own CA (Supabase Root 2021 CA). Set `DATABASE_CA_CERT` to the PEM from Database Settings → SSL Configuration; the app then verifies the CA and hostname. On Vercel the app refuses to connect without TLS, because Supabase also accepts unencrypted connections.
+- Supabase signs its certificates with its own CA (Supabase Root 2021 CA), which Node does not trust by default. The app bundles that CA (`src/lib/supabase-ca.ts`, valid until 2031-04-26) and uses it automatically for `*.supabase.com` and `*.supabase.co` hosts, verifying CA and hostname. `DATABASE_CA_CERT` overrides it with another PEM. On Vercel the app refuses to connect without TLS, because Supabase also accepts unencrypted connections.
 - Use the shared pooler: transaction mode (port 6543) for `DATABASE_URL` and session mode (port 5432) for `DATABASE_URL_UNPOOLED`. The direct connection is IPv6-only on the free plan and unreachable from Vercel. The app issues only unnamed parameterized queries and keeps no session state, so transaction mode is safe.
 - Turn off the Data API: Supabase grants `anon` access to new tables in `public`, where the migrations create every table.
 

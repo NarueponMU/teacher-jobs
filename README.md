@@ -24,7 +24,7 @@ npm run demo
 
 ## Deploy บน Vercel
 
-ดู [การตั้งค่า Vercel, Supabase และ deploy อัตโนมัติจาก GitHub](docs/vercel.md) ฐานข้อมูลบน Supabase ต้องตั้ง `DATABASE_CA_CERT` เป็น certificate จาก Supabase ด้วย บน Vercel แอปจะไม่ยอมเชื่อมต่อฐานข้อมูลแบบไม่เข้ารหัส
+ดู [การตั้งค่า Vercel, Supabase และ deploy อัตโนมัติจาก GitHub](docs/vercel.md) แอปฝัง CA ของ Supabase ไว้แล้วและตรวจ certificate ให้อัตโนมัติ บน Vercel แอปจะไม่ยอมเชื่อมต่อฐานข้อมูลแบบไม่เข้ารหัส
 
 ตั้ง `TRUST_PROXY=true` ใน Environment Variables ของ Vercel ด้วย เพื่อให้การจำกัดจำนวนครั้งสมัครสมาชิกและเข้าสู่ระบบแยกตาม IP ของผู้ใช้ (ดูหัวข้อถัดไป)
 
