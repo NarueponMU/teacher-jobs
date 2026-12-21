@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { postgresPoolConfig } from './db-config.ts';
 type Query = <T = Record<string, unknown>>(sql: string, values?: unknown[]) => Promise<T[]>;
 const context = new AsyncLocalStorage<Query>();
 const globalDb = globalThis as unknown as {
@@ -50,10 +51,9 @@ async function createDatabase() {
                 }
             }), close: async () => { db.close(); } };
     }
-    if (!process.env.DATABASE_URL)
-        throw new Error('DATABASE_URL is missing. See README or run npm run demo.');
+    const target = postgresPoolConfig();
     const { Pool } = await import(/* webpackIgnore: true */ 'pg');
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, connectionTimeoutMillis: 5000 });
+    const pool = new Pool({ ...target, max: 10, connectionTimeoutMillis: 5000 });
     const query: Query = async <T>(sql: string, values: unknown[] = []) => {
         const scoped = context.getStore();
         if (scoped)
