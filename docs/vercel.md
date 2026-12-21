@@ -53,16 +53,18 @@ Vercel ให้เฉพาะ**เจ้าของ repository** ที่อ
 - **Typecheck, lint, test, build**
 - **Migrations on PostgreSQL** รัน migration ทั้งหมดบน PostgreSQL 17 ชั่วคราวใน CI แล้วรันซ้ำเพื่อยืนยันว่ารอบสองไม่ทำอะไร ใน PR งานนี้ยังไม่ยอมให้แก้ เปลี่ยนชื่อ หรือลบไฟล์ migration เดิม เพราะ production เก็บ checksum ไว้และจะ deploy ไม่ผ่าน
 
-Vercel deploy ทุก commit บน `main` ทันทีโดยไม่รอ CI จึงต้องกั้นที่ GitHub ให้ `main` รับโค้ดจาก PR ที่ CI ผ่านแล้วเท่านั้น ตั้งครั้งเดียวหลังจาก CI รันครั้งแรกแล้ว เพราะ GitHub ค้นชื่อ check ได้เมื่อเคยรันมาก่อน
+Vercel deploy ทุก commit บน `main` ทันทีโดยไม่รอ CI จึงกั้นที่ GitHub ให้ `main` รับโค้ดจาก PR ที่ผ่านการตรวจแล้วเท่านั้น ตอนนี้ตั้งไว้ดังนี้ ถ้าต้องตั้งใหม่ให้ทำตามลำดับเดียวกัน
 
-1. GitHub → repo → **Settings → Rules → Rulesets → New ruleset → New branch ruleset**
-2. ตั้งชื่อ `main` ให้ **Enforcement status** เป็น **Active** และเว้น **Bypass list** ว่างไว้ กฎจะได้ใช้กับเจ้าของ repo ด้วย
-3. **Target branches → Add target → Include default branch**
-4. เปิดกฎเหล่านี้
+1. **Settings → Advanced Security → CodeQL analysis → Set up → Default** แล้วรอให้สแกนรอบแรกเสร็จ ถ้ายังไม่เคยสแกน กฎ code scanning จะบล็อกทุก PR
+2. **Settings → General → Pull Requests** ให้ merge ได้แบบ **Allow squash merging** อย่างเดียว และเปิด **Always suggest updating pull request branches**, **Allow auto-merge**, **Automatically delete head branches**
+3. **Settings → Rules → Rulesets → New ruleset → New branch ruleset** ชื่อ `main` ตั้ง **Enforcement status** เป็น **Active** เว้น **Bypass list** ว่างไว้ให้กฎใช้กับเจ้าของ repo ด้วย และ **Add target → Include default branch** แล้วเปิดกฎเหล่านี้
    - **Restrict deletions** และ **Block force pushes**
-   - **Require linear history**
-   - **Require a pull request before merging** ตั้ง **Allowed merge methods** เป็น **Squash** ส่วน **Required approvals** ตั้ง `1` ถ้ามีอีกคนรีวิวให้ได้ทุกครั้ง (คนเปิด PR อนุมัติ PR ของตัวเองไม่ได้) ถ้าไม่มีให้ตั้ง `0`
-   - **Require status checks to pass** เปิด **Require branches to be up to date before merging** แล้ว **Add checks** เลือก `Typecheck, lint, test, build` และ `Migrations on PostgreSQL`
-5. กด **Create**
+   - **Require a pull request before merging** โดย **Required approvals** เป็น `0` เปิด **Require conversation resolution before merging** และ **Allowed merge methods** เป็น **Squash**
+   - **Require status checks to pass** เปิด **Require branches to be up to date before merging** แล้ว **Add checks** เลือก `Typecheck, lint, test, build` และ `Migrations on PostgreSQL` ที่มีแหล่งเป็น **GitHub Actions** ทั้งคู่ ผู้มีสิทธิ์ write จะปลอมสถานะ check ชื่อเดียวกันไม่ได้ ชื่อจะค้นเจอเมื่อ CI เคยรันแล้ว
+   - **Require code scanning results** ใช้ **CodeQL** บล็อกเมื่อเจอ security alert ระดับ **High or higher** หรือ alert ระดับ **Errors**
 
-หลังจากนี้ทำงานบน branch แล้วเปิด PR เข้า `main` เมื่อ CI ผ่านจึงกด **Squash and merge** แล้ว Vercel จะ deploy commit นั้นขึ้น production ถ้าเปลี่ยนชื่องานใน `ci.yml` ต้องแก้ชื่อ check ใน ruleset ด้วย ไม่เช่นนั้นจะ merge ไม่ได้
+GitHub จะขอรหัสยืนยันตัวตน (Confirm access) ก่อนบันทึก ruleset
+
+ไม่ได้เปิด **Require linear history** เพราะ merge แบบ Squash อย่างเดียวให้ผลเท่ากันอยู่แล้ว และไม่ได้เปิด **Require signed commits** เพราะต้องให้ทุก commit ใน PR มีลายเซ็นก่อน ถ้ามีคนรีวิวให้กันได้ทุกครั้ง ให้เพิ่ม **Required approvals** เป็น `1` พร้อมเปิด **Dismiss stale pull request approvals when new commits are pushed** และ **Require approval of the most recent reviewable push**
+
+วิธีทำงานหลังจากนี้: สร้าง branch แล้วเปิด PR เข้า `main` กด **Enable auto-merge** แล้ว GitHub จะ squash merge ให้เองเมื่อ CI และ CodeQL ผ่าน จากนั้น Vercel จะ deploy commit นั้นขึ้น production ถ้า `main` มีโค้ดใหม่ระหว่างนั้น กด **Update branch** ใน PR ก่อน ถ้าเปลี่ยนชื่องานใน `ci.yml` ต้องแก้ชื่อ check ใน ruleset ด้วย ไม่เช่นนั้นจะ merge ไม่ได้
