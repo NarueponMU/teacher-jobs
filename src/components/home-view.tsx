@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Search, MapPin, ChevronDown, Calculator, Languages, FlaskConical, BookOpen, Palette, Monitor, Heart, Globe, Baby } from 'lucide-react';
+import { ArrowRight, Search, MapPin, ChevronDown, Megaphone, Calculator, Languages, FlaskConical, BookOpen, Palette, Monitor, Heart, Globe, Baby } from 'lucide-react';
 import { ButtonLink, EmptyState, JobCard, SchoolCard, SectionHeading } from './ui';
 import type { JobView, School, Subject, Profile } from '@/lib/types';
 import { provinces } from '@/messages/th';
@@ -24,31 +24,58 @@ const steps = [
     { title: 'สมัครแล้วติดตามผล', description: 'ส่งใบสมัครได้หลายโรงเรียน เห็นสถานะและนัดสัมภาษณ์ในที่เดียว' },
 ];
 
-function NoticeBoard({ jobs, total }: { jobs: JobView[]; total: number }) {
+/** The newest openings, shown on the screen of a laptop whose lid opens when the page loads. */
+function LatestJobsLaptop({ jobs, total }: { jobs: JobView[]; total: number }) {
     const latest = [...jobs].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '')).slice(0, 4);
-    return <aside className="notice-board" aria-labelledby="notice-board-title">
-        <div className="notice-board-head">
-            <h2 id="notice-board-title">ประกาศรับสมัครล่าสุด</h2>
-            <span>{total} ตำแหน่งเปิดรับ</span>
+    return <aside className="mb-stage" aria-labelledby="latest-jobs-title">
+        <div className="mb-float">
+            <div className="macbook">
+                <div className="mb-lid">
+                    <div className="mb-lid-back" aria-hidden="true"/>
+                    <div className="mb-display">
+                        <div className="mb-screen">
+                            <div className="mb-app">
+                                <div className="mb-titlebar" aria-hidden="true">
+                                    <span className="mb-lights"><span/><span/><span/></span>
+                                    <span>TeachMatch</span>
+                                </div>
+                                <div className="mb-app-head">
+                                    <h2 id="latest-jobs-title">ประกาศรับสมัครล่าสุด</h2>
+                                    <span>{total} ตำแหน่งเปิดรับ</span>
+                                </div>
+                                {latest.length ? <ul className="mb-list">
+                                    {latest.map((job, index) => {
+                                        const remaining = daysLeft(job.closes_at);
+                                        return <li key={job.id} style={{ '--i': index } as React.CSSProperties}>
+                                            <Link href={`/jobs/${job.id}`}>
+                                                <span className="mb-row-main">
+                                                    <b>{job.title}</b>
+                                                    <small>{job.school_name}, {job.province}</small>
+                                                </span>
+                                                <span className="mb-row-side">
+                                                    <span className={remaining <= 14 ? 'is-soon' : undefined}>ปิดรับใน {remaining} วัน</span>
+                                                    <small>{job.salary_min === null ? 'เงินเดือนตามตกลง' : `เริ่ม ${money(job.salary_min)} บาท`}</small>
+                                                </span>
+                                            </Link>
+                                        </li>;
+                                    })}
+                                </ul> : <div className="mb-empty">
+                                    <span className="mb-empty-icon" aria-hidden="true"><Megaphone size={22}/></span>
+                                    <p>ยังไม่มีประกาศที่เปิดรับในตอนนี้</p>
+                                    <small>ประกาศใหม่จากโรงเรียนที่ผ่านการยืนยันจะแสดงที่นี่</small>
+                                </div>}
+                                <Link href="/jobs?sort=latest" className="mb-more">ดูประกาศทั้งหมด<ArrowRight size={15} aria-hidden="true"/></Link>
+                            </div>
+                            <span className="mb-glare" aria-hidden="true"/>
+                        </div>
+                        <span className="mb-notch" aria-hidden="true"/>
+                    </div>
+                </div>
+                <div className="mb-deck" aria-hidden="true"/>
+                <div className="mb-front" aria-hidden="true"/>
+            </div>
+            <div className="mb-shadow" aria-hidden="true"/>
         </div>
-        {latest.length ? <ul className="notice-board-list">
-            {latest.map(job => {
-                const remaining = daysLeft(job.closes_at);
-                return <li key={job.id}>
-                    <Link href={`/jobs/${job.id}`}>
-                        <span className="notice-row-main">
-                            <b>{job.title}</b>
-                            <small>{job.school_name}, {job.province}</small>
-                        </span>
-                        <span className="notice-row-side">
-                            <span className={remaining <= 14 ? 'is-soon' : undefined}>ปิดรับใน {remaining} วัน</span>
-                            <small>{job.salary_min === null ? 'เงินเดือนตามตกลง' : `เริ่ม ${money(job.salary_min)} บาท`}</small>
-                        </span>
-                    </Link>
-                </li>;
-            })}
-        </ul> : <p className="notice-board-empty">ยังไม่มีประกาศที่เปิดรับในตอนนี้</p>}
-        <Link href="/jobs?sort=latest" className="notice-board-more">ดูประกาศทั้งหมด<ArrowRight size={16} aria-hidden="true"/></Link>
     </aside>;
 }
 
@@ -94,7 +121,7 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
                         </ul>
                     </div>
                 </div>
-                <NoticeBoard jobs={jobs} total={jobs.length}/>
+                <LatestJobsLaptop jobs={jobs} total={jobs.length}/>
             </div>
         </section>
 
