@@ -18,8 +18,6 @@ test('database-backed end-to-end recruitment services', async (t) => {
         for (const name of (await readdir('database/migrations')).filter(n => n.endsWith('.sql')).sort())
             for (const statement of (await readFile('database/migrations/' + name, 'utf8')).split(';').map(s => s.trim()).filter(Boolean))
                 await query(statement);
-        await query("INSERT INTO subjects(id,name,category) VALUES('math','คณิตศาสตร์','หลัก')");
-        await query("INSERT INTO subjects(id,name,category) VALUES('english','ภาษาอังกฤษ','หลัก')");
         const admin: User = { id: id(), name: 'Test Admin', email: 'admin@example.test', role: 'ADMIN', active: 1, created_at: now() };
         await query('INSERT INTO users(id,name,email,password_hash,role,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6)', [admin.id, admin.name, admin.email, await hashPassword('AdminPassword123'), admin.role, now()]);
         const teacherResult = await register({ name: 'Teacher One', email: 'teacher@example.test', password: 'TeacherPassword123', role: 'TEACHER', consent: true });

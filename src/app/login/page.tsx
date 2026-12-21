@@ -5,4 +5,4 @@ export default async function Login({ searchParams }: {
     searchParams: Promise<{
         next?: string;
     }>;
-}) { const params = await searchParams; return <AuthLayout><AuthForm next={params.next}/></AuthLayout>; }
+}) { const params = await searchParams; return <AuthLayout><AuthForm next={params.next} allowDemoAccounts={process.env.VERCEL !== '1'}/></AuthLayout>; }

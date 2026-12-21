@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { LoaderCircle, UploadCloud, FileText } from 'lucide-react';
 import type { ReactNode, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { api } from './actions';
+import { MAX_PDF_BYTES, MAX_PDF_MB, PDF_SIZE_ERROR } from '@/lib/document-limits';
 export function useMutation(endpoint: string) {
     const router = useRouter();
     const [pending, setPending] = useState(false);
@@ -95,12 +96,12 @@ export function DocumentUpload({ value, onChange, label = 'Resume PDF' }: {
     const [pending, setPending] = useState(false);
     const input = useRef<HTMLInputElement>(null);
     const id = useId();
-    return <div><label htmlFor={id} className="help-text" style={{ marginBottom: 8 }}>{label}</label><div className="upload-box">{value ? <FileText size={27}/> : <UploadCloud size={27}/>}<div style={{ minWidth: 0, flex: 1 }}><p>{name || (value ? 'มีเอกสารแล้ว เลือกไฟล์ใหม่เพื่อแทนที่' : 'แนบเอกสาร PDF')}</p><small id={`${id}-hint`}>ขนาดไม่เกิน 5 MB · เก็บเป็นเอกสารส่วนตัว</small>{value && <a href={`/api/documents/${value}`} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 10, display: 'block' }}>เปิดเอกสารปัจจุบัน</a>}</div><input ref={input} id={id} aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`} aria-invalid={error ? true : undefined} type="file" accept="application/pdf,.pdf" disabled={pending} onChange={async (e) => {
+    return <div><label htmlFor={id} className="help-text" style={{ marginBottom: 8 }}>{label}</label><div className="upload-box">{value ? <FileText size={27}/> : <UploadCloud size={27}/>}<div style={{ minWidth: 0, flex: 1 }}><p>{name || (value ? 'มีเอกสารแล้ว เลือกไฟล์ใหม่เพื่อแทนที่' : 'แนบเอกสาร PDF')}</p><small id={`${id}-hint`}>ขนาดไม่เกิน {MAX_PDF_MB} MB · เก็บเป็นเอกสารส่วนตัว</small>{value && <a href={`/api/documents/${value}`} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 10, display: 'block' }}>เปิดเอกสารปัจจุบัน</a>}</div><input ref={input} id={id} aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`} aria-invalid={error ? true : undefined} type="file" accept="application/pdf,.pdf" disabled={pending} onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file)
                 return;
-            if (file.size > 5 * 1024 * 1024) {
-                setError('ไฟล์ต้องมีขนาดไม่เกิน 5 MB');
+            if (file.size > MAX_PDF_BYTES) {
+                setError(PDF_SIZE_ERROR);
                 e.target.value = '';
                 return;
             }

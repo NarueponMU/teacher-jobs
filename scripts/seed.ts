@@ -20,9 +20,6 @@ try {
         const documentsPath = path.resolve(process.env.PRIVATE_DOCUMENT_DIR || '.data/private-documents');
         await mkdir(documentsPath, { recursive: true });
         await transaction(async () => {
-            const subjects = [['thai', 'ภาษาไทย', 'กลุ่มสาระหลัก'], ['math', 'คณิตศาสตร์', 'กลุ่มสาระหลัก'], ['science', 'วิทยาศาสตร์และเทคโนโลยี', 'กลุ่มสาระหลัก'], ['social', 'สังคมศึกษา ศาสนา และวัฒนธรรม', 'กลุ่มสาระหลัก'], ['health', 'สุขศึกษาและพลศึกษา', 'กลุ่มสาระหลัก'], ['art', 'ศิลปะ', 'กลุ่มสาระหลัก'], ['career', 'การงานอาชีพ', 'กลุ่มสาระหลัก'], ['english', 'ภาษาต่างประเทศ', 'กลุ่มสาระหลัก'], ['early', 'ปฐมวัย', 'เพิ่มเติม'], ['coding', 'Coding / Robotics', 'เพิ่มเติม'], ['special', 'การศึกษาพิเศษ', 'เพิ่มเติม'], ['music', 'ดนตรี', 'เพิ่มเติม'], ['guidance', 'แนะแนว', 'เพิ่มเติม']];
-            for (const [subjectId, name, category] of subjects)
-                await query('INSERT INTO subjects(id,name,category) VALUES($1,$2,$3)', [subjectId, name, category]);
             async function user(userId: string, name: string, email: string, role: string) { await query('INSERT INTO users(id,name,email,password_hash,role,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6)', [userId, name, email, password, role, now()]); }
             await user('admin-demo', 'ผู้ดูแล TeachMatch', 'admin@teachmatch.local', 'ADMIN');
             const schoolData = [

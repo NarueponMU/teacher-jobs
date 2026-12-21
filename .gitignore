@@ -17,3 +17,6 @@ backups/
 
 .agents/
 CODEX-HANDOFF.md
+
+.vercel/
+.vercel

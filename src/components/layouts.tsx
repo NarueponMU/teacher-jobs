@@ -6,7 +6,7 @@ import { PublicNav, PortalLinks, PortalMobileNav } from './navigation';
 import { Brand, Badge } from './ui';
 import { ActionButton } from './actions';
 import { getNotifications } from '@/repositories';
-export function DemoBanner() { return <div className="demo-banner"><span className="demo-dot"/>โหมดทดลอง · โรงเรียน บุคคล และประกาศงานเป็นข้อมูลสมมติ</div>; }
+export function DemoBanner() { return process.env.VERCEL !== '1' && <div className="demo-banner"><span className="demo-dot"/>โหมดทดลอง · โรงเรียน บุคคล และประกาศงานเป็นข้อมูลสมมติ</div>; }
 export function Footer() { return <footer className="site-footer"><div className="container footer-grid"><div><Brand /><p className="muted">ทุกการสอนมีคุณค่า<br />ทุกเส้นทางเริ่มต้นด้วยโอกาสที่ใช่</p></div><div><h4>สำหรับคุณครู</h4><Link href="/jobs">ค้นหางานครู</Link><Link href="/schools">รู้จักโรงเรียน</Link><Link href="/register">สร้างโปรไฟล์</Link></div><div><h4>สำหรับโรงเรียน</h4><Link href="/for-schools">ค้นหาครูที่เหมาะสม</Link><Link href="/register?role=SCHOOL">ลงทะเบียนโรงเรียน</Link><Link href="/login">จัดการประกาศงาน</Link></div><div><h4>TeachMatch</h4><Link href="/about">เกี่ยวกับเรา</Link><Link href="/privacy">นโยบายความเป็นส่วนตัว</Link><Link href="/terms">เงื่อนไขการใช้งาน</Link></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} TeachMatch · Functional prototype</span><span>ออกแบบเพื่อครูและโรงเรียนในประเทศไทย <HeartHandshake size={15}/></span></div></footer>; }
 export function PublicLayout({ user, children }: {
     user: User | null;

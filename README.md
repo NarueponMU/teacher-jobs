@@ -22,6 +22,10 @@ npm run demo
 
 หยุดด้วย `Control+C` แล้วเปิดใหม่ด้วย `npm run demo` ข้อมูลเดิมจะไม่ถูกเขียนทับ
 
+## Deploy บน Vercel
+
+ดู [การตั้งค่า Vercel, PostgreSQL และ deploy อัตโนมัติจาก GitHub](docs/vercel.md)
+
 ## บัญชีทดลอง
 
 ใช้ได้หลังรัน seed เท่านั้น รหัสผ่านทุกบัญชีคือ **`TeachMatch!2026`**

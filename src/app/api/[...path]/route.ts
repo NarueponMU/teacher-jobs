@@ -7,6 +7,7 @@ import { login, register, tokenHash, rateLimit } from '@/services/auth';
 import { saveProfile, saveSchool, submitVerification, saveJob, setJobStatus, adminAction } from '@/services/organizations';
 import { applyToJob, setApplicationStatus, scheduleInterview, respondInterview, addNote } from '@/services/applications';
 import { uploadDocument, downloadDocument } from '@/services/documents';
+import { MAX_PDF_BYTES } from '@/lib/document-limits';
 import { getJob } from '@/repositories';
 import type { ApplicationStatus } from '@/lib/types';
 export const runtime = 'nodejs';
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest, context: Context) {
         const path = (await context.params).path.join('/');
         if (path === 'health') {
             try {
-                await query('SELECT 1 AS ok');
+                await query('SELECT id FROM subjects LIMIT 1');
                 return NextResponse.json({ status: 'ok', database: process.env.DATABASE_DRIVER === 'sqlite' ? 'sqlite-demo' : 'postgresql' });
             }
             catch {
@@ -78,14 +79,23 @@ export async function GET(request: NextRequest, context: Context) {
 }
 export async function POST(request: NextRequest, context: Context) {
     try {
-        const allowed = new Set([process.env.APP_URL || 'http://localhost:3100', ...(process.env.NODE_ENV === 'development' ? ['http://127.0.0.1:3100'] : [])]);
+        const allowed = new Set<string>();
+        if (process.env.APP_URL) allowed.add(process.env.APP_URL);
+        if (process.env.VERCEL === '1') {
+            for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : undefined]) {
+                if (host) allowed.add(`https://${host}`);
+            }
+        } else {
+            if (!process.env.APP_URL) allowed.add('http://localhost:3100');
+            if (process.env.NODE_ENV === 'development') allowed.add('http://127.0.0.1:3100');
+        }
         assert(allowed.has(request.headers.get('origin') || ''), 'ไม่อนุญาตคำขอจากเว็บไซต์นี้', 403);
         const route = (await context.params).path.join('/');
         if (route === 'documents') {
             const user = await currentUser();
             assert(user, 'กรุณาเข้าสู่ระบบ', 401);
             await rateLimit('upload:' + user.id, 20, 60);
-            const bytes = await boundedBody(request, 6 * 1024 * 1024);
+            const bytes = await boundedBody(request, MAX_PDF_BYTES + 256 * 1024);
             const form = await new Request(request.url, { method: 'POST', headers: { 'Content-Type': request.headers.get('content-type') || '' }, body: bytes }).formData();
             const file = form.get('file');
             assert(file instanceof File, 'กรุณาเลือกไฟล์');
