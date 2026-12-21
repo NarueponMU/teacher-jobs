@@ -4314,3 +4314,175 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .notification-item { flex-wrap: wrap; }
   .toolbar input, .toolbar select { max-width: 100%; }
 }
+
+/* Job search controls share a single field border and a consistent height. */
+.job-search-header {
+  padding-block: 28px;
+}
+.job-search-header h1 {
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.3;
+}
+.job-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 24%) auto;
+  align-items: end;
+  gap: 12px;
+  max-width: 960px;
+  margin-top: 20px;
+}
+.job-search-control {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.job-search-control > label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.job-control-input {
+  position: relative;
+  min-width: 0;
+}
+.job-control-input :is(input, select) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.job-control-input select {
+  appearance: none;
+  padding-inline-end: 34px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.job-control-input :is(input, select):hover,
+.job-control-input :is(input, select):focus {
+  border-color: var(--green);
+}
+.job-control-input :is(input, select):focus-visible {
+  outline-offset: 2px;
+}
+.job-control-input.with-leading-icon :is(input, select) {
+  padding-inline-start: 40px;
+}
+.job-control-leading,
+.job-control-chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--green-mid);
+  pointer-events: none;
+}
+.job-control-leading { inset-inline-start: 12px; }
+.job-control-chevron { inset-inline-end: 12px; }
+.job-search-form .job-control-input :is(input, select),
+.job-search-form > .btn {
+  min-height: 48px;
+}
+.job-search-form > .btn {
+  padding-inline: 22px;
+  white-space: nowrap;
+}
+.job-search-layout {
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 24px;
+  padding-top: 24px;
+}
+.job-search-layout .filter-panel {
+  padding: 16px;
+  border-radius: var(--radius);
+}
+.job-search-layout .filter-header {
+  margin-bottom: 12px;
+}
+.job-filter-form {
+  display: grid;
+  gap: 12px;
+}
+.job-filter-controls {
+  display: grid;
+  gap: 12px;
+}
+.job-filter-more {
+  margin-block-start: 12px;
+  border-top: 1px solid var(--border);
+}
+.job-filter-more summary {
+  display: flex;
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 2px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.job-filter-more summary::-webkit-details-marker { display: none; }
+.job-filter-more[open] summary svg { transform: rotate(180deg); }
+.job-filter-more[open] .job-filter-controls { padding-block-end: 4px; }
+.job-filter-form > .btn {
+  padding-block: 8px;
+}
+.job-search-layout .results-toolbar {
+  align-items: center;
+  margin-bottom: 14px;
+}
+.job-search-layout .sort-form {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.job-search-layout .sort-form label { white-space: nowrap; }
+.job-search-layout .sort-form select { font-size: 14px; }
+.job-search-layout .sort-form .btn { padding-inline: 12px; }
+.job-search-layout .active-filters a { min-height: 44px; }
+#job-filter-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 16px;
+}
+#job-filter-dialog .filter-header { margin-bottom: 8px; }
+
+@media (max-width: 900px) {
+  .job-search-layout {
+    display: block;
+  }
+  .job-search-layout > .desktop-filters { display: none; }
+  .job-search-layout > .filter-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .job-search-layout > .filter-mobile:hover { background: var(--green-soft); }
+}
+
+@media (max-width: 650px) {
+  .job-search-header { padding-block: 20px; }
+  .job-search-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .job-search-layout { padding-top: 16px; }
+  .job-search-layout .results-toolbar { gap: 8px 12px; }
+  .job-search-layout .results-toolbar h2 { font-size: 20px; }
+}
