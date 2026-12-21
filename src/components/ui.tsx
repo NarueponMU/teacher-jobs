@@ -21,7 +21,7 @@ export function Badge({ children, tone = 'green' }: {
 export function SchoolLogo({ school, size = '' }: {
     school: Pick<School, 'initials' | 'color'>;
     size?: string;
-}) { return <div className={`school-logo logo-${school.color} ${size}`} aria-hidden="true"><GraduationCap size={size === 'large' ? 27 : 18}/><b>{school.initials}</b></div>; }
+}) { return <div className={`school-logo logo-${school.color} ${size}`} aria-hidden="true"><b>{school.initials}</b></div>; }
 export function Verified({ label = true }: {
     label?: boolean;
 }) { return <span className="verified" title="โรงเรียนผ่านการตรวจสอบข้อมูล"><ShieldCheck size={14}/>{label ? 'ยืนยันโรงเรียนแล้ว' : <span className="sr-only">ยืนยันโรงเรียนแล้ว</span>}</span>; }
@@ -48,7 +48,7 @@ export function StatCard({ label, value, icon, detail }: {
     value: number | string;
     icon?: ReactNode;
     detail?: string;
-}) { return <div className="stat-card"><div className="stat-top"><span>{label}</span>{icon}</div><strong>{value}</strong>{detail && <small className="muted">{detail}</small>}</div>; }
+}) { return <div className="stat-card">{icon && <span className="stat-icon" aria-hidden="true">{icon}</span>}<strong>{value}</strong><span className="stat-label">{label}</span>{detail && <small className="muted">{detail}</small>}</div>; }
 export function JobCard({ job, profile = null, saved = false, loggedIn = false }: {
     job: JobView;
     profile?: Profile | null;
@@ -65,14 +65,14 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false }
             <SaveButton id={job.id} saved={saved} loggedIn={loggedIn}/>
         </div>
         <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link">{job.title}</Link></h3>
-        <p className="job-location"><MapPin size={15}/>{job.district} · {job.province}</p>
+        <p className="job-location"><MapPin size={15} aria-hidden="true"/>{job.district}, {job.province}</p>
         <p className="job-salary">{pay}{job.salary_min !== null && <small> / เดือน</small>}</p>
         <div className="job-tags"><span>{job.job_type}</span><span>{job.subject_name}</span>
             {job.min_years === 0 && <span className="new-teacher-tag">ยินดีรับครูจบใหม่</span>}
         </div>
         <div className="job-card-footer">
             {match ? <span className="match-score"><Sparkles size={15}/>{match.score}% ตรงกับคุณ</span> : <span className="muted"><BriefcaseBusiness size={15}/>{job.vacancies} อัตรา</span>}
-            <span className={remaining <= 14 ? 'closing-soon' : 'muted'}>ปิดรับใน {remaining} วัน</span>
+            <span className={remaining <= 14 ? 'closing-soon' : 'muted'}>{remaining === 0 ? 'ปิดรับวันนี้' : `ปิดรับใน ${remaining} วัน`}</span>
         </div>
     </article>;
 }

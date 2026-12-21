@@ -10,5 +10,5 @@ export default async function CreateJob() {
     if (!member)
         return <SetupNotice />;
     await requireMembership(user, member.school_id, true);
-    return <><PageHeading eyebrow="MAKE ROOM FOR GREAT TEACHERS" title="สร้างประกาศงาน" description="บอกเล่าโอกาสและคุณสมบัติที่โรงเรียนกำลังมองหา"/><JobForm schoolId={member.school_id} subjects={await getSubjects()}/></>;
+    return <><PageHeading title="สร้างประกาศงาน" description="บอกเล่าโอกาสและคุณสมบัติที่โรงเรียนกำลังมองหา"/><JobForm schoolId={member.school_id} subjects={await getSubjects()}/></>;
 }
