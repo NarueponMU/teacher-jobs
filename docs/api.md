@@ -8,8 +8,8 @@ Every mutation requires an `Origin` matching `APP_URL` (plus `http://127.0.0.1:3
 |---|---|---|
 | GET | `/health` | Public; checks database readiness, returns 503 on failure |
 | GET | `/me` | Authenticated; sanitized current user |
-| POST | `/auth/register` | Public; name/email/password, role TEACHER or SCHOOL, consent=true |
-| POST | `/auth/login` | Public; email/password, persistent rate limit |
+| POST | `/auth/register` | Public; name/email/password, role TEACHER or SCHOOL, consent=true, per-client rate limit |
+| POST | `/auth/login` | Public; email/password, persistent per-client and per-email rate limits |
 | POST | `/auth/logout` | Authenticated; deletes session and clears cookie |
 | POST | `/profile` | Teacher; validated profile fields and own resume reference |
 | POST | `/schools` | School; create organization, or update own school via `id`; owner/administrator only |

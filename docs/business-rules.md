@@ -70,7 +70,7 @@ The same service ranks jobs for teachers, submitted candidates for a posting, an
 ## Data, security and prototype limits
 
 - Stored passwords use salted Node scrypt. Opaque random sessions are hashed in DB and expire after seven days. Suspended accounts cannot use their existing sessions; admin suspension deletes sessions.
-- Login attempts use a persistent per-email window, registration a bounded platform window, and mutations/uploads per-user rate limits. A distributed production deployment should add an IP-aware edge rate limiter and operational controls.
+- Login attempts use persistent per-client (IP) and per-email windows, registration a per-client window, and mutations/uploads per-user rate limits. The client IP comes from `X-Forwarded-For` only with `TRUST_PROXY=true`; otherwise all clients share one bucket with a higher ceiling. CAPTCHA, email verification and an edge rate limiter remain production work.
 - Mutations require an allowed Origin; JSON bodies are bounded to 128 KB, multipart bodies to 6 MB, each PDF to 5 MB. Database access uses parameterized SQL.
 - Documents are PDF-only, signature-checked, randomly named, kept outside public assets, and sent with attachment/no-store/sandbox headers. MIME/signature checks do not replace malware scanning.
 - Retention, deletion/export requests, legal basis documentation and processing agreements require production implementation and legal review. This MVP has no real email service, transactional offer letter or external hiring integration.

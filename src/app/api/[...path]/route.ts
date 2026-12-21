@@ -3,6 +3,7 @@ import { z, ZodError } from 'zod';
 import { query, transaction, now } from '@/lib/db';
 import { AppError, assert } from '@/lib/errors';
 import { currentUser } from '@/lib/session';
+import { clientKey } from '@/lib/client-ip';
 import { login, register, tokenHash, rateLimit } from '@/services/auth';
 import { saveProfile, saveSchool, submitVerification, saveJob, setJobStatus, adminAction } from '@/services/organizations';
 import { applyToJob, setApplicationStatus, scheduleInterview, respondInterview, addNote } from '@/services/applications';
@@ -110,7 +111,8 @@ export async function POST(request: NextRequest, context: Context) {
             throw new AppError('ข้อมูลไม่ถูกต้อง');
         }
         if (route === 'auth/login' || route === 'auth/register') {
-            const result = route === 'auth/login' ? await login(body) : await register(body);
+            const client = clientKey(request.headers);
+            const result = route === 'auth/login' ? await login(body, client) : await register(body, client);
             const response = NextResponse.json({ user: result.user, redirect: result.user?.role === 'TEACHER' ? '/teacher' : result.user?.role === 'SCHOOL' ? '/school' : '/admin' });
             response.cookies.set('tm_session', result.token, sessionOptions);
             response.headers.set('Cache-Control', 'no-store');
