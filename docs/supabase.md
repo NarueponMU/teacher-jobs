@@ -1,6 +1,12 @@
 # Moving PostgreSQL to Supabase
 
-Supabase is a future database/storage destination. No Supabase project, credentials, cloud schema or public deployment was created for this MVP.
+Production on Vercel uses Supabase as plain PostgreSQL only: the app connects from the server through the shared pooler and does not use Supabase Auth, Storage, Realtime or the Data API. The setup steps are in [vercel.md](vercel.md). The sections below remain the plan for a move of existing data and for any later adoption of other Supabase features.
+
+Connection facts this setup depends on:
+
+- Supabase signs its certificates with its own CA (Supabase Root 2021 CA). Set `DATABASE_CA_CERT` to the PEM from Database Settings → SSL Configuration; the app then verifies the CA and hostname. On Vercel the app refuses to connect without TLS, because Supabase also accepts unencrypted connections.
+- Use the shared pooler: transaction mode (port 6543) for `DATABASE_URL` and session mode (port 5432) for `DATABASE_URL_UNPOOLED`. The direct connection is IPv6-only on the free plan and unreachable from Vercel. The app issues only unnamed parameterized queries and keeps no session state, so transaction mode is safe.
+- Turn off the Data API: Supabase grants `anon` access to new tables in `public`, where the migrations create every table.
 
 ## Database-only move
 
