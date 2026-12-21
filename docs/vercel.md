@@ -13,8 +13,11 @@ Vercel ให้ URL ของ production และ branch ผ่าน system e
 
 ## เปิด deploy อัตโนมัติจาก GitHub
 
-1. ให้เจ้าของ repository ติดตั้ง **Vercel GitHub App** และอนุญาต `NarueponMU/teacher-jobs`
-2. ใน Vercel ไปที่ **Settings → Git → Connected Git Repository** แล้วเชื่อม repo ต้นทาง ตั้ง **Production Branch** เป็น `main`
+Vercel ให้เฉพาะ**เจ้าของ repository** ที่อยู่ในบัญชี GitHub ส่วนตัวเชื่อม repo กับโปรเจ็กต์ได้ collaborator ที่มีสิทธิ์ push ก็เชื่อมไม่ได้ และบนแผน Hobby ถ้า repo เป็น private จะ deploy อัตโนมัติเฉพาะ commit ของเจ้าของบัญชี Vercel โปรเจ็กต์ Vercel จึงควรอยู่ในบัญชีของเจ้าของ repo
+
+1. เจ้าของ repo login Vercel ด้วย GitHub แล้วกด **Add New… → Project** และ **Import** `NarueponMU/teacher-jobs` ถ้าไม่เห็น repo ให้กด **Adjust GitHub App Permissions** แล้วเพิ่ม repo นี้ใน **Repository access** ถ้ามีโปรเจ็กต์อยู่แล้ว ให้เชื่อมที่ **Settings → Git** แทน
+2. Vercel เลือก `main` เป็น Production Branch ให้อัตโนมัติ เปลี่ยนได้ที่ **Settings → Environments → Production → Branch Tracking**
 3. หลังจากนั้น commit และ `git push origin main` ตามปกติ Vercel จะ build และ deploy อัตโนมัติ ติดตามผลที่ **Deployments**
+4. บนแผน Hobby กับ repo แบบ private commit ของคนอื่นจะไม่ถูก deploy เอง แต่จะขึ้นไปพร้อม commit ถัดไปของเจ้าของ ถ้าต้องการให้ทุกคน deploy ได้ ให้ใช้แผน Pro หรือทำ repo เป็น public
 
 ถ้ายังไม่ได้เชื่อม Git สามารถ deploy รอบใหม่ด้วย `vercel --prod` จากโฟลเดอร์ที่ลิงก์กับโปรเจ็กต์แล้ว
