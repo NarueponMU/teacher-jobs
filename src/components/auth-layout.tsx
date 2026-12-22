@@ -14,6 +14,8 @@ const order = (index: number) => ({ '--i': index }) as CSSProperties;
 export function AuthLayout({ children }: { children: React.ReactNode }) {
     return <><DemoBanner/><main className="auth-page" id="main-content" tabIndex={-1}>
         <aside className="auth-stage">
+            {/* The frame keeps to one screen while a long form scrolls past it. */}
+            <div className="auth-stage-frame">
             <div className="auth-stage-scene" aria-hidden="true">
                 <div className="auth-dust">{dust.map(([x, delay, duration]) => <i key={x} style={{ '--x': x, '--delay': `${delay}s`, '--duration': `${duration}s` } as CSSProperties}/>)}</div>
             </div>
@@ -23,6 +25,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                 <h2><span style={order(0)}>ครูที่ใช่</span> <span style={order(1)}>พบโรงเรียนที่ใช่</span></h2>
                 <p>จับคู่จากกลุ่มสาระ คุณวุฒิ พื้นที่ และประสบการณ์ <span className="nowrap">พร้อมบอกเหตุผลของทุกคะแนน</span></p>
                 <ul>{features.map((text, index) => <li key={text} style={order(index)}><CheckCircle2 size={18} aria-hidden="true"/>{text}</li>)}</ul>
+            </div>
             </div>
         </aside>
         <section className="auth-content">{children}</section>

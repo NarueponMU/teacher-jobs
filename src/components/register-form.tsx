@@ -16,7 +16,6 @@ const roles = {
         label: 'ฉันเป็นคุณครู',
         hint: 'หางานสอนและสมัครงาน',
         title: 'สร้างบัญชีคุณครู',
-        subtitle: 'สร้างโปรไฟล์ครั้งเดียว แล้วใช้สมัครได้หลายโรงเรียน',
         steps: ['สร้างบัญชี', 'เติมโปรไฟล์', 'สมัครงาน'],
         nameLabel: 'ชื่อและนามสกุล',
         nameHelp: undefined,
@@ -28,7 +27,6 @@ const roles = {
         label: 'ฉันเป็นโรงเรียน',
         hint: 'ประกาศงานและหาครู',
         title: 'ลงทะเบียนโรงเรียน',
-        subtitle: 'เปิดบัญชีให้โรงเรียน แล้วส่งเอกสารให้ทีมงานตรวจสอบก่อนเผยแพร่ประกาศ',
         steps: ['ลงทะเบียน', 'ส่งเอกสารยืนยัน', 'ประกาศงาน'],
         nameLabel: 'ชื่อและนามสกุลผู้ดูแลบัญชี',
         nameHelp: 'ผู้มีอำนาจหรือผู้ได้รับมอบหมายจากโรงเรียน',
@@ -77,7 +75,6 @@ export function RegisterForm({ initialRole = 'TEACHER' }: { initialRole?: string
 
         <div key={`${role}-head`} className="register-head">
             <h1>{copy.title}</h1>
-            <p className="auth-subtitle">{copy.subtitle}</p>
             <ol className="register-steps" aria-label="ขั้นตอน">
                 {copy.steps.map((step, index) => <li key={step} aria-current={index === 0 ? 'step' : undefined} style={{ '--i': index } as CSSProperties}>{step}</li>)}
             </ol>
@@ -121,13 +118,15 @@ export function RegisterForm({ initialRole = 'TEACHER' }: { initialRole?: string
                 <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} value={account.email} onChange={editAccount('email')}/>
             </div>
             <div className="field">
-                <label htmlFor="password">รหัสผ่าน<span className="required">*</span></label>
+                <div className="field-label-row">
+                    <label htmlFor="password">รหัสผ่าน<span className="required">*</span></label>
+                    <small id="password-hint" className="password-hint" data-done={remaining === 0 || undefined}>{!account.password ? `อย่างน้อย ${MIN_PASSWORD} ตัวอักษร` : remaining ? `อีก ${remaining} ตัวอักษร` : 'ความยาวผ่านแล้ว'}</small>
+                </div>
                 <div className="password-wrap">
                     <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required minLength={MIN_PASSWORD} maxLength={128} value={account.password} onChange={editAccount('password')} aria-describedby="password-hint"/>
                     <button className="icon-button" type="button" aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
                 </div>
                 <div className="password-meter" aria-hidden="true" data-done={remaining === 0 || undefined}><i style={{ '--fill': (MIN_PASSWORD - remaining) / MIN_PASSWORD } as CSSProperties}/></div>
-                <small id="password-hint" className="password-hint">{!account.password ? `อย่างน้อย ${MIN_PASSWORD} ตัวอักษร` : remaining ? `อีก ${remaining} ตัวอักษร` : 'ความยาวผ่านแล้ว'}</small>
             </div>
         </fieldset>
 

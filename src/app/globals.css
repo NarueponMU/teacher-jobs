@@ -4697,19 +4697,31 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
    the headline is written in); afterwards only a match travelling the network and a
    little chalk dust in the light. The form never waits for any of it. */
 .auth-page {
+  --banner-h: 0px;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  min-height: calc(100dvh - 27px);
+  min-height: calc(100dvh - var(--banner-h));
 }
+/* Outside production the demo banner sits above the page. */
+.demo-banner + .auth-page { --banner-h: 27px; }
+/* The board is one screen tall whatever the form's length: its frame stays put while a
+   long form scrolls past, so the picture never stretches and the headline stays in view.
+   The column behind it carries the colour of the frame's lower edge. */
 .auth-stage {
   --stage-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
+  --stage-pad: clamp(24px, min(4.4vw, 7vh), 64px);
+  color: #fff;
+  background: #0a2a21;
+}
+.auth-stage-frame {
+  position: sticky;
+  top: 0;
   isolation: isolate;
   overflow: clip;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: clamp(28px, 4.4vw, 64px);
-  color: #fff;
+  gap: clamp(16px, 3vh, 24px);
+  height: calc(100dvh - var(--banner-h));
+  padding: var(--stage-pad);
   background:
     linear-gradient(118deg, transparent 36%, #e0c58f12 50%, transparent 64%),
     radial-gradient(70% 60% at 78% 16%, #2a6b5480 0%, transparent 70%),
@@ -4756,7 +4768,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   position: relative;
   flex: 1 1 auto;
   min-height: 170px;
-  margin-right: calc(-1 * clamp(28px, 4.4vw, 64px));
+  margin-right: calc(-1 * var(--stage-pad));
 }
 .auth-illustration-art {
   position: absolute;
@@ -4880,7 +4892,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .auth-stage-copy h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(34px, 3.7vw, 54px);
+  font-size: clamp(30px, min(3.7vw, 6.2vh), 54px);
   font-weight: 700;
   line-height: 1.32;
 }
@@ -4984,9 +4996,14 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   100% { opacity: 0; transform: translate3d(-28px, -38vh, 0); }
 }
 
+/* On a short screen the board keeps the headline and lets the list go. */
+@media (min-width: 851px) and (max-height: 820px) {
+  .auth-stage-copy ul { display: none; }
+}
+
 @media (max-width: 850px) {
   .auth-page { display: block; min-height: 0; }
-  .auth-stage { gap: 32px; padding: 24px 24px 28px; }
+  .auth-stage-frame { position: relative; height: auto; gap: 32px; padding: 24px 24px 28px; }
   .auth-illustration { position: absolute; top: 12px; right: 0; width: 62%; height: 120px; min-height: 0; margin: 0; }
   .auth-stage-copy { max-width: none; }
   .auth-stage-copy h2 { font-size: clamp(28px, 6.4vw, 38px); }
@@ -5002,8 +5019,13 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 }
 
 /* Sign-up: the account type decides what the form asks. The switch is the board in
-   miniature (its thumb slides between the two kinds of account); the steps under the
-   title draw their line again whenever the account type changes. */
+   miniature (its thumb slides between the two kinds of account); the steps beside the
+   title draw their line again whenever the account type changes. The rhythm is tight
+   inside a group and wider between groups, on a 4px scale, so a teacher's form fits a
+   laptop screen and a school's needs only a short scroll past the board. */
+@media (min-width: 851px) {
+  .auth-content { padding-block: clamp(24px, 4vh, 48px); }
+}
 .auth-content > form.register-form { max-width: 440px; }
 .role-switch {
   position: relative;
@@ -5011,7 +5033,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   min-width: 0;
-  margin: 0 0 32px;
+  margin: 0 0 24px;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: calc(var(--r-md) + 4px);
@@ -5034,9 +5056,9 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 14px;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 12px;
   border-radius: var(--r-md);
   color: var(--ink);
   cursor: pointer;
@@ -5064,7 +5086,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   display: block;
   color: var(--muted);
   font-size: 12.5px;
-  line-height: 1.45;
+  line-height: 1.4;
   transition: color 300ms;
 }
 .role-option:has(input:checked) { color: #fff; }
@@ -5076,41 +5098,53 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   outline-offset: 2px;
 }
 
-.register-head { animation: register-swap 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.register-head {
+  margin-bottom: 24px;
+  animation: register-swap 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Both forms open with the same heading size. */
+.auth-content > form h1 {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 2.3vw, 30px);
+  line-height: 1.35;
+  letter-spacing: -.01em;
+}
+/* Where the account goes next, read in one line: dot, step, a line to the next. */
 .register-steps {
   display: flex;
-  margin: 18px 0 28px;
+  align-items: center;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
 .register-steps li {
-  position: relative;
-  flex: 1;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
-  padding: 18px 8px 0 0;
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
+  white-space: nowrap;
 }
+.register-steps li:last-child { flex: none; }
 .register-steps li::before {
   content: '';
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: 9px;
-  height: 9px;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border: 1.5px solid var(--line-strong);
   border-radius: 50%;
   background: #fff;
 }
 .register-steps li::after {
   content: '';
-  position: absolute;
-  top: 4px;
-  left: 9px;
-  right: 0;
+  flex: 1 1 auto;
+  min-width: 12px;
   height: 1px;
+  margin: 0 10px 0 2px;
   background: var(--border);
   transform-origin: left;
   animation: register-line 520ms calc(140ms + var(--i) * 130ms) cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -5123,7 +5157,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .register-steps li[aria-current]::before {
   border-color: var(--gold);
   background: var(--gold);
-  box-shadow: 0 0 0 4px #c4a36733;
+  box-shadow: 0 0 0 3px #c4a36733;
 }
 
 .register-group {
@@ -5133,17 +5167,18 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   border: 0;
   animation: register-swap 360ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.register-group + .register-group { margin-top: 10px; }
+.register-group + .register-group { margin-top: 8px; }
 .register-group legend {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   padding: 0;
   color: var(--green);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
+  line-height: 1.5;
 }
 .register-group legend::after {
   content: '';
@@ -5151,15 +5186,34 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   height: 1px;
   background: var(--border);
 }
-.register-form .field { margin-bottom: 16px; }
+.register-form .field { margin-bottom: 14px; }
+.register-form .field label { margin-bottom: 6px; }
+.register-form .field small { margin-top: 4px; }
 .register-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+/* The password's rule sits on its label's line and counts down as it is met. */
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.register-form .field-label-row label { margin-bottom: 0; }
+.register-form .field-label-row .password-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.register-form .password-hint[data-done] { color: var(--green); }
 .password-meter {
   height: 3px;
-  margin-top: 10px;
+  margin-top: 8px;
   overflow: hidden;
   border-radius: 3px;
   background: var(--border);
@@ -5174,8 +5228,8 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), background 250ms;
 }
 .password-meter[data-done] i { background: var(--green); }
-.register-form .password-hint { margin-top: 6px; }
-.register-form .checkbox-row { margin-top: 6px; }
+.register-form .checkbox-row { margin-top: 2px; }
+.register-form .auth-switch { margin-top: 18px; }
 
 @keyframes register-swap { from { opacity: 0; transform: translateY(6px); } }
 @keyframes register-line { from { transform: scaleX(0); } }
@@ -5184,11 +5238,13 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .role-option {
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 4px;
     min-height: 0;
-    padding: 12px;
+    padding: 10px 12px;
   }
   .register-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .register-steps li { gap: 6px; font-size: 12.5px; }
+  .register-steps li::after { min-width: 8px; margin: 0 6px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .register-steps li::after { animation: none; }
