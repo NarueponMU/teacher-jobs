@@ -5512,3 +5512,136 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
     .fs-decide { --start: 87%; --step: 1.8%; --span: 1.5%; }
   }
 }
+
+/* About: a book on a pale green desk. Its two pages start as the two halves of the screen, teachers above and
+   schools below, and the seam they meet on becomes the book's fold. Sizes are multiples of --u, one hundredth
+   of the open book's width, so everything on it scales as one object. */
+.about-stage {
+  --stage-h: clamp(560px, 100svh - 113px, 900px);
+  --u: min(.56vw, var(--stage-h) * .0118, 9px);
+  --book-x: calc(100vw - max(5vw, (100vw - 1240px) / 2) - 50 * var(--u));
+  --book-y: calc(var(--stage-h) * .62);
+  position: relative;
+  height: var(--stage-h);
+  overflow: hidden;
+  background: #d5e3da;
+}
+.about-hero { position: relative; height: 100%; display: flex; align-items: center; pointer-events: none; }
+.about-copy { width: min(31vw, 390px); pointer-events: auto; }
+.about-copy h1 { font-size: clamp(30px, 3.3vw, 48px); line-height: 1.4; letter-spacing: -.8px; color: var(--green); }
+.about-copy h1 .nowrap { display: block; }
+.about-copy p { margin: 16px 0 26px; font-size: 16px; color: #36493f; }
+.about-lead { position: absolute; inset: 6% 0 auto; text-align: center; color: #fff; font-size: clamp(24px, 3.6vw, 52px); font-weight: 600; letter-spacing: -.5px; opacity: 0; pointer-events: none; }
+
+.about-scene { position: absolute; left: var(--book-x); top: var(--book-y); width: 0; height: 0; font-size: var(--u); perspective: 190em; perspective-origin: 0 -12em; }
+.about-scene span { display: block; }
+.about-scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.about-book { position: absolute; left: -50em; top: -31em; width: 100em; height: 62em; transform-style: preserve-3d; transform: rotateX(56deg); }
+.about-cover { position: absolute; inset: -1.4em; border-radius: 1.4em; background: #0a261d; transform: translateZ(-1em); box-shadow: 0 5em 8em #0f332890; }
+.about-page { position: absolute; inset: 0; height: 31em; overflow: hidden; }
+.about-page::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0003, #0000 16%); }
+.about-page:is(.about-top, .about-back) { border-radius: .8em .8em 0 0; }
+.about-page:is(.about-top, .about-back)::after { background: linear-gradient(0deg, #0003, #0000 16%); }
+.about-page:not(.about-top, .about-back) { border-radius: 0 0 .8em .8em; }
+.about-bottom { top: 31em; }
+.about-teachers { background: var(--board-deep); color: var(--paper); }
+.about-schools { background: var(--gold); color: var(--board-deep); }
+.about-lawn { background: #a9c9a4; }
+.about-ground { background: #ead8ac; }
+.about-leaf { position: absolute; left: 0; top: 31em; width: 100em; height: 31em; transform-origin: 50% 0; transform-style: preserve-3d; transform: translateZ(.24em) rotateX(180deg); }
+.about-leaf .about-page { backface-visibility: hidden; }
+.about-back { transform: rotateX(180deg); }
+/* The word is printed twice, once per page, and each page cuts it at the fold. */
+.about-word { position: absolute; left: 0; top: 0; width: 100%; height: 0; transform-origin: 50% 0; }
+.about-top .about-word { top: 31em; }
+.about-word b { position: absolute; inset: -.944em 0 auto; text-align: center; white-space: nowrap; font-size: 23.5em; font-weight: 700; line-height: 1.6; letter-spacing: -.02em; }
+.about-pop { position: absolute; left: calc(var(--x) * 1em); top: calc((var(--y) - var(--h)) * 1em); width: calc(var(--w) * 1em); height: calc(var(--h) * 1em); transform-origin: 50% 100%; backface-visibility: hidden; transform: translateZ(.5em) rotateX(-90deg); }
+.about-shade { position: absolute; left: calc((var(--x) - 1) * 1em); top: calc((var(--y) - 2.5) * 1em); width: calc((var(--w) + 2) * 1em); height: 5em; background: radial-gradient(closest-side, #0f332870, #0000); transform: translateZ(.45em); }
+
+/* Two papers stand on a line: what the score uses, and a checked opening. */
+.about-why { display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; padding-top: 90px; }
+.about-stand { perspective: 1100px; border-bottom: 3px solid var(--green); }
+.about-paper { position: relative; height: 330px; margin-inline: 3%; padding: 28px 36px; background: var(--surface); border-top: 7px solid var(--green); box-shadow: 0 0 0 1px #0f33280f, 0 14px 34px -12px #0f332845; transform-origin: 50% 100%; }
+.about-paper h3 { font-size: 15px; font-weight: 500; color: var(--muted); }
+.about-paper ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+.about-score { display: flex; flex-direction: column; justify-content: center; }
+.about-paper .about-used { gap: 10px 20px; margin: 10px 0 28px; }
+.about-used li { display: flex; align-items: center; gap: 8px; font-size: 20px; line-height: 1.8; font-weight: 600; color: var(--green); }
+.about-used svg { color: #b08a48; }
+.about-paper .about-unused { gap: 2px 26px; margin-top: 6px; }
+.about-unused li { position: relative; font-size: 20px; line-height: 1.8; font-weight: 500; color: #33463d; }
+.about-unused svg { position: absolute; left: -6px; top: 22%; width: calc(100% + 12px); height: 60%; overflow: visible; }
+.about-unused path { fill: none; stroke: #b5402f; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.about-notice { border-top-color: var(--gold); }
+.about-notice strong { display: block; font-size: 30px; line-height: 1.5; font-weight: 600; color: var(--green); }
+.about-notice > span { font-size: 16px; color: var(--muted); }
+.about-notice > i { display: block; width: 48%; height: 8px; margin-top: 18px; border-radius: 4px; background: #e4ebe6; }
+.about-notice > i:nth-of-type(2) { width: 42%; }
+.about-notice > i:nth-of-type(3) { width: 30%; }
+.about-seal { position: absolute; right: 42px; bottom: 66px; width: 104px; height: 135px; }
+.about-notice em { position: absolute; right: 20px; bottom: 18px; width: 148px; text-align: center; font-style: normal; font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--green); }
+.about-why h2 { margin: 38px 0 8px; font-size: clamp(25px, 2.6vw, 34px); color: var(--green); }
+.about-why section > p { max-width: 46ch; font-size: 16px; color: var(--muted); text-wrap: balance; }
+.about-why .about-note { grid-column: 1 / -1; margin: 0; padding: 56px 0 48px; font-size: 15px; color: var(--muted); }
+
+@media (max-width: 1150px) {
+  .about-why { column-gap: 36px; }
+  .about-paper { height: 390px; padding: 26px 24px; }
+}
+@media (max-width: 850px) {
+  .about-stage { --stage-h: clamp(600px, 100svh - 99px, 760px); --u: min(.84vw, var(--stage-h) * .0068); --book-x: 50vw; --book-y: calc(var(--stage-h) * .76); }
+  .about-hero { align-items: flex-start; padding-top: 28px; }
+  .about-copy { width: 100%; max-width: 520px; }
+  .about-copy p { margin: 8px 0 16px; }
+  .about-lead { top: 12%; }
+  .about-why { grid-template-columns: 1fr; row-gap: 56px; padding-top: 52px; }
+  .about-paper { height: 326px; margin-inline: 8px; padding-inline: 20px; }
+  .about-used li, .about-unused li { font-size: 19px; }
+  .about-paper .about-used { column-gap: 18px; }
+  .about-notice strong { font-size: 28px; }
+  .about-seal { right: 28px; }
+  .about-notice em { right: 6px; }
+  .about-why h2 { margin-top: 26px; }
+  .about-why .about-note { padding: 0 0 32px; }
+}
+
+/* The opening, 4.5 s and once. --cover is how much larger the book must be drawn for its pages to fill the stage;
+   tan(atan2()) divides two lengths, and a browser without it goes straight to the open book, as reduced motion does. */
+@keyframes about-tip { from { transform: translate(var(--from-x), var(--from-y)) scale(var(--cover)) rotateX(0deg); } }
+@keyframes about-meet { from { translate: var(--apart) 0; } }
+@keyframes about-fit { from { scale: var(--fit); } }
+@keyframes about-turn { from { transform: translateZ(.36em) rotateX(0deg); } }
+@keyframes about-stand { from { transform: translateZ(.5em) rotateX(0deg); visibility: hidden; } 1% { visibility: visible; } }
+@keyframes about-walk { from { translate: calc(var(--walk) * 1em) 0; } }
+@keyframes about-show { from { opacity: 0; } }
+@keyframes about-leave { from { opacity: 1; } to { opacity: 0; } }
+@keyframes about-rise { from { transform: rotateX(-88deg); opacity: 0; } 25% { opacity: 1; } }
+@keyframes about-strike { from { stroke-dashoffset: 1; } }
+@keyframes about-stamp { from { transform: scale(1.9) rotate(16deg); opacity: 0; } 45% { opacity: 1; } }
+@supports (scale: tan(atan2(1vw, 1px))) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .about-book {
+      --cover: calc(1.03 * tan(atan2(max(100vw, var(--stage-h) * 1.613), 100 * var(--u))));
+      --fit: min(1, tan(atan2(86vw, 69 * max(1vw, var(--stage-h) * .01613))));
+      --from-x: calc(50vw - var(--book-x));
+      --from-y: calc(var(--stage-h) * .5 - var(--book-y));
+      animation: about-tip 1s ease-in-out 1.65s backwards;
+    }
+    .about-page::after { animation: about-show 1s ease-in-out 1.65s backwards; }
+    .about-word { --apart: calc(17vw / var(--cover)); animation: about-meet .95s ease-in-out .35s backwards, about-fit 1s ease-in-out 1.65s backwards; }
+    .about-top .about-word { --apart: calc(-17vw / var(--cover)); }
+    .about-leaf { animation: about-turn .65s ease-in-out 2.6s backwards; }
+    .about-pop { animation: about-stand .5s ease-out calc(3.15s + var(--k) * 50ms) backwards; }
+    .about-shade { animation: about-show .4s ease-out 3.4s backwards; }
+    .about-pop.about-walks { animation: about-stand .5s ease-out 3.2s backwards, about-walk .8s ease-in-out 3.7s backwards; }
+    .about-shade.about-walks { animation: about-show .4s ease-out 3.4s backwards, about-walk .8s ease-in-out 3.7s backwards; }
+    .about-lead { animation: about-leave .35s ease-in 1.6s backwards; }
+    .about-copy { animation: about-show .5s ease-out 2.1s backwards; }
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .about-stand[data-reveal='wait'] .about-paper { visibility: hidden; }
+  .about-stand[data-reveal='play'] .about-paper { animation: about-rise .8s cubic-bezier(.2, .9, .3, 1) backwards; }
+  .about-stand[data-reveal='play'] .about-unused path { stroke-dasharray: 1; animation: about-strike .35s ease-out calc(.8s + var(--k) * .2s) backwards; }
+  .about-stand[data-reveal='play'] .about-seal { animation: about-stamp .35s cubic-bezier(.5, 0, .7, 1) .85s backwards; }
+}
