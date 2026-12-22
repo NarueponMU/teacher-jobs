@@ -49,11 +49,33 @@ export function StatCard({ label, value, icon, detail }: {
     icon?: ReactNode;
     detail?: string;
 }) { return <div className="stat-card">{icon && <span className="stat-icon" aria-hidden="true">{icon}</span>}<strong>{value}</strong><span className="stat-label">{label}</span>{detail && <small className="muted">{detail}</small>}</div>; }
-export function JobCard({ job, profile = null, saved = false, loggedIn = false }: {
+/** Marks every case-insensitive occurrence of `query` in `text`, the same match the job search runs. */
+export function Highlight({ text, query }: {
+    text: string;
+    query?: string;
+}) {
+    const needle = query?.trim().toLowerCase();
+    if (!needle)
+        return text;
+    const haystack = text.toLowerCase();
+    const parts: ReactNode[] = [];
+    let start = 0;
+    for (let found = haystack.indexOf(needle); found !== -1; found = haystack.indexOf(needle, start)) {
+        if (found > start)
+            parts.push(text.slice(start, found));
+        parts.push(<mark key={found}>{text.slice(found, found + needle.length)}</mark>);
+        start = found + needle.length;
+    }
+    if (start < text.length)
+        parts.push(text.slice(start));
+    return parts;
+}
+export function JobCard({ job, profile = null, saved = false, loggedIn = false, highlight }: {
     job: JobView;
     profile?: Profile | null;
     saved?: boolean;
     loggedIn?: boolean;
+    highlight?: string;
 }) {
     const match = matchJob(profile, job);
     const remaining = daysLeft(job.closes_at);
@@ -61,13 +83,13 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false }
     return <article className="job-card">
         <div className="job-card-top">
             <SchoolLogo school={job}/>
-            <span className="school-name"><span>{job.school_name}</span><Verified label={false}/></span>
+            <span className="school-name"><span><Highlight text={job.school_name} query={highlight}/></span><Verified label={false}/></span>
             <SaveButton id={job.id} saved={saved} loggedIn={loggedIn}/>
         </div>
-        <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link">{job.title}</Link></h3>
+        <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link"><Highlight text={job.title} query={highlight}/></Link></h3>
         <p className="job-location"><MapPin size={15} aria-hidden="true"/>{job.district}, {job.province}</p>
         <p className="job-salary">{pay}{job.salary_min !== null && <small> / เดือน</small>}</p>
-        <div className="job-tags"><span>{job.job_type}</span><span>{job.subject_name}</span>
+        <div className="job-tags"><span>{job.job_type}</span><span><Highlight text={job.subject_name} query={highlight}/></span>
             {job.min_years === 0 && <span className="new-teacher-tag">ยินดีรับครูจบใหม่</span>}
         </div>
         <div className="job-card-footer">

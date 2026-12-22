@@ -1,0 +1,236 @@
+'use client';
+import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import type { CSSProperties, ChangeEvent, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { ChevronDown, LoaderCircle, MapPin, Megaphone, Search, SearchX, X } from 'lucide-react';
+import { clearedFilters } from '@/lib/job-search';
+
+type Params = Record<string, string>;
+type Changes = Record<string, string | undefined>;
+type JobSearch = {
+    /** The query string as the user last asked for it, ahead of the server while a search is in flight. */
+    params: Params;
+    pending: boolean;
+    /** How many searches the user has started on this page; 0 means the results are still the first render. */
+    updates: number;
+    update: (changes: Changes) => void;
+};
+
+const DEBOUNCE_MS = 250;
+const JobSearchContext = createContext<JobSearch | null>(null);
+
+export function useJobSearch() {
+    const value = use(JobSearchContext);
+    if (!value)
+        throw new Error('useJobSearch must be used inside JobSearchProvider');
+    return value;
+}
+
+/** Plain left clicks only, so Cmd/Ctrl-click still opens a link in a new tab. */
+export function isPlainClick(event: MouseEvent) {
+    return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+/**
+ * Owns the job search URL. Every control asks for a change here; the change is applied to the
+ * URL with router.replace inside a transition, so the server page renders the new results while
+ * the old ones stay on screen, and the URL stays shareable.
+ */
+export function JobSearchProvider({ params, children }: { params: Params; children: ReactNode }) {
+    const router = useRouter();
+    const pathname = usePathname();
+    const [pending, startTransition] = useTransition();
+    const [optimistic, setOptimistic] = useOptimistic(params);
+    const [updates, setUpdates] = useState(0);
+    const requested = useRef(params);
+
+    useEffect(() => {
+        if (!pending)
+            requested.current = params;
+    }, [params, pending]);
+
+    const update = useCallback((changes: Changes) => {
+        const next: Params = { ...requested.current };
+        for (const [key, value] of Object.entries(changes)) {
+            if (value)
+                next[key] = value;
+            else
+                delete next[key];
+        }
+        delete next.page;
+        requested.current = next;
+        setUpdates(count => count + 1);
+        const query = new URLSearchParams(next).toString();
+        startTransition(() => {
+            setOptimistic(next);
+            router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+        });
+    }, [pathname, router, setOptimistic]);
+
+    return <JobSearchContext value={{ params: optimistic, pending, updates, update }}>{children}</JobSearchContext>;
+}
+
+/** Hidden copies of the other parameters, so a form submitted without JavaScript keeps them. */
+export function KeepParams({ params, except }: { params: Params; except: readonly string[] }) {
+    return Object.entries(params).filter(([key, value]) => value && key !== 'page' && !except.includes(key))
+        .map(([key, value]) => <input key={key} type="hidden" name={key} value={value}/>);
+}
+
+export function LiveSearchBar({ provinces, popular }: { provinces: readonly string[]; popular: readonly string[] }) {
+    const { params, pending, update } = useJobSearch();
+    const urlQuery = params.q ?? '';
+    const [text, setText] = useState(urlQuery);
+    // The last search text sent, kept as state for render and as a ref for timers and handlers.
+    const [sent, setSent] = useState(urlQuery);
+    const [seen, setSeen] = useState(urlQuery);
+    const sentRef = useRef(urlQuery);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const input = useRef<HTMLInputElement>(null);
+
+    // The URL changed without this box asking (back button, "ล้างคำค้น"): show its text.
+    if (urlQuery !== seen) {
+        setSeen(urlQuery);
+        if (urlQuery !== sent) {
+            setSent(urlQuery);
+            setText(urlQuery);
+        }
+    }
+
+    useEffect(() => () => clearTimeout(timer.current), []);
+    useEffect(() => {
+        function focusSearch(event: globalThis.KeyboardEvent) {
+            if ((event.key !== '/' && event.code !== 'Slash') || event.metaKey || event.ctrlKey || event.altKey)
+                return;
+            if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))
+                return;
+            event.preventDefault();
+            input.current?.focus();
+        }
+        document.addEventListener('keydown', focusSearch);
+        return () => document.removeEventListener('keydown', focusSearch);
+    }, []);
+
+    function search(value: string) {
+        clearTimeout(timer.current);
+        const query = value.trim();
+        if (query === sentRef.current)
+            return;
+        sentRef.current = query;
+        setSent(query);
+        update({ q: query || undefined });
+    }
+    function onChange(event: ChangeEvent<HTMLInputElement>) {
+        const value = event.target.value;
+        setText(value);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => search(value), DEBOUNCE_MS);
+    }
+    function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+        if (event.key === 'Escape' && text) {
+            event.preventDefault();
+            setText('');
+            search('');
+        }
+    }
+    function onSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        search(text);
+        // On a phone, Enter means "show me": put the keyboard away so the results are visible.
+        if (window.matchMedia('(pointer: coarse)').matches)
+            input.current?.blur();
+    }
+    function clear() {
+        setText('');
+        search('');
+        input.current?.focus();
+    }
+    function choose(query: string) {
+        const next = text.trim() === query ? '' : query;
+        setText(next);
+        search(next);
+    }
+
+    return <form className="job-console-form" action="/jobs" role="search" aria-label="ค้นหางานครู" onSubmit={onSubmit}>
+        <KeepParams params={params} except={['q', 'province']}/>
+        <div className="job-console" data-pending={pending || undefined}>
+            <div className="console-field">
+                <input ref={input} id="search-q" name="q" type="search" value={text} onChange={onChange} onKeyDown={onKeyDown}
+                    placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน" maxLength={150} autoComplete="off" spellCheck={false}
+                    enterKeyHint="search" aria-keyshortcuts="/" aria-describedby="search-live"/>
+                <label htmlFor="search-q">คำค้น</label>
+                {pending ? <LoaderCircle className="console-icon spin" size={20} aria-hidden="true"/> : <Search className="console-icon" size={20} aria-hidden="true"/>}
+                {text ? <button type="button" className="console-clear" onClick={clear} aria-label="ล้างคำค้น"><X size={18} aria-hidden="true"/></button>
+                    : <kbd className="console-kbd" aria-hidden="true">/</kbd>}
+            </div>
+            <div className="console-field">
+                <select id="search-province" name="province" value={params.province ?? ''}
+                    onChange={event => update({ province: event.target.value || undefined })}>
+                    <option value="">ทุกจังหวัด</option>
+                    {provinces.map(province => <option key={province}>{province}</option>)}
+                </select>
+                <label htmlFor="search-province">จังหวัด</label>
+                <MapPin className="console-icon" size={20} aria-hidden="true"/>
+                <ChevronDown className="console-chevron" size={18} aria-hidden="true"/>
+            </div>
+        </div>
+        <div className="console-meta">
+            <div className="console-popular">
+                <span id="popular-label">ค้นหาบ่อย</span>
+                <ul aria-labelledby="popular-label">
+                    {popular.map(query => <li key={query}>
+                        <button type="button" aria-pressed={text.trim() === query} onClick={() => choose(query)}>{query}</button>
+                    </li>)}
+                </ul>
+            </div>
+            <p className="console-live" id="search-live" data-pending={pending || undefined}>
+                <span className="live-dot" aria-hidden="true"/>{pending ? 'กำลังค้นหา…' : 'ผลลัพธ์อัปเดตทันทีขณะพิมพ์'}
+            </p>
+        </div>
+        <noscript><button type="submit" className="btn console-submit">ค้นหางาน</button></noscript>
+    </form>;
+}
+
+/** The results column. It stays on screen, dimmed and marked busy, while new results load. */
+export function ResultsRegion({ children }: { children: ReactNode }) {
+    const { pending } = useJobSearch();
+    return <section className="search-results job-results" aria-labelledby="job-results-title" aria-busy={pending}
+        data-pending={pending || undefined}>{children}</section>;
+}
+
+/** A number that ticks into place when a search changes it, but not on the first render. */
+export function LiveCount({ value }: { value: number }) {
+    return <Tick key={value} value={value}/>;
+}
+function Tick({ value }: { value: number }) {
+    const { updates } = useJobSearch();
+    const [enter] = useState(updates > 0);
+    return <span className="live-count" data-enter={enter || undefined}>{value.toLocaleString('th-TH')}</span>;
+}
+
+/** Wraps one result. Results that arrive from a search rise into place; the first render does not animate. */
+export function LiveItem({ index, children }: { index: number; children: ReactNode }) {
+    const { updates } = useJobSearch();
+    const [enter] = useState(updates > 0);
+    return <div className="live-item" data-enter={enter || undefined} style={{ '--i': index } as CSSProperties}>{children}</div>;
+}
+
+export function SearchEmptyState({ query, filtered }: { query?: string; filtered: boolean }) {
+    const { update } = useJobSearch();
+    if (!query && !filtered)
+        return <div className="job-empty">
+            <span className="job-empty-icon" aria-hidden="true"><Megaphone size={28}/></span>
+            <h3>ยังไม่มีประกาศที่เปิดรับในตอนนี้</h3>
+            <p>ประกาศใหม่จากโรงเรียนที่ผ่านการยืนยัน<span className="nowrap">จะแสดงที่นี่</span></p>
+            <div className="job-empty-actions"><Link href="/for-schools" className="btn btn-secondary">ลงประกาศสำหรับโรงเรียน</Link></div>
+        </div>;
+    return <div className="job-empty">
+        <span className="job-empty-icon" aria-hidden="true"><SearchX size={28}/></span>
+        <h3>{query ? `ไม่พบงานที่ตรงกับ “${query}”` : 'ยังไม่พบงานตามตัวกรองนี้'}</h3>
+        <p>{query ? 'ลองใช้คำที่สั้นลงหรือคำอื่นที่ใกล้เคียง' : 'ลองเลือกจังหวัดใกล้เคียง'}{filtered ? ' หรือนำตัวกรองบางรายการออก' : ''}</p>
+        <div className="job-empty-actions">
+            {query && <button type="button" className="btn" onClick={() => update({ q: undefined })}>ล้างคำค้น</button>}
+            {filtered && <button type="button" className={query ? 'btn btn-secondary' : 'btn'} onClick={() => update(clearedFilters)}>ล้างตัวกรองทั้งหมด</button>}
+        </div>
+    </div>;
+}

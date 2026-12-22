@@ -4247,22 +4247,250 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .toolbar input, .toolbar select { max-width: 100%; }
 }
 
-/* Job search controls share a single field border and a consistent height. */
-.job-search-header {
-  padding-block: 28px;
+/* Job search: a live search console on the board, and filters that apply as they change.
+   Results stay on screen (dimmed, aria-busy) while the next set loads. */
+.job-search-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(28px, 4vw, 48px) 28px;
+  background: radial-gradient(70% 140% at 50% 120%, #1f5946 0%, transparent 70%), var(--board-deep);
+  color: #fff;
 }
-.job-search-header h1 {
-  font-size: clamp(28px, 3.2vw, 40px);
+/* Graph paper on the board: a quiet grid that fades out toward the results. */
+.job-search-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 95%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 95%);
+  pointer-events: none;
+}
+.job-search-hero h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(30px, 3.2vw, 40px);
+  font-weight: 700;
   line-height: 1.3;
 }
-.job-search-form {
+.job-search-hero :focus-visible { outline-color: var(--gold-on-board); }
+.job-console-form { margin-top: 20px; }
+.job-console {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 24%) auto;
-  align-items: end;
-  gap: 12px;
-  max-width: 960px;
-  margin-top: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 30%);
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px #00000026, 0 28px 56px -24px #00000099;
 }
+/* Each field's control fills the whole field, so a click anywhere in it focuses or opens it. */
+.console-field {
+  position: relative;
+  min-width: 0;
+}
+.console-field + .console-field::before {
+  content: '';
+  position: absolute;
+  inset-block: 16px;
+  inset-inline-start: -3px;
+  width: 1px;
+  background: var(--border);
+}
+.console-field :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 68px;
+  margin: 0;
+  padding: 28px 56px 10px 52px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  caret-color: var(--green);
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.console-field select {
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.console-field input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+.console-field input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+.console-field :is(input, select):hover { background: #f2f6f3; }
+.console-field :is(input, select):focus {
+  outline: none;
+  background: #f2f6f3;
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.console-field label {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 52px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.console-field :is(input, select):focus ~ label { color: var(--green); }
+.console-icon,
+.console-chevron {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--green-mid);
+  pointer-events: none;
+}
+.console-icon { inset-inline-start: 18px; }
+.console-chevron { inset-inline-end: 18px; }
+.console-clear {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 8px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.console-clear:hover { background: var(--green-soft); color: var(--green); }
+.console-kbd {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 18px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 7px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  color: var(--muted);
+  font: 600 13px/1 inherit;
+  pointer-events: none;
+}
+.console-field input:focus ~ .console-kbd { display: none; }
+@media (pointer: coarse), (max-width: 900px) {
+  .console-kbd { display: none; }
+}
+/* While results load, a light runs along the foot of the console. */
+.job-console::after {
+  content: '';
+  position: absolute;
+  inset-inline: 24px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--green-mid) 30%, var(--gold) 50%, var(--green-mid) 70%, transparent) no-repeat;
+  background-size: 35% 100%;
+  background-position: 50% 0;
+  opacity: 0;
+  transition: opacity .2s ease;
+  pointer-events: none;
+}
+.job-console[data-pending]::after {
+  opacity: 1;
+  animation: console-scan 1.1s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+@keyframes console-scan {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+.console-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+.console-popular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--on-board-muted);
+  font-size: 14px;
+}
+.console-popular ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.console-popular button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--on-board-line);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.console-popular button:hover { background: var(--board); border-color: var(--on-board-muted); }
+.console-popular button[aria-pressed='true'] {
+  background: var(--gold-on-board);
+  border-color: var(--gold-on-board);
+  color: var(--board-deep);
+  font-weight: 650;
+}
+.console-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--on-board-muted);
+  font-size: 14px;
+}
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--gold-on-board);
+}
+.console-live[data-pending] .live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--gold-on-board);
+  border-radius: 50%;
+  animation: live-ping 1s cubic-bezier(0, 0, .2, 1) infinite;
+}
+@keyframes live-ping {
+  from { opacity: .9; scale: .5; }
+  to { opacity: 0; scale: 1.5; }
+}
+.console-submit { margin-top: 12px; }
+
+/* Shared filter and sort controls: one field border and a consistent height. */
 .job-search-control {
   display: grid;
   gap: 4px;
@@ -4289,6 +4517,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   color: var(--ink);
   font-size: 16px;
   line-height: 1.4;
+  transition: background-color .15s ease, border-color .15s ease;
 }
 .job-control-input select {
   appearance: none;
@@ -4303,8 +4532,12 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .job-control-input :is(input, select):focus-visible {
   outline-offset: 2px;
 }
-.job-control-input.with-leading-icon :is(input, select) {
-  padding-inline-start: 40px;
+/* A filter that is on reads as on, not only as a changed word. */
+.job-control-input select[data-active] {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 650;
 }
 .job-control-leading,
 .job-control-chevron {
@@ -4316,30 +4549,53 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 }
 .job-control-leading { inset-inline-start: 12px; }
 .job-control-chevron { inset-inline-end: 12px; }
-.job-search-form .job-control-input :is(input, select),
-.job-search-form > .btn {
-  min-height: 48px;
-}
-.job-search-form > .btn {
-  padding-inline: 22px;
-  white-space: nowrap;
-}
+
 .job-search-layout {
-  grid-template-columns: 224px minmax(0, 1fr);
-  gap: 24px;
-  padding-top: 24px;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  padding-top: 32px;
+  padding-bottom: 72px;
 }
 .job-search-layout .filter-panel {
-  padding: 16px;
-  border-radius: var(--radius);
+  padding: 20px;
+  border-radius: var(--r-md);
 }
-.job-search-layout .filter-header {
+@media (min-width: 901px) and (min-height: 720px) {
+  .job-search-layout .filter-panel {
+    position: sticky;
+    top: 24px;
+  }
+}
+.job-search-layout .filter-header,
+#job-filter-dialog .filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 12px;
 }
-.job-filter-form {
-  display: grid;
-  gap: 12px;
+.job-search-layout .filter-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
 }
+.filter-clear {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.filter-clear:hover { color: var(--green-mid); }
+.job-filter-form,
 .job-filter-controls {
   display: grid;
   gap: 12px;
@@ -4362,14 +4618,32 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   cursor: pointer;
 }
 .job-filter-more summary::-webkit-details-marker { display: none; }
+.job-filter-more summary svg { transition: transform .2s ease; }
 .job-filter-more[open] summary svg { transform: rotate(180deg); }
 .job-filter-more[open] .job-filter-controls { padding-block-end: 4px; }
-.job-filter-form > .btn {
-  padding-block: 8px;
+.job-filter-form .btn { padding-block: 8px; }
+.job-results .results-toolbar {
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 16px;
 }
-.job-search-layout .results-toolbar {
-  align-items: center;
-  margin-bottom: 14px;
+.job-results .results-toolbar h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.35;
+}
+.job-results .results-subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.live-count {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.live-count[data-enter] { animation: count-tick .32s cubic-bezier(.22, 1, .36, 1); }
+@keyframes count-tick {
+  from { opacity: 0; translate: 0 .4em; }
 }
 .job-search-layout .sort-form {
   flex-wrap: nowrap;
@@ -4377,13 +4651,83 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 }
 .job-search-layout .sort-form label { white-space: nowrap; }
 .job-search-layout .sort-form select { font-size: 14px; }
-.job-search-layout .sort-form .btn { padding-inline: 12px; }
 .job-search-layout .active-filters a { min-height: 44px; }
+.job-results :is(.jobs-grid, .job-empty, .pagination) { transition: opacity .2s ease; }
+.job-results[data-pending] :is(.jobs-grid, .job-empty, .pagination) {
+  opacity: .5;
+  transition-delay: .12s;
+}
+/* The wrapper only marks results that arrived from a search; the card stays the grid item. */
+.live-item { display: contents; }
+.live-item[data-enter] > .job-card {
+  animation: result-in .36s cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+@keyframes result-in {
+  from { opacity: 0; translate: 0 12px; }
+}
+/* The search text, marked where it matched: a highlighter stroke under the words. */
+.job-results mark {
+  padding-inline: 1px;
+  border-radius: 2px;
+  background: linear-gradient(transparent 58%, #f0dfb3 58%);
+  color: inherit;
+}
+.job-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 56px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  text-align: center;
+}
+.job-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: var(--green-soft);
+  color: var(--green-mid);
+}
+.job-empty h3 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.job-empty p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-wrap: balance;
+}
+.job-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
 #job-filter-dialog {
   width: min(420px, calc(100% - 32px));
   padding: 16px;
 }
-#job-filter-dialog .filter-header { margin-bottom: 8px; }
+.filter-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.filter-dialog-actions .btn { flex: 1; }
 
 @media (max-width: 900px) {
   .job-search-layout {
@@ -4395,7 +4739,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
     align-items: center;
     gap: 8px;
     min-height: 44px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     padding: 8px 12px;
     border: 1px solid var(--line-strong);
     border-radius: 9px;
@@ -4408,13 +4752,43 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 }
 
 @media (max-width: 650px) {
-  .job-search-header { padding-block: 20px; }
-  .job-search-form {
+  .job-search-hero { padding-block: 24px 20px; }
+  .job-console-form { margin-top: 16px; }
+  .job-console {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    margin-top: 14px;
+    gap: 0;
+    padding: 4px;
+    border-radius: var(--r-md);
   }
-  .job-search-layout { padding-top: 16px; }
-  .job-search-layout .results-toolbar { gap: 8px 12px; }
-  .job-search-layout .results-toolbar h2 { font-size: 20px; }
+  .console-field + .console-field::before {
+    inset-block: -0.5px auto;
+    inset-inline: 16px;
+    width: auto;
+    height: 1px;
+  }
+  .console-field :is(input, select) {
+    height: 62px;
+    padding-top: 26px;
+    font-size: 16px;
+  }
+  .console-field label { top: 10px; }
+  .console-meta { margin-top: 12px; gap: 8px; }
+  .console-live { order: -1; font-size: 13px; }
+  /* One row of quick searches that scrolls sideways, so the results start higher. */
+  .console-popular {
+    flex-wrap: nowrap;
+    width: calc(100% + 36px);
+    margin-inline: -18px;
+    padding-inline: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .console-popular::-webkit-scrollbar { display: none; }
+  .console-popular span { flex-shrink: 0; }
+  .console-popular ul { flex-wrap: nowrap; }
+  .console-popular li { flex-shrink: 0; }
+  .job-search-layout { padding-top: 20px; }
+  .job-results .results-toolbar { gap: 8px 12px; }
+  .job-results .results-toolbar h2 { font-size: 20px; }
+  .job-empty { padding: 40px 20px; }
 }

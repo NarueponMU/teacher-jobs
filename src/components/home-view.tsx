@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Search, MapPin, ChevronDown, Megaphone, Calculator, Languages, FlaskConical, BookOpen, Palette, Monitor, Heart, Globe, Baby } from 'lucide-react';
 import { ButtonLink, EmptyState, JobCard, SchoolCard, SectionHeading } from './ui';
 import type { JobView, School, Subject, Profile } from '@/lib/types';
-import { provinces } from '@/messages/th';
+import { popularSearches, provinces } from '@/messages/th';
 import { daysLeft, money } from '@/lib/format';
 
 const subjectIcons: Record<string, React.ReactNode> = {
@@ -11,7 +11,6 @@ const subjectIcons: Record<string, React.ReactNode> = {
 };
 const featuredSubjects = ['math', 'english', 'science', 'thai', 'coding', 'early', 'art', 'social'];
 const shortSubjectNames: Record<string, string> = { 'วิทยาศาสตร์และเทคโนโลยี': 'วิทยาศาสตร์ฯ', 'สังคมศึกษา ศาสนา และวัฒนธรรม': 'สังคมศึกษาฯ' };
-const popularSearches = ['ครูคณิตศาสตร์', 'ครูภาษาอังกฤษ', 'ครูปฐมวัย', 'ครูคอมพิวเตอร์'];
 const quickFilters = [
     { href: '/jobs?experience=new', label: 'ยินดีรับครูจบใหม่' },
     { href: '/jobs?type=งานประจำ', label: 'งานประจำ' },
