@@ -5109,56 +5109,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   line-height: 1.35;
   letter-spacing: -.01em;
 }
-/* Where the account goes next, read in one line: dot, step, a line to the next. */
-.register-steps {
-  display: flex;
-  align-items: center;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.register-steps li {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.register-steps li:last-child { flex: none; }
-.register-steps li::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
-  background: #fff;
-}
-.register-steps li::after {
-  content: '';
-  flex: 1 1 auto;
-  min-width: 12px;
-  height: 1px;
-  margin: 0 10px 0 2px;
-  background: var(--border);
-  transform-origin: left;
-  animation: register-line 520ms calc(140ms + var(--i) * 130ms) cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.register-steps li:last-child::after { display: none; }
-.register-steps li[aria-current] {
-  color: var(--ink);
-  font-weight: 650;
-}
-.register-steps li[aria-current]::before {
-  border-color: var(--gold);
-  background: var(--gold);
-  box-shadow: 0 0 0 3px #c4a36733;
-}
+.auth-content .register-head h1 { margin: 0; }
 
 .register-group {
   min-width: 0;
@@ -5194,6 +5145,19 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+/* A dropdown keeps the inputs' left edge and draws its own chevron, clear of the
+   border; until something is chosen it reads like a placeholder. */
+.register-form .field select {
+  appearance: none;
+  padding-inline-end: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2351645a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px 16px;
+}
+.register-form .field select:invalid { color: var(--muted); }
+.register-form .field select option { color: var(--ink); }
 /* The password's rule sits on its label's line and counts down as it is met. */
 .field-label-row {
   display: flex;
@@ -5232,7 +5196,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .register-form .auth-switch { margin-top: 18px; }
 
 @keyframes register-swap { from { opacity: 0; transform: translateY(6px); } }
-@keyframes register-line { from { transform: scaleX(0); } }
 
 @media (max-width: 420px) {
   .role-option {
@@ -5243,9 +5206,4 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
     padding: 10px 12px;
   }
   .register-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .register-steps li { gap: 6px; font-size: 12.5px; }
-  .register-steps li::after { min-width: 8px; margin: 0 6px 0 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .register-steps li::after { animation: none; }
 }
