@@ -3864,6 +3864,130 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .steps li:nth-child(3) .steps-marker { animation-range: cover 46% cover 50%; }
 }
 
+/* Homepage motion, on load: the headline rises line by line and a gold chalk stroke underlines
+   "ที่ตรวจสอบแล้ว", ending in a tick (the gold of the sign-in board). The search follows within a
+   third of a second and is usable throughout: only opacity and position change. */
+.home-hero { --hero-ease: cubic-bezier(.16, 1, .3, 1); }
+.hero-line { display: block; animation: hero-rise 700ms var(--hero-ease) both; }
+.hero-line + .hero-line { animation-delay: 90ms; }
+.home-hero-copy > p { animation: hero-rise 700ms 180ms var(--hero-ease) both; }
+.hero-search { animation: hero-rise 700ms 260ms var(--hero-ease) both; }
+.hero-popular { animation: hero-rise 700ms 340ms var(--hero-ease) both; }
+.hero-verified { position: relative; }
+.hero-chalk { position: absolute; inset-inline-start: 0; bottom: -.22em; width: calc(100% + .7em); height: .6em; overflow: visible; pointer-events: none; }
+.hero-chalk path {
+  fill: none;
+  stroke: var(--gold-on-board);
+  stroke-width: max(2px, .06em);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: hero-chalk 900ms 550ms cubic-bezier(.45, 0, .2, 1) both;
+}
+@keyframes hero-rise { from { opacity: 0; translate: 0 .45em; } }
+@keyframes hero-chalk { from { stroke-dashoffset: 1; } }
+
+/* Desktop dive: past the search, the frame is held for three quarters of a screen while the copy
+   recedes and the laptop comes to the middle and grows until its screen fills the view. The rows fade,
+   then a paper wash finishes the edges, so on any window size the view is plain paper when the hero
+   hands over to the openings below. Only on a window wide and tall enough, with motion allowed: everywhere else the hero
+   keeps its normal length and the rules above it apply. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 1100px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+    /* The openings section waits under the hero, placed so its top meets the top of the view as the dive
+       ends; the hero then fades and hides, and the list is simply there. */
+    .home-hero { position: relative; z-index: 2; animation: hero-dive-out linear both; animation-timeline: --home-hero; animation-range: contain 92% contain 100%; }
+    .home-jobs { position: relative; z-index: 1; margin-top: -100svh; }
+    /* Keyboard focus never lands out of sight: once it moves into the openings, the hero steps aside
+       (important, to win over the hand-over animation). WCAG 2.4.11. */
+    .home-hero:has(~ .home-jobs:focus-within) { visibility: hidden !important; }
+    .home-hero::after { content: ''; display: block; height: 75svh; }
+    .home-hero-inner { position: sticky; top: 0; }
+    .home-hero-inner::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0 calc(50% - 50vw) -30svh;
+      background: var(--paper);
+      opacity: 0;
+      pointer-events: none;
+      animation: hero-dive-paper linear both;
+      animation-timeline: --home-hero;
+      animation-range: contain 80% contain 92%;
+    }
+    /* The origin is the centre of the screen (600 x 375 inside a 16px bezel, 24px in from the float's edge). */
+    .mb-float { transform-origin: 50% calc(203.5 * var(--u)); animation: hero-dive linear both; animation-timeline: --home-hero; animation-range: contain 0% contain 100%; }
+    .home-hero-copy { animation: hero-dive-copy linear both; animation-timeline: --home-hero; animation-range: contain 0% contain 35%; }
+    :is(.mb-titlebar, .mb-app-head, .mb-list, .mb-more, .mb-empty > *, .mb-glare) { animation: hero-dive-fade linear both; animation-timeline: --home-hero; animation-range: contain 60% contain 85%; }
+  }
+}
+/* First the laptop comes to the middle, then it grows: centring early keeps the screen on the view. */
+@keyframes hero-dive {
+  from { animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  45% { transform: translate(-49%, 14%) scale(1.3); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  to { transform: translate(-49%, 14%) scale(3.4); }
+}
+@keyframes hero-dive-copy { to { opacity: 0; translate: -6% 0; } }
+@keyframes hero-dive-fade { to { opacity: 0; } }
+@keyframes hero-dive-paper { to { opacity: 1; } }
+@keyframes hero-dive-out { to { opacity: 0; visibility: hidden; } }
+
+/* Homepage motion, below the hero: each section arrives as it scrolls in, tied to the scroll like the
+   steps line. Cards rise column by column, subject icons pop in one after another, the verified shield
+   stamps down on each school card and a gold light crosses the schools banner once. A subject tile is
+   never faded itself: the 1px lines between tiles are the grid's grey background showing through. */
+@supports (animation-timeline: view()) {
+  :is(.home-jobs, .home-subjects, .schools-section) .section-heading { animation: home-rise linear both; animation-timeline: view(); animation-range: entry 10% entry 90%; }
+  .home-jobs .jobs-grid > .job-card, .schools-section .school-card {
+    --col: 0;
+    animation: home-rise linear both;
+    animation-timeline: view();
+    animation-range: entry calc(var(--col) * 8%) cover calc(30% + var(--col) * 8%);
+  }
+  @media (min-width: 1001px) {
+    :is(.home-jobs .job-card, .schools-section .school-card):nth-child(3n+2) { --col: 1; }
+    :is(.home-jobs .job-card, .schools-section .school-card):nth-child(3n) { --col: 2; }
+  }
+  @media (min-width: 651px) and (max-width: 1000px) {
+    :is(.home-jobs .job-card, .schools-section .school-card):nth-child(2n) { --col: 1; }
+  }
+
+  .home-subjects .subject-index { view-timeline: --subjects block; }
+  .home-subjects .subject-index-icon { animation: home-pop linear both; }
+  .home-subjects :is(.subject-index-name, .subject-index-count) { animation: home-rise linear both; }
+  .home-subjects :is(.subject-index-icon, .subject-index-name, .subject-index-count) { animation-timeline: --subjects; animation-range: cover calc(10% + var(--i, 0) * 4%) cover calc(24% + var(--i, 0) * 4%); }
+
+  .schools-section .school-card .verified svg { animation: home-stamp linear both; animation-timeline: view(); animation-range: cover 20% cover 34%; }
+
+  .recruit-banner { isolation: isolate; view-timeline: --banner block; }
+  .recruit-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 35%, #e0c58f33 50%, transparent 65%);
+    translate: -100% 0;
+    pointer-events: none;
+    animation: home-sweep linear both;
+    animation-timeline: --banner;
+    animation-range: entry 60% cover 60%;
+  }
+}
+@keyframes home-rise { from { opacity: 0; translate: 0 24px; } }
+@keyframes home-pop { from { opacity: 0; scale: .4; rotate: -12deg; } }
+@keyframes home-stamp { from { opacity: 0; scale: 2.2; rotate: -15deg; } }
+@keyframes home-sweep { from { translate: -100% 0; } to { translate: 100% 0; } }
+
+/* Homepage hover, for a mouse: cards lift a little and the "see all" arrows lean the way they point. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.home-jobs .job-card, .schools-section .school-card) { transition: background-color .16s, border-color .2s, box-shadow .2s, transform .2s cubic-bezier(.16, 1, .3, 1); }
+  :is(.home-jobs .job-card, .schools-section .school-card):hover { transform: translateY(-3px); box-shadow: 0 10px 24px #133c3014; }
+  :is(.home-jobs, .schools-section) .text-link svg { transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+  :is(.home-jobs, .schools-section) .text-link:hover svg { transform: translateX(3px); }
+}
+
 .recruit-banner { margin-bottom: clamp(40px, 6vw, 64px); }
 .recruit-banner::after { content: none; }
 .recruit-banner h2 { font-size: clamp(22px, 2.4vw, 28px); }
