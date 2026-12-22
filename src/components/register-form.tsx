@@ -16,7 +16,6 @@ const roles = {
         label: 'ฉันเป็นคุณครู',
         hint: 'หางานสอนและสมัครงาน',
         title: 'สร้างบัญชีคุณครู',
-        steps: ['สร้างบัญชี', 'เติมโปรไฟล์', 'สมัครงาน'],
         nameLabel: 'ชื่อและนามสกุล',
         nameHelp: undefined,
         emailLabel: 'อีเมล',
@@ -27,7 +26,6 @@ const roles = {
         label: 'ฉันเป็นโรงเรียน',
         hint: 'ประกาศงานและหาครู',
         title: 'ลงทะเบียนโรงเรียน',
-        steps: ['ลงทะเบียน', 'ส่งเอกสารยืนยัน', 'ประกาศงาน'],
         nameLabel: 'ชื่อและนามสกุลผู้ดูแลบัญชี',
         nameHelp: 'ผู้มีอำนาจหรือผู้ได้รับมอบหมายจากโรงเรียน',
         emailLabel: 'อีเมลสำหรับติดต่องาน',
@@ -75,9 +73,6 @@ export function RegisterForm({ initialRole = 'TEACHER' }: { initialRole?: string
 
         <div key={`${role}-head`} className="register-head">
             <h1>{copy.title}</h1>
-            <ol className="register-steps" aria-label="ขั้นตอน">
-                {copy.steps.map((step, index) => <li key={step} aria-current={index === 0 ? 'step' : undefined} style={{ '--i': index } as CSSProperties}>{step}</li>)}
-            </ol>
         </div>
 
         <FormFeedback error={mutation.error}/>
