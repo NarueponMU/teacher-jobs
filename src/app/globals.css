@@ -1268,57 +1268,7 @@ img {
   min-height: calc(100vh - 27px);
   background: white;
 }
-.auth-art {
-  background: var(--green);
-  padding: 55px 64px;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
-  overflow: hidden;
-}
-.auth-art:after {
-  content: '';
-  width: 500px;
-  height: 500px;
-  border: 1px solid #9bb08b22;
-  border-radius: 50%;
-  position: absolute;
-  bottom: -170px;
-  right: -240px;
-  pointer-events: none;
-}
-.auth-art h1 {
-  font-size: 38px;
-  font-weight: 450;
-  line-height: 1.7;
-  margin: 60px 0 17px;
-}
 
-.auth-art p {
-  font-size: 13px;
-  color: #b9cec0;
-  max-width: 370px;
-}
-.auth-art ul {
-  padding: 0;
-  margin-top: 25px;
-  list-style: none;
-  color: #cad8cc;
-  font-size: 12px;
-}
-.auth-art li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.auth-art small {
-  font-size: 10px;
-  color: #94ae9d;
-  margin-top: 40px;
-}
 .auth-content {
   padding: 55px max(35px,calc((100vw - 1050px)/4));
   align-self: center;
@@ -2579,12 +2529,6 @@ td .btn {
   .detail-head h1 {
     font-size: 23px;
   }
-  .auth-art {
-    padding: 45px;
-  }
-  .auth-art h1 {
-    font-size: 32px;
-  }
   .footer-grid {
     gap: 30px;
   }
@@ -2776,12 +2720,6 @@ td .btn {
   }
   .salary-large {
     font-size: 19px;
-  }
-  .auth-art {
-    padding: 37px;
-  }
-  .auth-art h1 {
-    font-size: 29px;
   }
   .auth-content {
     padding: 45px 28px;
@@ -3303,25 +3241,6 @@ td .btn {
     display: block;
     min-height: calc(100vh - 27px);
   }
-  .auth-art {
-    padding: 28px 24px 30px;
-    min-height: 235px;
-  }
-  .auth-art .brand {
-    font-size: 22px;
-  }
-  .auth-art h1 {
-    font-size: 25px;
-    margin: 25px 0 12px;
-    line-height: 1.6;
-  }
-  .auth-art p {
-    font-size: 11px;
-    max-width: 100%;
-  }
-  .auth-art ul,.auth-art small {
-    display: none;
-  }
   .auth-content {
     padding: 30px 24px 40px;
   }
@@ -3778,7 +3697,7 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .desktop-nav a.active { font-weight: 650; }
 .desktop-nav a.active::after { bottom: 0; }
 .mobile-menu a.active { color: var(--green); font-weight: 700; background: var(--green-soft); }
-.hero, .auth-art, .recruit-banner, .welcome-panel { background: radial-gradient(ellipse at 86% 18%, var(--green-mid), transparent 62%), var(--green-deep); }
+.hero, .recruit-banner, .welcome-panel { background: radial-gradient(ellipse at 86% 18%, var(--green-mid), transparent 62%), var(--green-deep); }
 
 .hero h1 { font-size: clamp(36px, 4.1vw, 62px); line-height: 1.37; font-weight: 720; letter-spacing: normal; }
 
@@ -4068,9 +3987,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .detail-facts > div, .detail-head p, .apply-panel p { font-size: 14px; }
 .detail-facts small, .match-row, .match-big p { font-size: 13px; }
 .prose { font-size: 15px; line-height: 1.8; }
-.auth-art { justify-content: flex-start; gap: clamp(48px, 12vh, 150px); }
-.auth-art h2 { font-size: clamp(27px, 3vw, 44px); font-weight: 700; line-height: 1.45; }
-.auth-art ul { font-size: 15px; color: #e0ede4; }
 .auth-content h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 700; margin-bottom: 8px; }
 .auth-content .auth-subtitle, .auth-switch { font-size: 14px; }
 .role-selector button { min-height: 52px; font-size: 14px; padding: 8px; }
@@ -4159,8 +4075,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .search-layout { display: block; }
   .detail-grid.job-detail-grid { display: grid; gap: 16px; }
   .detail-grid > .job-detail-content { order: initial; }
-  .auth-art { min-height: 0; padding: 16px 24px; }
-  .auth-art-copy { display: none; }
   .auth-content { padding: 28px 24px 40px; }
   .portal-mobile-nav { padding: 0 16px; overflow: visible; }
   .portal-menu-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 6px 0; color: var(--green); font-weight: 650; text-align: left; }
@@ -4801,4 +4715,313 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .search-hero-lede { font-size: 15px; }
   .school-search-layout { padding-top: 24px; padding-bottom: 56px; }
   .school-card { padding: 18px; }
+}
+
+/* Sign-in and sign-up: the board at night.
+   One sequence on load (the picture comes into focus, the match network draws itself,
+   the headline is written in); afterwards only a match travelling the network and a
+   little chalk dust in the light. The form never waits for any of it. */
+.auth-page {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  min-height: calc(100dvh - 27px);
+}
+.auth-stage {
+  --stage-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(28px, 4.4vw, 64px);
+  color: #fff;
+  background:
+    linear-gradient(118deg, transparent 36%, #e0c58f12 50%, transparent 64%),
+    radial-gradient(70% 60% at 78% 16%, #2a6b5480 0%, transparent 70%),
+    radial-gradient(90% 70% at 8% 112%, #071d17 0%, transparent 70%),
+    var(--board-deep);
+}
+.auth-stage :focus-visible { outline-color: var(--gold-on-board); }
+.auth-stage-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.auth-stage-photo {
+  z-index: 0;
+  object-fit: cover;
+  object-position: 62% 30%;
+  animation: auth-focus 1600ms var(--stage-ease) both;
+}
+/* Graph paper, as on the search pages, lit where the light falls. */
+.auth-stage-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: linear-gradient(#ffffff0f 1px, transparent 1px), linear-gradient(90deg, #ffffff0f 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: 50% 0;
+  -webkit-mask-image: radial-gradient(80% 70% at 72% 26%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(80% 70% at 72% 26%, #000 0%, transparent 75%);
+  animation: auth-fade 900ms 200ms var(--stage-ease) both;
+}
+/* Shade under the copy, so the text keeps its contrast over the picture. */
+.auth-stage-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(to top, #0a2a21f5 0%, #0a2a21b8 36%, transparent 70%);
+}
+
+/* The school on the board fills whatever height the copy leaves, bleeding off the right edge. */
+.auth-illustration {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 170px;
+  margin-right: calc(-1 * clamp(28px, 4.4vw, 64px));
+}
+.auth-illustration-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.auth-illustration-art :is(path, rect, circle, line, ellipse) { vector-effect: non-scaling-stroke; }
+.auth-draw {
+  fill: none;
+  stroke: var(--gold-on-board);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: auth-draw 1100ms calc(180ms + var(--i) * 90ms) var(--stage-ease) both;
+}
+.auth-door {
+  fill: var(--gold-on-board);
+  fill-opacity: .14;
+  stroke: var(--gold-on-board);
+  stroke-width: 1.15;
+  animation: auth-fade 600ms 900ms both;
+}
+.auth-window {
+  fill: #f1d89f;
+  fill-opacity: 0;
+  stroke: var(--gold-on-board);
+  stroke-opacity: .55;
+  stroke-width: 1;
+  animation: auth-fade 500ms 700ms both;
+}
+/* Lights come on across the school once it is drawn. */
+.auth-window.is-lit {
+  fill-opacity: .85;
+  animation: auth-light 1200ms calc(700ms + var(--i) * 70ms) ease-out both;
+}
+.auth-pole-top {
+  fill: var(--gold-on-board);
+  animation: auth-fade 400ms 1000ms both;
+}
+.auth-flag {
+  fill: var(--gold-on-board);
+  fill-opacity: .22;
+  stroke: var(--gold-on-board);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: auth-fade 500ms 1100ms both, auth-wave 4.8s 1.6s ease-in-out infinite;
+}
+.auth-glow { animation: auth-fade 1400ms 600ms both; }
+.auth-ground {
+  stroke-width: 1;
+  animation: auth-fade 900ms 300ms both;
+}
+.auth-link {
+  stroke: var(--gold-on-board);
+  stroke-opacity: .45;
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: auth-draw 650ms calc(420ms + var(--i) * 60ms) var(--stage-ease) both;
+}
+.auth-node {
+  fill: var(--board-deep);
+  stroke: var(--gold-on-board);
+  stroke-width: 1.25;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: auth-node 500ms calc(480ms + var(--i) * 80ms) var(--stage-ease) both;
+}
+.auth-node.is-end { fill: var(--gold-on-board); }
+/* A match travels from the teacher to the school, and the school answers with a ring of light. */
+.auth-pulse {
+  fill: none;
+  stroke: #f6e3b4;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 8 200;
+  stroke-dashoffset: 8;
+  opacity: 0;
+  animation: auth-pulse 7s 1.9s infinite;
+}
+.auth-halo {
+  fill: none;
+  stroke: var(--gold-on-board);
+  stroke-width: 1.25;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: auth-halo 7s 1.9s infinite;
+}
+
+.auth-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.auth-dust i {
+  position: absolute;
+  left: var(--x);
+  top: 52%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #f1dcaa;
+  opacity: 0;
+  animation: auth-dust var(--duration) var(--delay) linear infinite;
+}
+
+.auth-stage .brand {
+  position: relative;
+  align-self: flex-start;
+}
+.auth-stage-copy {
+  position: relative;
+  max-width: 35rem;
+}
+.auth-stage-copy h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(34px, 3.7vw, 54px);
+  font-weight: 700;
+  line-height: 1.32;
+}
+/* Padding keeps Thai marks above and below the line inside the reveal. */
+.auth-stage-copy h2 span {
+  display: block;
+  padding-block: .16em;
+  margin-block: -.16em;
+  animation: auth-line 950ms calc(360ms + var(--i) * 150ms) var(--stage-ease) both;
+}
+.auth-stage-copy p {
+  margin-top: 16px;
+  max-width: 30em;
+  color: var(--on-board-muted);
+  font-size: 16px;
+  line-height: 1.75;
+  animation: auth-rise 700ms 720ms var(--stage-ease) both;
+}
+.auth-stage-copy ul {
+  display: grid;
+  gap: 12px;
+  margin: 28px 0 0;
+  padding: 22px 0 0;
+  border-top: 1px solid #ffffff21;
+  list-style: none;
+  color: #e0ede4;
+  font-size: 15px;
+}
+.auth-stage-copy li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  animation: auth-rise 600ms calc(860ms + var(--i) * 80ms) var(--stage-ease) both;
+}
+.auth-stage-copy li svg {
+  flex: none;
+  color: var(--gold-on-board);
+}
+
+/* The form: quiet, with feedback where a hand or a key lands. */
+.auth-content > form { max-width: 400px; }
+.auth-content .field input { border-radius: var(--r-sm); }
+.auth-content .btn[type=submit] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 52px;
+  border-radius: var(--r-sm);
+  font-size: 15px;
+}
+.auth-content .btn[type=submit]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, #e0c58f3d 50%, transparent 70%);
+  transform: translateX(-110%);
+}
+.auth-content .btn[type=submit]:hover::after {
+  transform: translateX(110%);
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.auth-content .btn[type=submit] > svg:last-child { transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1); }
+.auth-content .btn[type=submit]:hover > svg:last-child { transform: translateX(3px); }
+
+@keyframes auth-fade { from { opacity: 0; } }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes auth-focus { from { transform: scale(1.08); filter: blur(12px) brightness(.55); } }
+@keyframes auth-draw { from { stroke-dashoffset: 1; } }
+@keyframes auth-node { from { opacity: 0; transform: scale(0); } }
+@keyframes auth-light {
+  0% { opacity: 0; fill-opacity: 0; }
+  30% { opacity: 1; fill-opacity: 0; }
+}
+@keyframes auth-wave {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  50% { transform: skewY(-4deg) scaleX(.94); }
+}
+@keyframes auth-line {
+  from { clip-path: inset(0 100% 0 0); transform: translateY(10px); opacity: .2; }
+  to { clip-path: inset(0 0 0 0); transform: none; opacity: 1; }
+}
+@keyframes auth-pulse {
+  0% { stroke-dashoffset: 8; opacity: 0; animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  4% { opacity: 1; }
+  26% { opacity: 1; }
+  30% { stroke-dashoffset: -100; opacity: 0; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes auth-halo {
+  0%, 27% { opacity: 0; transform: scale(1); }
+  30% { opacity: .9; transform: scale(1); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  48% { opacity: 0; transform: scale(3.4); }
+  100% { opacity: 0; transform: scale(3.4); }
+}
+@keyframes auth-dust {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  15% { opacity: .7; }
+  80% { opacity: .3; }
+  100% { opacity: 0; transform: translate3d(-28px, -38vh, 0); }
+}
+
+@media (max-width: 850px) {
+  .auth-page { display: block; min-height: 0; }
+  .auth-stage { gap: 32px; padding: 24px 24px 28px; }
+  .auth-illustration { position: absolute; top: 12px; right: 0; width: 62%; height: 120px; min-height: 0; margin: 0; }
+  .auth-stage-copy { max-width: none; }
+  .auth-stage-copy h2 { font-size: clamp(28px, 6.4vw, 38px); }
+  .auth-stage-copy p { margin-top: 10px; font-size: 15px; }
+  .auth-stage-copy ul, .auth-dust { display: none; }
+  .auth-content { padding: 32px 24px 48px; }
+}
+
+/* Reduced motion: no movement, drawing or loops; the copy only fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .auth-stage-copy h2 span, .auth-stage-copy p, .auth-stage-copy li { animation: auth-fade 300ms ease-out both !important; }
+  .auth-pulse, .auth-halo, .auth-dust, .auth-content .btn[type=submit]::after { display: none; }
 }
