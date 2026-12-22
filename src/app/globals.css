@@ -4460,34 +4460,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   color: var(--board-deep);
   font-weight: 650;
 }
-.console-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--on-board-muted);
-  font-size: 14px;
-}
-.live-dot {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--gold-on-board);
-}
-.console-live[data-pending] .live-dot::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border: 2px solid var(--gold-on-board);
-  border-radius: 50%;
-  animation: live-ping 1s cubic-bezier(0, 0, .2, 1) infinite;
-}
-@keyframes live-ping {
-  from { opacity: .9; scale: .5; }
-  to { opacity: 0; scale: 1.5; }
-}
 .console-submit { margin-top: 12px; }
 
 /* Shared filter and sort controls: one field border and a consistent height. */
@@ -4773,7 +4745,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   }
   .console-field label { top: 10px; }
   .console-meta { margin-top: 12px; gap: 8px; }
-  .console-live { order: -1; font-size: 13px; }
   /* One row of quick searches that scrolls sideways, so the results start higher. */
   .console-popular {
     flex-wrap: nowrap;
