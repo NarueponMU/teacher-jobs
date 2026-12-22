@@ -6,6 +6,7 @@ import { AppError, assert, isUniqueError } from '../lib/errors.ts';
 import type { User } from '../lib/types.ts';
 import { getUser } from '../repositories/index.ts';
 import { registerSchema, loginSchema } from '../schemas/index.ts';
+import { createSchool } from './organizations.ts';
 const scrypt = promisify(scryptCallback);
 export async function hashPassword(password: string) { const salt = randomBytes(16).toString('hex'); const key = await scrypt(password, salt, 64) as Buffer; return `${salt}:${key.toString('hex')}`; }
 export async function verifyPassword(password: string, hash: string) {
@@ -61,6 +62,8 @@ export async function register(input: unknown, client: string) {
             await query('INSERT INTO users(id,email,name,password_hash,role,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6)', [userId, data.email, data.name, password, data.role, now()]);
             if (data.role === 'TEACHER')
                 await query('INSERT INTO teacher_profiles(user_id,updated_at) VALUES($1,$2)', [userId, now()]);
+            else if (data.school)
+                await createSchool(userId, data.school);
         });
     }
     catch (error) {

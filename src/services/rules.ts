@@ -1,4 +1,4 @@
-import type { ApplicationStatus, Job, Profile } from '../lib/types.ts';
+import type { ApplicationStatus, Job, Profile, School } from '../lib/types.ts';
 export const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
     SUBMITTED: ['UNDER_REVIEW', 'REJECTED'], UNDER_REVIEW: ['SHORTLISTED', 'REJECTED'], SHORTLISTED: ['INTERVIEW_SCHEDULED', 'REJECTED'],
     INTERVIEW_SCHEDULED: ['INTERVIEW_COMPLETED', 'REJECTED'], INTERVIEW_COMPLETED: ['OFFERED', 'REJECTED'], OFFERED: ['HIRED', 'REJECTED'], HIRED: [], REJECTED: [], WITHDRAWN: [], OFFER_DECLINED: []
@@ -9,6 +9,8 @@ export function canTransition(from: ApplicationStatus, to: ApplicationStatus, ac
     return transitions[from]?.includes(to) ?? false;
 }
 export function isJobOpen(job: Pick<Job, 'status' | 'opens_at' | 'closes_at'>, schoolActive = 1, verified = 'VERIFIED', at = new Date()) { return job.status === 'PUBLISHED' && schoolActive === 1 && verified === 'VERIFIED' && new Date(job.opens_at) <= at && new Date(job.closes_at) > at; }
+/** A school needs a district and its own description (as the profile form requires) before it can ask for verification. */
+export function isSchoolProfileComplete(school: Pick<School, 'district' | 'about'>) { return school.district.trim() !== '' && school.about.trim().length >= 20; }
 export function profileCompletion(p: Profile | null) {
     if (!p)
         return 0;

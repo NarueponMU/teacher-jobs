@@ -3,6 +3,7 @@ import { assert, AppError } from '../lib/errors.ts';
 import { getSchool, getSchoolMembership, getJob, getDocument } from '../repositories/index.ts';
 import { schoolSchema, profileSchema, jobSchema } from '../schemas/index.ts';
 import type { User, Membership } from '../lib/types.ts';
+import { isSchoolProfileComplete } from './rules.ts';
 export async function audit(userId: string, action: string, entityId: string, detail = '') { await query('INSERT INTO audit_logs(id,actor_id,action,entity_id,detail,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, action, entityId, detail, now()]); }
 export async function notify(userId: string, title: string, body: string, href: string) { await query('INSERT INTO notifications(id,user_id,title,body,href,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, title, body, href, now()]); }
 export async function notifySchool(schoolId: string, title: string, body: string, href: string) {
@@ -23,6 +24,14 @@ export async function saveProfile(user: User, input: unknown) {
     values[columns.indexOf('license_expires')] = data.license_expires || null;
     await transaction(async () => { await query(`UPDATE teacher_profiles SET ${columns.map((c, i) => `${c}=$${i + 1}`).join(',')},updated_at=$${values.length + 1} WHERE user_id=$${values.length + 2}`, [...values, now(), user.id]); await audit(user.id, 'PROFILE_UPDATED', user.id); });
 }
+/** Inserts a school owned by `ownerId`; call inside a transaction. Missing profile fields start empty. */
+export async function createSchool(ownerId: string, data: { name: string; province: string; school_type: string; district?: string; about?: string; benefits?: string; website?: string }) {
+    const newId = id();
+    await query('INSERT INTO schools(id,name,slug,province,district,school_type,about,benefits,website,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10)', [newId, data.name, newId, data.province, data.district ?? '', data.school_type, data.about ?? '', data.benefits ?? '', data.website ?? '', now()]);
+    await query("INSERT INTO school_members(school_id,user_id,role) VALUES($1,$2,'OWNER')", [newId, ownerId]);
+    await audit(ownerId, 'SCHOOL_CREATED', newId);
+    return newId;
+}
 export async function saveSchool(user: User, input: unknown, schoolId?: string) {
     assert(user.role === 'SCHOOL', 'สำหรับโรงเรียนเท่านั้น', 403);
     const data = schoolSchema.parse(input);
@@ -40,11 +49,7 @@ export async function saveSchool(user: User, input: unknown, schoolId?: string) 
             return schoolId;
         }
         assert(!await getSchoolMembership(user.id), 'บัญชีนี้มีโรงเรียนแล้ว');
-        const newId = id();
-        await query('INSERT INTO schools(id,name,slug,province,district,school_type,about,benefits,website,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10)', [newId, data.name, newId, data.province, data.district, data.school_type, data.about, data.benefits, data.website, now()]);
-        await query("INSERT INTO school_members(school_id,user_id,role) VALUES($1,$2,'OWNER')", [newId, user.id]);
-        await audit(user.id, 'SCHOOL_CREATED', newId);
-        return newId;
+        return createSchool(user.id, data);
     });
 }
 export async function submitVerification(user: User, schoolId: string, evidenceId: string, note: string) {
@@ -53,6 +58,7 @@ export async function submitVerification(user: User, schoolId: string, evidenceI
         await requireMembership(user, schoolId, true);
         const school = await getSchool(schoolId);
         assert(school && ['DRAFT', 'NEEDS_INFO'].includes(school.verification), 'โรงเรียนนี้ส่งตรวจสอบแล้ว');
+        assert(isSchoolProfileComplete(school), 'กรุณาเติมอำเภอและข้อมูลแนะนำโรงเรียนในโปรไฟล์ก่อนส่งตรวจสอบ');
         const evidence = await getDocument(evidenceId);
         assert(evidence?.owner_id === user.id, 'กรุณาแนบเอกสารหลักฐานของโรงเรียน');
         await query('INSERT INTO school_verifications(id,school_id,submitted_by,evidence_id,note,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), schoolId, user.id, evidenceId, note.slice(0, 5000), now()]);
