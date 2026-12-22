@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Check, GraduationCap, MapPin, ShieldCheck, BriefcaseBusiness, ArrowUpRight, Sparkles, Search } from 'lucide-react';
+import { ArrowRight, Check, GraduationCap, MapPin, ShieldCheck, BriefcaseBusiness, Sparkles, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { JobView, School, Profile } from '@/lib/types';
 import { salary, daysLeft } from '@/lib/format';
@@ -98,10 +98,36 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false, 
         </div>
     </article>;
 }
-export function SchoolCard({ school, count }: {
+export function SchoolCard({ school, count, subjects = [], highlight }: {
     school: School;
     count: number;
-}) { return <Link href={`/schools/${school.id}`} className="school-card"><div className="school-card-head"><SchoolLogo school={school}/><ArrowUpRight size={20}/></div><h3>{school.name}</h3><Verified /><p className="muted"><MapPin size={14}/>{school.province}</p><div className="school-card-bottom"><span>{school.school_type}</span><b>{count} ตำแหน่งงาน</b></div></Link>; }
+    /** Subjects of the open positions, shown as what the school is hiring for. */
+    subjects?: readonly string[];
+    highlight?: string;
+}) {
+    const shown = subjects.slice(0, 3);
+    return <article className="school-card">
+        <div className="school-card-head">
+            <SchoolLogo school={school}/>
+            <span className="school-card-type">{school.school_type}</span>
+        </div>
+        <h3><Link href={`/schools/${school.id}`} className="school-card-link"><Highlight text={school.name} query={highlight}/></Link></h3>
+        <div className="school-card-meta">
+            <Verified/>
+            <span><MapPin size={14} aria-hidden="true"/>{school.district ? `${school.district}, ${school.province}` : school.province}</span>
+        </div>
+        {school.about && <p className="school-card-about">{school.about}</p>}
+        <div className="school-card-bottom">
+            {count ? <div className="school-card-openings">
+                <b>เปิดรับ {count} ตำแหน่ง</b>
+                {shown.length > 0 && <ul aria-label="วิชาที่เปิดรับ">
+                    {shown.map(subject => <li key={subject}>{subject}</li>)}
+                    {subjects.length > shown.length && <li>อีก {subjects.length - shown.length} วิชา</li>}
+                </ul>}
+            </div> : <span className="school-card-closed">ยังไม่มีตำแหน่งเปิดรับ</span>}
+        </div>
+    </article>;
+}
 export function CheckItem({ children }: {
     children: ReactNode;
 }) { return <div className="check-item"><Check size={16}/><span>{children}</span></div>; }

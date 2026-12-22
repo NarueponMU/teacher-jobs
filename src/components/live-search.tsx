@@ -8,7 +8,7 @@ import { clearedFilters } from '@/lib/job-search';
 
 type Params = Record<string, string>;
 type Changes = Record<string, string | undefined>;
-type JobSearch = {
+type LiveSearch = {
     /** The query string as the user last asked for it, ahead of the server while a search is in flight. */
     params: Params;
     pending: boolean;
@@ -18,12 +18,12 @@ type JobSearch = {
 };
 
 const DEBOUNCE_MS = 250;
-const JobSearchContext = createContext<JobSearch | null>(null);
+const LiveSearchContext = createContext<LiveSearch | null>(null);
 
-export function useJobSearch() {
-    const value = use(JobSearchContext);
+export function useLiveSearch() {
+    const value = use(LiveSearchContext);
     if (!value)
-        throw new Error('useJobSearch must be used inside JobSearchProvider');
+        throw new Error('useLiveSearch must be used inside LiveSearchProvider');
     return value;
 }
 
@@ -33,11 +33,11 @@ export function isPlainClick(event: MouseEvent) {
 }
 
 /**
- * Owns the job search URL. Every control asks for a change here; the change is applied to the
+ * Owns a search page's URL (/jobs, /schools). Every control asks for a change here; the change is applied to the
  * URL with router.replace inside a transition, so the server page renders the new results while
  * the old ones stay on screen, and the URL stays shareable.
  */
-export function JobSearchProvider({ params, children }: { params: Params; children: ReactNode }) {
+export function LiveSearchProvider({ params, children }: { params: Params; children: ReactNode }) {
     const router = useRouter();
     const pathname = usePathname();
     const [pending, startTransition] = useTransition();
@@ -68,7 +68,7 @@ export function JobSearchProvider({ params, children }: { params: Params; childr
         });
     }, [pathname, router, setOptimistic]);
 
-    return <JobSearchContext value={{ params: optimistic, pending, updates, update }}>{children}</JobSearchContext>;
+    return <LiveSearchContext value={{ params: optimistic, pending, updates, update }}>{children}</LiveSearchContext>;
 }
 
 /** Hidden copies of the other parameters, so a form submitted without JavaScript keeps them. */
@@ -77,8 +77,22 @@ export function KeepParams({ params, except }: { params: Params; except: readonl
         .map(([key, value]) => <input key={key} type="hidden" name={key} value={value}/>);
 }
 
-export function LiveSearchBar({ provinces, popular }: { provinces: readonly string[]; popular: readonly string[] }) {
-    const { params, pending, update } = useJobSearch();
+type LiveSearchBarProps = {
+    /** Where the form goes without JavaScript. */
+    action: string;
+    /** The form's accessible name, and the noscript submit button's text. */
+    label: string;
+    queryLabel: string;
+    placeholder: string;
+    provinces: readonly string[];
+    /** Suggested search texts, toggled as the search text. */
+    popular?: readonly string[];
+    /** Other controls for the row under the console, such as filter chips. */
+    children?: ReactNode;
+};
+
+export function LiveSearchBar({ action, label, queryLabel, placeholder, provinces, popular, children }: LiveSearchBarProps) {
+    const { params, pending, update } = useLiveSearch();
     const urlQuery = params.q ?? '';
     const [text, setText] = useState(urlQuery);
     // The last search text sent, kept as state for render and as a ref for timers and handlers.
@@ -151,14 +165,14 @@ export function LiveSearchBar({ provinces, popular }: { provinces: readonly stri
         search(next);
     }
 
-    return <form className="job-console-form" action="/jobs" role="search" aria-label="ค้นหางานครู" onSubmit={onSubmit}>
+    return <form className="job-console-form" action={action} role="search" aria-label={label} onSubmit={onSubmit}>
         <KeepParams params={params} except={['q', 'province']}/>
         <div className="job-console" data-pending={pending || undefined}>
             <div className="console-field">
                 <input ref={input} id="search-q" name="q" type="search" value={text} onChange={onChange} onKeyDown={onKeyDown}
-                    placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน" maxLength={150} autoComplete="off" spellCheck={false}
+                    placeholder={placeholder} maxLength={150} autoComplete="off" spellCheck={false}
                     enterKeyHint="search" aria-keyshortcuts="/"/>
-                <label htmlFor="search-q">คำค้น</label>
+                <label htmlFor="search-q">{queryLabel}</label>
                 {pending ? <LoaderCircle className="console-icon spin" size={20} aria-hidden="true"/> : <Search className="console-icon" size={20} aria-hidden="true"/>}
                 {text ? <button type="button" className="console-clear" onClick={clear} aria-label="ล้างคำค้น"><X size={18} aria-hidden="true"/></button>
                     : <kbd className="console-kbd" aria-hidden="true">/</kbd>}
@@ -175,23 +189,24 @@ export function LiveSearchBar({ provinces, popular }: { provinces: readonly stri
             </div>
         </div>
         <div className="console-meta">
-            <div className="console-popular">
+            {popular && <div className="console-popular">
                 <span id="popular-label">ค้นหาบ่อย</span>
                 <ul aria-labelledby="popular-label">
                     {popular.map(query => <li key={query}>
                         <button type="button" aria-pressed={text.trim() === query} onClick={() => choose(query)}>{query}</button>
                     </li>)}
                 </ul>
-            </div>
+            </div>}
+            {children}
         </div>
-        <noscript><button type="submit" className="btn console-submit">ค้นหางาน</button></noscript>
+        <noscript><button type="submit" className="btn console-submit">{label}</button></noscript>
     </form>;
 }
 
 /** The results column. It stays on screen, dimmed and marked busy, while new results load. */
-export function ResultsRegion({ children }: { children: ReactNode }) {
-    const { pending } = useJobSearch();
-    return <section className="search-results job-results" aria-labelledby="job-results-title" aria-busy={pending}
+export function ResultsRegion({ labelledBy, className = '', children }: { labelledBy: string; className?: string; children: ReactNode }) {
+    const { pending } = useLiveSearch();
+    return <section className={`search-results job-results ${className}`.trim()} aria-labelledby={labelledBy} aria-busy={pending}
         data-pending={pending || undefined}>{children}</section>;
 }
 
@@ -200,20 +215,20 @@ export function LiveCount({ value }: { value: number }) {
     return <Tick key={value} value={value}/>;
 }
 function Tick({ value }: { value: number }) {
-    const { updates } = useJobSearch();
+    const { updates } = useLiveSearch();
     const [enter] = useState(updates > 0);
     return <span className="live-count" data-enter={enter || undefined}>{value.toLocaleString('th-TH')}</span>;
 }
 
 /** Wraps one result. Results that arrive from a search rise into place; the first render does not animate. */
 export function LiveItem({ index, children }: { index: number; children: ReactNode }) {
-    const { updates } = useJobSearch();
+    const { updates } = useLiveSearch();
     const [enter] = useState(updates > 0);
     return <div className="live-item" data-enter={enter || undefined} style={{ '--i': index } as CSSProperties}>{children}</div>;
 }
 
 export function SearchEmptyState({ query, filtered }: { query?: string; filtered: boolean }) {
-    const { update } = useJobSearch();
+    const { update } = useLiveSearch();
     if (!query && !filtered)
         return <div className="job-empty">
             <span className="job-empty-icon" aria-hidden="true"><Megaphone size={28}/></span>

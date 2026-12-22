@@ -5,7 +5,7 @@ import type { JobFilters } from '@/repositories';
 import { PublicLayout } from '@/components/layouts';
 import { JobCard } from '@/components/ui';
 import { SearchFilters, ActiveJobFilters, SortSelect } from '@/components/search-filters';
-import { JobSearchProvider, LiveCount, LiveItem, LiveSearchBar, ResultsRegion, SearchEmptyState } from '@/components/job-search';
+import { LiveSearchProvider, LiveCount, LiveItem, LiveSearchBar, ResultsRegion, SearchEmptyState } from '@/components/live-search';
 import { filterKeys } from '@/lib/job-search';
 import { matchJob } from '@/services/matching';
 import { popularSearches, provinces } from '@/messages/th';
@@ -34,16 +34,17 @@ export default async function Jobs({ searchParams }: {
     const filtered = filterKeys.some(key => params[key]);
 
     return <PublicLayout user={user}>
-        <JobSearchProvider params={params}>
+        <LiveSearchProvider params={params}>
             <section className="job-search-hero">
                 <div className="container">
                     <h1>ค้นหางานครู</h1>
-                    <LiveSearchBar provinces={provinces} popular={popularSearches}/>
+                    <LiveSearchBar action="/jobs" label="ค้นหางาน" queryLabel="คำค้น" placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน"
+                        provinces={provinces} popular={popularSearches}/>
                 </div>
             </section>
             <div className="container search-layout job-search-layout">
                 <SearchFilters subjects={subjects} total={all.length}/>
-                <ResultsRegion>
+                <ResultsRegion labelledBy="job-results-title">
                     <div className="results-toolbar">
                         <div>
                             <h2 id="job-results-title">พบ <LiveCount value={all.length}/> ตำแหน่งงาน</h2>
@@ -66,6 +67,6 @@ export default async function Jobs({ searchParams }: {
                     </nav>}
                 </ResultsRegion>
             </div>
-        </JobSearchProvider>
+        </LiveSearchProvider>
     </PublicLayout>;
 }

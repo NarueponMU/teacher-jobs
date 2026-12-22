@@ -4,6 +4,7 @@ import { ButtonLink, EmptyState, JobCard, SchoolCard, SectionHeading } from './u
 import type { JobView, School, Subject, Profile } from '@/lib/types';
 import { popularSearches, provinces } from '@/messages/th';
 import { daysLeft, money } from '@/lib/format';
+import { openingsBySchool } from '@/lib/schools';
 
 const subjectIcons: Record<string, React.ReactNode> = {
     math: <Calculator size={20}/>, english: <Languages size={20}/>, science: <FlaskConical size={20}/>, thai: <BookOpen size={20}/>,
@@ -86,6 +87,7 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
     saved?: string[];
     loggedIn?: boolean;
 }) {
+    const openings = openingsBySchool(jobs);
     return <>
         <section className="home-hero">
             <div className="container home-hero-inner">
@@ -161,7 +163,7 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
                 <SectionHeading title="โรงเรียนที่ผ่านการยืนยัน" description="ทีมงานตรวจเอกสารของทุกโรงเรียนก่อนเปิดให้ลงประกาศ"
                     action={<Link href="/schools" className="text-link">ดูโรงเรียนทั้งหมด<ArrowRight size={16} aria-hidden="true"/></Link>}/>
                 <div className="schools-grid">
-                    {schools.slice(0, 3).map(school => <SchoolCard key={school.id} school={school} count={jobs.filter(j => j.school_id === school.id).length}/>)}
+                    {schools.slice(0, 3).map(school => <SchoolCard key={school.id} school={school} count={openings.get(school.id)?.count ?? 0} subjects={openings.get(school.id)?.subjects}/>)}
                 </div>
             </div>
         </section>
