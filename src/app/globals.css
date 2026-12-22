@@ -692,48 +692,6 @@ img {
   grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 18px;
 }
-.school-card {
-  padding: 23px;
-  border: 1px solid #dce5d7;
-  background: white;
-  border-radius: 12px;
-}
-.school-card:hover {
-  border-color: #9caf98;
-}
-.school-card-head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-.school-card-head>svg {
-  color: #9daa95;
-}
-.school-card h3 {
-  font-size: 15px;
-  margin-bottom: 4px;
-}
-.school-card p {
-  margin-top: 10px;
-  font-size: 11px;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-.school-card-bottom {
-  border-top: 1px solid var(--border);
-  margin-top: 17px;
-  padding-top: 13px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  gap: 8px;
-}
-.school-card-bottom>b {
-  color: var(--green);
-  font-weight: 500;
-}
-
 .how-grid {
   display: grid;
   grid-template-columns: repeat(3,1fr);
@@ -2696,16 +2654,6 @@ td .btn {
   .schools-grid {
     gap: 13px;
   }
-  .school-card {
-    padding: 19px;
-  }
-  .school-card h3 {
-    font-size: 13px;
-  }
-  .school-card-bottom {
-    flex-direction: column;
-    gap: 3px;
-  }
   .how-grid {
     gap: 25px;
   }
@@ -3066,19 +3014,6 @@ td .btn {
   .schools-grid {
     grid-template-columns: 1fr;
     gap: 12px;
-  }
-  .school-card {
-    padding: 20px;
-  }
-  .school-card-head {
-    margin-bottom: 10px;
-  }
-  .school-card h3 {
-    font-size: 15px;
-  }
-  .school-card-bottom {
-    flex-direction: row;
-    font-size: 10px;
   }
 
   .how-grid {
@@ -3864,14 +3799,10 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .section-heading .muted, .section-heading .text-link { font-size: 14px; }
 .section-heading .text-link { min-height: 44px; white-space: normal; }
 
-.school-card h3,.how-card h3 { font-size: 16px; font-weight: 680; }
-.school-card p,.school-card-bottom,.how-card p { font-size: 14px; }
+.how-card h3 { font-size: 16px; font-weight: 680; }
+.how-card p { font-size: 14px; }
 .schools-section { background: var(--green-soft); }
-.school-card { display: flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius); }
-.school-card-head, .school-card-bottom { width: 100%; }
-.school-card-bottom { margin-top: auto; }
-.school-card > p { margin-bottom: 16px; }
-.school-card:hover, .job-card:hover { border-color: #a2b9ab; }
+.job-card:hover { border-color: #a2b9ab; }
 .how-grid { gap: 16px; list-style: none; padding: 0; }
 .how-card { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .how-card .step-number { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--cream); color: var(--gold-ink); font: inherit; font-weight: 700; }
@@ -4224,7 +4155,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .how-grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid > div:first-child { grid-column: 1 / -1; }
-  .school-card-bottom { flex-direction: row; flex-wrap: wrap; }
   .filter-mobile { min-height: 44px; border-color: var(--line-strong); color: var(--green); }
   .search-layout { display: block; }
   .detail-grid.job-detail-grid { display: grid; gap: 16px; }
@@ -4624,14 +4554,14 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .job-search-layout .sort-form label { white-space: nowrap; }
 .job-search-layout .sort-form select { font-size: 14px; }
 .job-search-layout .active-filters a { min-height: 44px; }
-.job-results :is(.jobs-grid, .job-empty, .pagination) { transition: opacity .2s ease; }
-.job-results[data-pending] :is(.jobs-grid, .job-empty, .pagination) {
+.job-results :is(.jobs-grid, .schools-grid, .job-empty, .pagination) { transition: opacity .2s ease; }
+.job-results[data-pending] :is(.jobs-grid, .schools-grid, .job-empty, .pagination) {
   opacity: .5;
   transition-delay: .12s;
 }
 /* The wrapper only marks results that arrived from a search; the card stays the grid item. */
 .live-item { display: contents; }
-.live-item[data-enter] > .job-card {
+.live-item[data-enter] > :is(.job-card, .school-card) {
   animation: result-in .36s cubic-bezier(.22, 1, .36, 1) both;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
@@ -4762,4 +4692,113 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   .job-results .results-toolbar { gap: 8px 12px; }
   .job-results .results-toolbar h2 { font-size: 20px; }
   .job-empty { padding: 40px 20px; }
+}
+
+/* School directory (/schools) shares the job search header, console and live results. */
+.search-hero-lede {
+  max-width: 60ch;
+  margin: 4px 0 0;
+  color: var(--on-board-muted);
+  font-size: 16px;
+}
+.school-search-layout {
+  padding-top: 32px;
+  padding-bottom: 72px;
+}
+.school-results .schools-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+
+/* School card: who the school is, then what it is hiring for. The name link covers the card. */
+.school-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.school-card:hover { border-color: #a2b9ab; }
+.school-card:has(.school-card-link:focus-visible) { outline: 3px solid #a38343; outline-offset: 3px; }
+.school-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.school-card .school-logo { width: 48px; height: 48px; border-radius: var(--r-sm); }
+.school-card-type {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.school-card h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.school-card-link { color: var(--green); }
+.school-card-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.school-card-link:focus-visible { outline: none; }
+.school-card-link:hover, .school-card-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.school-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.school-card-meta > span:last-child { display: inline-flex; align-items: center; gap: 4px; }
+.school-card-about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.school-card-bottom {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.school-card-openings b {
+  display: block;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 700;
+}
+.school-card-openings ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.school-card-openings li {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 13px;
+}
+.school-card-closed { color: var(--muted); font-size: 14px; }
+@media (max-width: 650px) {
+  .search-hero-lede { font-size: 15px; }
+  .school-search-layout { padding-top: 24px; padding-bottom: 56px; }
+  .school-card { padding: 18px; }
 }

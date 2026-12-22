@@ -1,13 +1,62 @@
-import { Search } from 'lucide-react';
 import { currentUser } from '@/lib/session';
 import { listSchools, listJobs } from '@/repositories';
 import { PublicLayout } from '@/components/layouts';
-import { SchoolCard, EmptyState } from '@/components/ui';
-import { provinces } from '@/messages/th';
+import { SchoolCard } from '@/components/ui';
+import { LiveCount, LiveItem, LiveSearchBar, LiveSearchProvider, ResultsRegion } from '@/components/live-search';
+import { SchoolEmptyState, SchoolTypeChips } from '@/components/school-search';
+import { openingsBySchool, schoolFilterKeys } from '@/lib/schools';
+import { provinces, schoolTypes } from '@/messages/th';
+
 export const metadata = { title: 'ค้นหาโรงเรียน' };
+
+const filterTypes = schoolTypes.filter(type => type !== 'อื่น ๆ');
+
 export default async function Schools({ searchParams }: {
-    searchParams: Promise<{
-        q?: string;
-        province?: string;
-    }>;
-}) { const user = await currentUser(); const params = await searchParams; const [all, jobs] = await Promise.all([listSchools(), listJobs()]); const schools = all.filter(s => (!params.q || s.name.includes(params.q)) && (!params.province || s.province === params.province)); return <PublicLayout user={user}><section className="page-hero"><div className="container"><h1>ค้นหาโรงเรียน</h1><p className="muted">สำรวจโรงเรียน วัฒนธรรมการทำงาน และตำแหน่งที่กำลังเปิดรับ</p><form className="search-box" action="/schools" role="search" aria-label="ค้นหาโรงเรียน"><div className="search-field"><Search size={20}/><div className="field-wrap"><label htmlFor="school-q">ชื่อโรงเรียน</label><input id="school-q" name="q" defaultValue={params.q} placeholder="ค้นหาชื่อโรงเรียน" maxLength={150}/></div></div><div className="search-divider"/><div className="search-field"><div className="field-wrap"><label htmlFor="school-province">จังหวัด</label><select id="school-province" name="province" defaultValue={params.province || ''}><option value="">ทุกจังหวัด</option>{provinces.map(p => <option key={p}>{p}</option>)}</select></div></div><button className="btn" type="submit">ค้นหาโรงเรียน</button></form></div></section><section className="container directory-results"><h2>พบ {schools.length} โรงเรียนที่ผ่านการยืนยัน</h2>{schools.length ? <div className="schools-grid">{schools.map(s => <SchoolCard school={s} key={s.id} count={jobs.filter(j => j.school_id === s.id).length}/>)}</div> : <EmptyState title="ไม่พบโรงเรียนตามเงื่อนไขนี้" href="/schools" label="ดูโรงเรียนทั้งหมด"/>}</section></PublicLayout>; }
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+    const raw = await searchParams;
+    const params = Object.fromEntries(Object.entries(raw).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
+    const user = await currentUser();
+    const [all, jobs] = await Promise.all([listSchools(), listJobs()]);
+    const query = params.q?.trim();
+    const needle = query?.toLocaleLowerCase('th');
+    const schools = all.filter(school => (!needle || school.name.toLocaleLowerCase('th').includes(needle))
+        && (!params.province || school.province === params.province)
+        && (!params.type || school.school_type === params.type));
+    const openings = openingsBySchool(jobs);
+    const filtered = schoolFilterKeys.some(key => params[key]);
+
+    return <PublicLayout user={user}>
+        <LiveSearchProvider params={params}>
+            <section className="job-search-hero">
+                <div className="container">
+                    <h1>ค้นหาโรงเรียน</h1>
+                    <p className="search-hero-lede">สำรวจโรงเรียน วัฒนธรรมการทำงาน และ<span className="nowrap">ตำแหน่งที่กำลังเปิดรับ</span></p>
+                    <LiveSearchBar action="/schools" label="ค้นหาโรงเรียน" queryLabel="ชื่อโรงเรียน" placeholder="พิมพ์ชื่อโรงเรียน"
+                        provinces={provinces}>
+                        <SchoolTypeChips types={filterTypes}/>
+                    </LiveSearchBar>
+                </div>
+            </section>
+            <div className="container school-search-layout">
+                <ResultsRegion labelledBy="school-results-title" className="school-results">
+                    <div className="results-toolbar">
+                        <div>
+                            <h2 id="school-results-title">พบ <LiveCount value={schools.length}/> โรงเรียนที่ผ่านการยืนยัน</h2>
+                            {query && <p className="results-subtitle">สำหรับ “<mark>{query}</mark>”</p>}
+                        </div>
+                    </div>
+                    <p className="sr-only" role="status">{`พบ ${schools.length} โรงเรียน${query ? ` สำหรับ ${query}` : ''}`}</p>
+                    {schools.length ? <div className="schools-grid">
+                        {schools.map((school, index) => {
+                            const open = openings.get(school.id);
+                            return <LiveItem key={school.id} index={index}>
+                                <SchoolCard school={school} count={open?.count ?? 0} subjects={open?.subjects} highlight={query}/>
+                            </LiveItem>;
+                        })}
+                    </div> : <SchoolEmptyState query={query} filtered={filtered}/>}
+                </ResultsRegion>
+            </div>
+        </LiveSearchProvider>
+    </PublicLayout>;
+}

@@ -7,7 +7,7 @@ import type { Subject } from '@/lib/types';
 import type { JobFilters } from '@/repositories';
 import { levels, jobTypes, schoolTypes } from '@/messages/th';
 import { clearedFilters } from '@/lib/job-search';
-import { KeepParams, isPlainClick, useJobSearch } from './job-search';
+import { KeepParams, isPlainClick, useLiveSearch } from './live-search';
 
 type FilterField = { key: keyof JobFilters; label: string; options: readonly (readonly [string, string])[] };
 
@@ -34,7 +34,7 @@ function FilterLink({ href, changes, className, label, children }: {
     label?: string;
     children: ReactNode;
 }) {
-    const { update } = useJobSearch();
+    const { update } = useLiveSearch();
     return <Link href={href} className={className} aria-label={label} onClick={event => {
         if (!isPlainClick(event))
             return;
@@ -44,7 +44,7 @@ function FilterLink({ href, changes, className, label, children }: {
 }
 
 export function ActiveJobFilters({ subjects }: { subjects: Subject[] }) {
-    const { params } = useJobSearch();
+    const { params } = useLiveSearch();
     const active = [...mainFields(subjects), ...moreFields].flatMap(({ key, options }) => {
         const value = params[key];
         return value ? [{ key, label: options.find(([id]) => id === value)?.[1] ?? value }] : [];
@@ -70,7 +70,7 @@ export function ActiveJobFilters({ subjects }: { subjects: Subject[] }) {
 }
 
 export function SearchFilters({ subjects, total }: { subjects: Subject[]; total: number }) {
-    const { params, pending, update } = useJobSearch();
+    const { params, pending, update } = useLiveSearch();
     const dialog = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const primary = mainFields(subjects);
@@ -134,7 +134,7 @@ export function SearchFilters({ subjects, total }: { subjects: Subject[]; total:
 }
 
 export function SortSelect() {
-    const { params, update } = useJobSearch();
+    const { params, update } = useLiveSearch();
     return <form action="/jobs" className="sort-form" onSubmit={event => event.preventDefault()}>
         <KeepParams params={params} except={['sort']}/>
         <label htmlFor="job-sort">เรียงตาม</label>
