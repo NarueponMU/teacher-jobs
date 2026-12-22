@@ -68,7 +68,8 @@ test('mobile layouts avoid page overflow and provide navigation', async ({ page 
     const dialog = page.getByRole('dialog', { name: 'กรองตำแหน่งงาน' });
     await filterButton.click();
     await expect(dialog.getByRole('button', { name: 'ปิดตัวกรอง' })).toBeFocused();
-    await expect(dialog.getByRole('button', { name: 'ใช้ตัวกรอง' })).toBeInViewport();
+    const showResults = dialog.getByRole('button', { name: /^ดู \d+ ตำแหน่ง$/ });
+    await expect(showResults).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
     await expect(filterButton).toBeFocused();
@@ -76,12 +77,18 @@ test('mobile layouts avoid page overflow and provide navigation', async ({ page 
     await expect(dialog.getByLabel('เงินเดือนขั้นต่ำ')).not.toBeVisible();
     await dialog.getByText('ตัวกรองเพิ่มเติม', { exact: true }).click();
     await expect(dialog.getByLabel('เงินเดือนขั้นต่ำ')).toBeVisible();
+    // Filters apply as soon as they change; the dialog's button only closes it.
     await dialog.getByLabel('กลุ่มสาระ').selectOption('math');
-    await dialog.getByRole('button', { name: 'ใช้ตัวกรอง' }).click();
+    await expect(page).toHaveURL(/subject=math/);
+    await showResults.click();
+    await expect(dialog).not.toBeVisible();
     const activeFilters = page.getByRole('list', { name: 'ตัวกรองที่ใช้อยู่' });
     await expect(activeFilters).toBeVisible();
+    // The search runs as the teacher types; there is no search button to press.
+    await expect(page.getByRole('button', { name: 'ค้นหางาน', exact: true })).toHaveCount(0);
     await page.locator('#search-q').fill('คณิตศาสตร์');
-    await page.getByRole('button', { name: 'ค้นหางาน', exact: true }).click();
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === 'คณิตศาสตร์');
+    await expect(page.locator('.job-card mark').first()).toHaveText('คณิตศาสตร์');
     await expect(page).toHaveURL(/subject=math/);
     await expect(page.locator('#search-province')).toHaveValue('กรุงเทพมหานคร');
     await activeFilters.getByRole('link', { name: 'นำตัวกรอง คณิตศาสตร์ ออก' }).click();
