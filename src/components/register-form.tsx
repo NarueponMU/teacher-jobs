@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Eye, EyeOff, School, UserRound } from 'lucide-react';
-import { provinces, schoolTypes } from '@/messages/th';
+import { provinceAliases, provinces, schoolTypes } from '@/messages/th';
+import { Combobox } from './combobox';
 import { FormFeedback, SubmitButton, useMutation } from './form-utils';
 
 type Role = 'TEACHER' | 'SCHOOL';
@@ -51,7 +52,8 @@ export function RegisterForm({ initialRole = 'TEACHER' }: { initialRole?: string
         window.history.replaceState(null, '', next === 'SCHOOL' ? '/register?role=SCHOOL' : '/register');
     }
     const editAccount = (field: keyof typeof account) => (event: React.ChangeEvent<HTMLInputElement>) => setAccount({ ...account, [field]: event.target.value });
-    const editSchool = (field: keyof typeof school) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setSchool({ ...school, [field]: event.target.value });
+    const editSchool = (field: keyof typeof school) => (event: React.ChangeEvent<HTMLInputElement>) => setSchool({ ...school, [field]: event.target.value });
+    const chooseSchool = (field: keyof typeof school) => (value: string) => setSchool(current => ({ ...current, [field]: value }));
 
     return <form className="register-form" data-role={role} onSubmit={async event => {
         event.preventDefault();
@@ -86,17 +88,11 @@ export function RegisterForm({ initialRole = 'TEACHER' }: { initialRole?: string
             <div className="register-pair">
                 <div className="field">
                     <label htmlFor="school_province">จังหวัด<span className="required">*</span></label>
-                    <select id="school_province" name="school_province" required value={school.province} onChange={editSchool('province')}>
-                        <option value="" disabled>เลือกจังหวัด</option>
-                        {provinces.map(province => <option key={province}>{province}</option>)}
-                    </select>
+                    <Combobox id="school_province" name="school_province" noun="จังหวัด" required placeholder="พิมพ์หรือเลือกจังหวัด" options={provinces} aliases={provinceAliases} value={school.province} onChange={chooseSchool('province')}/>
                 </div>
                 <div className="field">
                     <label htmlFor="school_type">ประเภทโรงเรียน<span className="required">*</span></label>
-                    <select id="school_type" name="school_type" required value={school.school_type} onChange={editSchool('school_type')}>
-                        <option value="" disabled>เลือกประเภท</option>
-                        {registrableTypes.map(type => <option key={type}>{type}</option>)}
-                    </select>
+                    <Combobox id="school_type" name="school_type" noun="ประเภทโรงเรียน" required placeholder="พิมพ์หรือเลือกประเภท" options={registrableTypes} value={school.school_type} onChange={chooseSchool('school_type')}/>
                 </div>
             </div>
         </fieldset>}
