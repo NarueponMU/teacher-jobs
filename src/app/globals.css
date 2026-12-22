@@ -5145,19 +5145,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
-/* A dropdown keeps the inputs' left edge and draws its own chevron, clear of the
-   border; until something is chosen it reads like a placeholder. */
-.register-form .field select {
-  appearance: none;
-  padding-inline-end: 40px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2351645a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px 16px;
-}
-.register-form .field select:invalid { color: var(--muted); }
-.register-form .field select option { color: var(--ink); }
 /* The password's rule sits on its label's line and counts down as it is met. */
 .field-label-row {
   display: flex;
@@ -5196,6 +5183,98 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .register-form .auth-switch { margin-top: 18px; }
 
 @keyframes register-swap { from { opacity: 0; transform: translateY(6px); } }
+
+/* Combobox: a field you can type into or open as a list (province, school type).
+   It keeps the inputs' look; the list drops in under it on white with a soft shadow. */
+.combo { position: relative; }
+.field .combo input {
+  padding-inline-end: 44px;
+  text-overflow: ellipsis;
+}
+.combo[data-open] input { border-color: var(--green); }
+.combo-toggle {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.combo-toggle:hover { color: var(--green); }
+.combo-toggle svg { transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.combo[data-open] .combo-toggle svg { transform: rotate(180deg); }
+.combo-popup {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 14px 32px -12px #0f33283d, 0 2px 6px #0f33281a;
+  transform-origin: top;
+  animation: combo-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Room below when the page scrolls the list into view, measured mid-animation. */
+  scroll-margin-bottom: 16px;
+}
+.combo-popup[hidden] { display: none; }
+.combo-popup ul {
+  max-height: min(17.5rem, 45vh);
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  list-style: none;
+}
+.combo-popup li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.combo-popup li[aria-selected="true"] { background: #103c3010; }
+.combo-popup li[data-chosen] { color: var(--green); font-weight: 650; }
+.combo-popup li svg { flex: none; color: var(--green); }
+.combo-popup mark {
+  border-radius: 3px;
+  background: #e0c58f59;
+  color: inherit;
+}
+.combo-empty {
+  margin: 0;
+  padding: 12px 16px 14px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.combo-empty small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* The group holding an open list sits above the groups after it. */
+.register-group:focus-within { position: relative; z-index: 2; }
+
+@keyframes combo-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 
 @media (max-width: 420px) {
   .role-option {
