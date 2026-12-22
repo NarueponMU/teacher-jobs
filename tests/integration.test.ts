@@ -6,7 +6,7 @@ import { register, login, sessionUser, hashPassword, rateLimit } from '../src/se
 import { saveProfile, saveSchool, saveJob, submitVerification, adminAction, setJobStatus, requireMembership } from '../src/services/organizations.ts';
 import { applyToJob, authorizedApplication, setApplicationStatus, addNote, scheduleInterview, respondInterview, discoverCandidates } from '../src/services/applications.ts';
 import { uploadDocument, downloadDocument } from '../src/services/documents.ts';
-import { getProfile, getJob, getFields, getApplication, listJobs, applicationNotes, applicationTimeline } from '../src/repositories/index.ts';
+import { getProfile, getJob, getFields, getApplication, listJobs, applicationNotes, applicationTimeline, getSchool, getSchoolMembership } from '../src/repositories/index.ts';
 import { demoPdf } from '../scripts/pdf-fixture.ts';
 import type { User } from '../src/lib/types.ts';
 import { profile as exampleProfile } from './fixtures.ts';
@@ -72,6 +72,19 @@ test('database-backed end-to-end recruitment services', async (t) => {
         await t.test('privacy gates independent candidate discovery', async () => { assert.equal((await discoverCandidates(schoolUser)).some(c => c.user_id === teacher.id), false); await saveProfile(teacher, { ...profileInput, discoverable: true }); const discovered = (await discoverCandidates(schoolUser)).find(c => c.user_id === teacher.id)!; assert.ok(discovered); assert.equal('phone' in discovered, false); assert.equal('email' in discovered, false); assert.equal('resume_id' in discovered, false); await saveProfile(teacher, { ...profileInput, discoverable: true, open_to_work: false }); assert.equal((await discoverCandidates(schoolUser)).some(c => c.user_id === teacher.id), false); });
         await t.test('recruiters can screen but cannot change organization or publish jobs', async () => { const recruiter = (await register({ name: 'Recruiter', email: 'hr@example.test', password: 'RecruiterPassword123', role: 'SCHOOL', consent: true }, client)).user!; await query("INSERT INTO school_members(school_id,user_id,role) VALUES($1,$2,'RECRUITER')", [schoolId, recruiter.id]); assert.equal((await authorizedApplication(recruiter, applicationId)).id, applicationId); await assert.rejects(saveSchool(recruiter, schoolData, schoolId), /ผู้ดูแลโรงเรียน/); await assert.rejects(setJobStatus(recruiter, jobId, 'CLOSED'), /ผู้ดูแลโรงเรียน/); await query('DELETE FROM school_members WHERE user_id=$1', [recruiter.id]); await assert.rejects(authorizedApplication(recruiter, applicationId), /ไม่พบข้อมูล/); });
         await t.test('suspended schools disappear from public search and lose internal access', async () => { await adminAction(admin, { action: 'suspend-school', id: schoolId }); assert.equal((await listJobs()).length, 0); await assert.rejects(authorizedApplication(schoolUser, applicationId), /ระงับ/); await assert.rejects(downloadDocument(schoolUser, resumeId), /ไม่พบเอกสาร/); await adminAction(admin, { action: 'restore-school', id: schoolId }); });
+        await t.test('school sign-up registers the school, which needs its profile before verification', async () => {
+            const owner = (await register({ name: 'Signup Owner', email: 'signup-school@example.test', password: 'SchoolPassword123', role: 'SCHOOL', consent: true, school: { name: 'โรงเรียนลงทะเบียนทดสอบ', province: 'นครปฐม', school_type: 'โรงเรียนรัฐบาล' } }, client)).user!;
+            const membership = (await getSchoolMembership(owner.id))!;
+            assert.equal(membership.role, 'OWNER');
+            const school = (await getSchool(membership.school_id))!;
+            assert.deepEqual([school.name, school.province, school.school_type, school.verification, school.district], ['โรงเรียนลงทะเบียนทดสอบ', 'นครปฐม', 'โรงเรียนรัฐบาล', 'DRAFT', '']);
+            const evidence = await uploadDocument(owner, new File([new Uint8Array(demoPdf())], 'evidence.pdf', { type: 'application/pdf' }));
+            await assert.rejects(submitVerification(owner, school.id, evidence.id, ''), /อำเภอและข้อมูลแนะนำโรงเรียน/);
+            await assert.rejects(saveSchool(owner, schoolData), /มีโรงเรียนแล้ว/);
+            await saveSchool(owner, { ...schoolData, name: school.name, province: school.province, school_type: school.school_type }, school.id);
+            await submitVerification(owner, school.id, evidence.id, '');
+            assert.equal((await getSchool(school.id))?.verification, 'PENDING');
+        });
         await t.test('identity changes require renewed verification', async () => { await saveSchool(schoolUser, { ...schoolData, name: 'โรงเรียนชื่อใหม่ทดสอบ' }, schoolId); assert.equal((await listJobs()).length, 0); await assert.rejects(setJobStatus(schoolUser, jobId, 'PUBLISHED'), /เปลี่ยนสถานะ/); });
         await t.test('persistent rate limits and transaction rollbacks enforce boundaries', async () => { await rateLimit('test-limit', 1, 15); await assert.rejects(rateLimit('test-limit', 1, 15), /คำขอมากเกินไป/); assert.ok((await query('SELECT id FROM audit_logs')).length > 0); assert.equal((await getProfile(teacher.id))?.phone, exampleProfile.phone); await assert.rejects(requireMembership(secondSchoolUser, schoolId), /ไม่พบข้อมูล/); assert.ok(otherSchoolId); });
         await t.test('file validation rejects disguised and oversized uploads', async () => { await assert.rejects(uploadDocument(teacher, new File(['not a pdf'], 'fake.pdf', { type: 'application/pdf' })), /ไม่ใช่ PDF/); await assert.rejects(uploadDocument(teacher, new File(['hi'], 'malware.html', { type: 'text/html' })), /PDF เท่านั้น/); await assert.rejects(uploadDocument(teacher, new File([new Uint8Array(6 * 1024 * 1024)], 'huge.pdf', { type: 'application/pdf' })), /5 MB/); });

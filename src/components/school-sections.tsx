@@ -11,6 +11,8 @@ import { ActionButton } from './actions';
 import { SchoolForm, VerificationForm } from './school-forms';
 import { ApplicantBoard, type ApplicantRow } from './applicant-board';
 import { matchJob } from '@/services/matching';
+import { isSchoolProfileComplete } from '@/services/rules';
+import { ProfileFirstNotice } from './layouts';
 import { discoverCandidates } from '@/services/applications';
 import type { Profile } from '@/lib/types';
 export function SchoolProfileSection({ school, member }: {
@@ -27,7 +29,7 @@ export async function VerificationSection({ school, member }: {
         decision: string;
         created_at: string;
     }>('SELECT * FROM school_verifications WHERE school_id=$1 ORDER BY created_at DESC', [school.id]);
-    return <><PageHeading title="ยืนยันโรงเรียน" description="ตรวจสอบข้อมูลก่อนเปิดรับสมัคร เพื่อสร้างความมั่นใจให้คุณครู"/><div className="notice info"><ShieldCheck size={22}/><div><h3>สถานะปัจจุบัน: {verificationLabels[school.verification]}</h3><p>{school.verification_note || (school.verification === 'VERIFIED' ? 'คุณสามารถเผยแพร่ประกาศงานได้แล้ว' : school.verification === 'PENDING' ? 'แอดมินกำลังตรวจสอบเอกสาร ไม่มีการส่งอีเมลจริงในระยะต้นแบบ' : 'ส่งเอกสารยืนยันโรงเรียนเพื่อให้แอดมินตรวจสอบ')}</p></div></div>{['DRAFT', 'NEEDS_INFO'].includes(school.verification) && member.role !== 'RECRUITER' && <VerificationForm school={school}/>}<section className="panel"><h2>ประวัติการส่งตรวจสอบ</h2>{submissions.length ? <ol className="timeline">{submissions.map(s => <li key={s.id}>{verificationLabels[s.decision] || s.decision}<small>{date(s.created_at, true)}</small><p>{s.note}</p></li>)}</ol> : <p className="muted" style={{ fontSize: 12 }}>ยังไม่มีประวัติการส่งตรวจสอบ</p>}</section></>;
+    return <><PageHeading title="ยืนยันโรงเรียน" description="ตรวจสอบข้อมูลก่อนเปิดรับสมัคร เพื่อสร้างความมั่นใจให้คุณครู"/><div className="notice info"><ShieldCheck size={22}/><div><h3>สถานะปัจจุบัน: {verificationLabels[school.verification]}</h3><p>{school.verification_note || (school.verification === 'VERIFIED' ? 'คุณสามารถเผยแพร่ประกาศงานได้แล้ว' : school.verification === 'PENDING' ? 'แอดมินกำลังตรวจสอบเอกสาร ไม่มีการส่งอีเมลจริงในระยะต้นแบบ' : 'ส่งเอกสารยืนยันโรงเรียนเพื่อให้แอดมินตรวจสอบ')}</p></div></div>{['DRAFT', 'NEEDS_INFO'].includes(school.verification) && member.role !== 'RECRUITER' && (isSchoolProfileComplete(school) ? <VerificationForm school={school}/> : <ProfileFirstNotice/>)}<section className="panel"><h2>ประวัติการส่งตรวจสอบ</h2>{submissions.length ? <ol className="timeline">{submissions.map(s => <li key={s.id}>{verificationLabels[s.decision] || s.decision}<small>{date(s.created_at, true)}</small><p>{s.note}</p></li>)}</ol> : <p className="muted" style={{ fontSize: 12 }}>ยังไม่มีประวัติการส่งตรวจสอบ</p>}</section></>;
 }
 export async function SchoolJobsSection({ school, member }: {
     school: School;

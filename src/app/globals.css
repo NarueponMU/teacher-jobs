@@ -1304,29 +1304,6 @@ img {
   color: var(--green);
   font-weight: 600;
 }
-.role-selector {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin-bottom: 25px;
-}
-.role-selector button {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: white;
-  color: var(--muted);
-  font-size: 12px;
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  justify-content: center;
-}
-.role-selector button.selected {
-  border-color: var(--green);
-  background: #eef4ea;
-  color: var(--green);
-}
 .password-wrap {
   position: relative;
 }
@@ -3989,8 +3966,6 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 .prose { font-size: 15px; line-height: 1.8; }
 .auth-content h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 700; margin-bottom: 8px; }
 .auth-content .auth-subtitle, .auth-switch { font-size: 14px; }
-.role-selector button { min-height: 52px; font-size: 14px; padding: 8px; }
-.role-selector button.selected { box-shadow: inset 0 0 0 1px var(--green); font-weight: 700; }
 .password-wrap input { padding-right: 54px; min-height: 50px; }
 .password-wrap button { right: 3px; top: 50%; transform: translateY(-50%); }
 .demo-accounts { font-size: 13px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--green-soft); }
@@ -5024,4 +4999,197 @@ fieldset, .detail-main, .search-results, .portal-body, .job-card, .school-card {
 @media (prefers-reduced-motion: reduce) {
   .auth-stage-copy h2 span, .auth-stage-copy p, .auth-stage-copy li { animation: auth-fade 300ms ease-out both !important; }
   .auth-pulse, .auth-halo, .auth-dust, .auth-content .btn[type=submit]::after { display: none; }
+}
+
+/* Sign-up: the account type decides what the form asks. The switch is the board in
+   miniature (its thumb slides between the two kinds of account); the steps under the
+   title draw their line again whenever the account type changes. */
+.auth-content > form.register-form { max-width: 440px; }
+.role-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 32px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--r-md) + 4px);
+  background: var(--paper);
+}
+.role-switch-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 6px);
+  border-radius: var(--r-md);
+  background: radial-gradient(120% 140% at 85% 0%, #1f5946 0%, transparent 60%), var(--board-deep);
+  box-shadow: inset 0 0 0 1px #e0c58f45, 0 6px 16px #0f33282e;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.register-form[data-role=SCHOOL] .role-switch-thumb { transform: translateX(calc(100% + 4px)); }
+.role-option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  cursor: pointer;
+  transition: color 300ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms;
+}
+.role-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.role-option svg {
+  flex: none;
+  color: var(--green);
+  transition: color 300ms;
+}
+.role-option b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.role-option small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  transition: color 300ms;
+}
+.role-option:has(input:checked) { color: #fff; }
+.role-option:has(input:checked) svg { color: var(--gold-on-board); }
+.role-option:has(input:checked) small { color: var(--on-board-muted); }
+.role-option:not(:has(input:checked)):hover { background-color: #103c300b; }
+.role-option:has(input:focus-visible) {
+  outline: 3px solid #a38343;
+  outline-offset: 2px;
+}
+
+.register-head { animation: register-swap 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.register-steps {
+  display: flex;
+  margin: 18px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.register-steps li {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  padding: 18px 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.register-steps li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: #fff;
+}
+.register-steps li::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 9px;
+  right: 0;
+  height: 1px;
+  background: var(--border);
+  transform-origin: left;
+  animation: register-line 520ms calc(140ms + var(--i) * 130ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.register-steps li:last-child::after { display: none; }
+.register-steps li[aria-current] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.register-steps li[aria-current]::before {
+  border-color: var(--gold);
+  background: var(--gold);
+  box-shadow: 0 0 0 4px #c4a36733;
+}
+
+.register-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  animation: register-swap 360ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.register-group + .register-group { margin-top: 10px; }
+.register-group legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 0;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+}
+.register-group legend::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.register-form .field { margin-bottom: 16px; }
+.register-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.password-meter {
+  height: 3px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border);
+}
+.password-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold), #d9bb7c);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), background 250ms;
+}
+.password-meter[data-done] i { background: var(--green); }
+.register-form .password-hint { margin-top: 6px; }
+.register-form .checkbox-row { margin-top: 6px; }
+
+@keyframes register-swap { from { opacity: 0; transform: translateY(6px); } }
+@keyframes register-line { from { transform: scaleX(0); } }
+
+@media (max-width: 420px) {
+  .role-option {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 0;
+    padding: 12px;
+  }
+  .register-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .register-steps li::after { animation: none; }
 }

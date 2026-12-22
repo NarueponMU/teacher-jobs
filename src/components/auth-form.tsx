@@ -1,11 +1,26 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { UserRound, School, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { Input, FormFeedback, SubmitButton, useMutation } from './form-utils';
-export function AuthForm({ register = false, initialRole = 'TEACHER', next = '', allowDemoAccounts = false }: {
-    register?: boolean;
-    initialRole?: string;
-    next?: string;
-    allowDemoAccounts?: boolean;
-}) { const [role, setRole] = useState(initialRole === 'SCHOOL' ? 'SCHOOL' : 'TEACHER'); const [show, setShow] = useState(false); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const mutation = useMutation(register ? 'auth/register' : 'auth/login'); const safeNext = /^\/(?!\/)/.test(next) && !next.includes('\\') ? next : undefined; return <form onSubmit={async (e) => { e.preventDefault(); const data = new FormData(e.currentTarget); await mutation.submit(register ? { name: data.get('name'), email, password, role, consent: data.get('consent') === 'on' } : { email, password }, safeNext); }}><h1>{register ? 'สร้างบัญชี TeachMatch' : 'เข้าสู่ระบบ'}</h1><p className="auth-subtitle">{register ? 'สร้างบัญชี แล้วให้เราช่วยเชื่อมคุณกับโอกาสที่เหมาะสม' : 'ยินดีต้อนรับกลับ ใบสมัครและประกาศงานของคุณรออยู่ที่นี่'}</p><FormFeedback error={mutation.error}/>{register && <><div className="role-selector" role="group" aria-label="ประเภทบัญชี"><button type="button" className={role === 'TEACHER' ? 'selected' : ''} aria-pressed={role === 'TEACHER'} onClick={() => setRole('TEACHER')}><UserRound size={18}/>ฉันเป็นคุณครู</button><button type="button" className={role === 'SCHOOL' ? 'selected' : ''} aria-pressed={role === 'SCHOOL'} onClick={() => setRole('SCHOOL')}><School size={18}/>ฉันเป็นโรงเรียน</button></div><Input label="ชื่อและนามสกุล" name="name" required minLength={2} maxLength={200} autoComplete="name"/></>}<Input label="อีเมล" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254}/><div className="field"><label htmlFor="password">รหัสผ่าน<span className="required">*</span></label><div className="password-wrap"><input id="password" name="password" type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} required minLength={register ? 10 : 1} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'อย่างน้อย 10 ตัวอักษร' : 'กรอกรหัสผ่านของคุณ'}/><button className="icon-button" type="button" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShow(!show)}>{show ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></div>{register && <label className="checkbox-row"><input name="consent" type="checkbox" required/><span>ฉันยอมรับ<Link href="/terms" target="_blank">เงื่อนไขการใช้งาน</Link> และรับทราบ<Link href="/privacy" target="_blank">นโยบายความเป็นส่วนตัว</Link></span></label>}<SubmitButton pending={mutation.pending}>{register ? 'สร้างบัญชี' : 'เข้าสู่ระบบ'}<ArrowRight size={16}/></SubmitButton><p className="auth-switch">{register ? 'มีบัญชีอยู่แล้ว? ' : 'ยังไม่มีบัญชี? '}<Link href={register ? '/login' : '/register'}>{register ? 'เข้าสู่ระบบ' : 'สร้างบัญชีได้ที่นี่'}</Link></p>{!register && allowDemoAccounts && <div className="demo-accounts"><h3>ทดลองด้วยบัญชีตัวอย่าง</h3><div className="demo-account-buttons">{[['teacher', 'คุณครู'], ['school', 'เจ้าของโรงเรียน'], ['recruiter', 'ฝ่ายบุคคล'], ['admin', 'ผู้ดูแลระบบ']].map(([key, label]) => <button type="button" key={key} onClick={() => { setEmail(key + '@teachmatch.local'); setPassword('TeachMatch!2026'); }}>{label}</button>)}</div><p>เลือกบทบาทเพื่อเติมข้อมูล แล้วกดเข้าสู่ระบบ</p></div>}</form>; }
+
+const demoAccounts = [['teacher', 'คุณครู'], ['school', 'เจ้าของโรงเรียน'], ['recruiter', 'ฝ่ายบุคคล'], ['admin', 'ผู้ดูแลระบบ']] as const;
+
+/** Sign-in. Sign-up has its own form (register-form.tsx), since what it asks depends on the account type. */
+export function AuthForm({ next = '', allowDemoAccounts = false }: { next?: string; allowDemoAccounts?: boolean }) {
+    const [show, setShow] = useState(false);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const mutation = useMutation('auth/login');
+    const safeNext = /^\/(?!\/)/.test(next) && !next.includes('\\') ? next : undefined;
+    return <form onSubmit={async (e) => { e.preventDefault(); await mutation.submit({ email, password }, safeNext); }}>
+        <h1>เข้าสู่ระบบ</h1>
+        <p className="auth-subtitle">ยินดีต้อนรับกลับ ใบสมัครและประกาศงานของคุณรออยู่ที่นี่</p>
+        <FormFeedback error={mutation.error}/>
+        <Input label="อีเมล" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254}/>
+        <div className="field"><label htmlFor="password">รหัสผ่าน<span className="required">*</span></label><div className="password-wrap"><input id="password" name="password" type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} required minLength={1} maxLength={128} autoComplete="current-password" placeholder="กรอกรหัสผ่านของคุณ"/><button className="icon-button" type="button" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShow(!show)}>{show ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></div>
+        <SubmitButton pending={mutation.pending}>เข้าสู่ระบบ<ArrowRight size={16}/></SubmitButton>
+        <p className="auth-switch">ยังไม่มีบัญชี? <Link href="/register">สร้างบัญชีได้ที่นี่</Link></p>
+        {allowDemoAccounts && <div className="demo-accounts"><h3>ทดลองด้วยบัญชีตัวอย่าง</h3><div className="demo-account-buttons">{demoAccounts.map(([key, label]) => <button type="button" key={key} onClick={() => { setEmail(key + '@teachmatch.local'); setPassword('TeachMatch!2026'); }}>{label}</button>)}</div><p>เลือกบทบาทเพื่อเติมข้อมูล แล้วกดเข้าสู่ระบบ</p></div>}
+    </form>;
+}

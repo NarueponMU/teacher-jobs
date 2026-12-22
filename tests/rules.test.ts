@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matchJob } from '../src/services/matching.ts';
-import { canTransition, isJobOpen, profileCompletion, applicationMissing, validLicense } from '../src/services/rules.ts';
+import { canTransition, isJobOpen, profileCompletion, applicationMissing, validLicense, isSchoolProfileComplete } from '../src/services/rules.ts';
 import { jobSchema, registerSchema, profileSchema } from '../src/schemas/index.ts';
 import { hashPassword, verifyPassword } from '../src/services/auth.ts';
 import { profile, job } from './fixtures.ts';
@@ -31,6 +31,20 @@ const jobInput = { ...job, requires_license: true, skills: ['Google Classroom'],
 test('salary and date validation reject reversed ranges', () => { assert.equal(jobSchema.safeParse({ ...jobInput, salary_min: 40000, salary_max: 20000 }).success, false); assert.equal(jobSchema.safeParse({ ...jobInput, closes_at: job.opens_at }).success, false); });
 test('duplicate field ids and empty dropdowns fail validation', () => { const field = { id: 'q', label: 'Question', type: 'text', required: true }; assert.equal(jobSchema.safeParse({ ...jobInput, fields: [field, field] }).success, false); assert.equal(jobSchema.safeParse({ ...jobInput, fields: [{ ...field, type: 'select', options: [] }] }).success, false); });
 test('register cannot escalate to ADMIN or omit consent', () => { const input = { name: 'Example', email: 'a@example.test', password: 'VeryLongPassword123', role: 'ADMIN', consent: true }; assert.equal(registerSchema.safeParse(input).success, false); assert.equal(registerSchema.safeParse({ ...input, role: 'TEACHER', consent: false }).success, false); });
+test('school sign-up carries a valid school identity, and teachers cannot attach one', () => {
+    const account = { name: 'Example', email: 'a@example.test', password: 'VeryLongPassword123', consent: true };
+    const school = { name: 'โรงเรียนตัวอย่าง', province: 'นครปฐม', school_type: 'โรงเรียนเอกชน' };
+    const parsed = registerSchema.parse({ ...account, role: 'SCHOOL', school });
+    assert.deepEqual(parsed.role === 'SCHOOL' && parsed.school, school);
+    assert.equal(registerSchema.safeParse({ ...account, role: 'SCHOOL', school: { ...school, province: 'Atlantis' } }).success, false);
+    assert.equal(registerSchema.safeParse({ ...account, role: 'SCHOOL', school: { ...school, name: 'ab' } }).success, false);
+    assert.equal('school' in registerSchema.parse({ ...account, role: 'TEACHER', school }), false);
+});
+test('a school profile needs a district and a description before verification', () => {
+    assert.equal(isSchoolProfileComplete({ district: '', about: 'โรงเรียนสมมติสำหรับการทดสอบระบบรับสมัคร' }), false);
+    assert.equal(isSchoolProfileComplete({ district: 'บางนา', about: 'สั้นเกินไป' }), false);
+    assert.equal(isSchoolProfileComplete({ district: 'บางนา', about: 'โรงเรียนสมมติสำหรับการทดสอบระบบรับสมัคร' }), true);
+});
 test('portfolio URLs exclude javascript and data protocols', () => { assert.equal(profileSchema.safeParse({ ...profile, skills: [], preferred_provinces: [], discoverable: true, open_to_work: true, portfolio_url: 'javascript:alert(1)' }).success, false); });
 test('password verification uses salted hashes and rejects incorrect passwords', async () => { const a = await hashPassword('VeryLongPassword123'), b = await hashPassword('VeryLongPassword123'); assert.notEqual(a, b); assert.equal(await verifyPassword('VeryLongPassword123', a), true); assert.equal(await verifyPassword('wrong', a), false); });
 test('higher degree requirements are explained separately from the score', () => { const result = matchJob(profile, { ...job, min_degree: 'ปริญญาโท' })!; assert.ok(result.gaps.some(g => g.includes('ปริญญาโท'))); assert.equal(result.score, 80); });

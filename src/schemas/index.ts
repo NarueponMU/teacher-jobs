@@ -3,7 +3,11 @@ import { provinces, levels, jobTypes, schoolTypes } from '../messages/th.ts';
 const short = z.string().trim().max(200);
 const paragraph = z.string().trim().max(12000);
 const optionalUrl = z.union([z.literal(''), z.url().refine(v => /^https?:\/\//.test(v), 'ใช้ลิงก์ http หรือ https เท่านั้น')]);
-export const registerSchema = z.object({ name: short.min(2), email: z.email().toLowerCase(), password: z.string().min(10).max(128), role: z.enum(['TEACHER', 'SCHOOL']), consent: z.literal(true) });
+const account = { name: short.min(2), email: z.email().toLowerCase(), password: z.string().min(10).max(128), consent: z.literal(true) };
+/** The school a school account registers: who it is, before the profile and evidence that verification needs. */
+export const schoolIdentitySchema = z.object({ name: short.min(3), province: z.enum(provinces), school_type: z.enum(schoolTypes) });
+// `school` is optional so an account can later join a school it did not create; the sign-up form always sends it.
+export const registerSchema = z.discriminatedUnion('role', [z.object({ ...account, role: z.literal('TEACHER') }), z.object({ ...account, role: z.literal('SCHOOL'), school: schoolIdentitySchema.optional() })]);
 export const loginSchema = z.object({ email: z.email().toLowerCase(), password: z.string().min(1).max(128) });
 export const profileSchema = z.object({ phone: z.string().regex(/^[0-9+\- ]{9,20}$/, 'กรุณาตรวจสอบเบอร์โทรศัพท์'), headline: short, summary: paragraph, province: z.enum(provinces), subject_id: z.string().min(1), level: z.enum(levels), years: z.number().int().min(0).max(60), license: z.enum(['NONE', 'PENDING', 'VALID', 'EXPIRED']), license_expires: z.union([z.iso.date(), z.literal('')]).nullable(), university: short, degree: short, major: short, experience: paragraph, skills: z.array(short.min(1)).max(30), preferred_provinces: z.array(z.enum(provinces)).max(77), expected_salary: z.number().int().min(0).max(500000).nullable(), portfolio_url: optionalUrl, discoverable: z.boolean(), open_to_work: z.boolean(), resume_id: z.string().nullable() });
 export const schoolSchema = z.object({ name: short.min(3), province: z.enum(provinces), district: short, school_type: z.enum(schoolTypes), about: paragraph.min(20), benefits: paragraph, website: optionalUrl });
