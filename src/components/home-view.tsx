@@ -92,7 +92,12 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
         <section className="home-hero">
             <div className="container home-hero-inner">
                 <div className="home-hero-copy">
-                    <h1>หางานสอนที่ใช่<br/>ในโรงเรียน<span className="nowrap">ที่ตรวจสอบแล้ว</span></h1>
+                    <h1>
+                        <span className="hero-line">หางานสอนที่ใช่</span>
+                        <span className="hero-line">ในโรงเรียน<span className="nowrap hero-verified">ที่ตรวจสอบแล้ว<svg className="hero-chalk" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                            <path pathLength={1} d="M4 22 C50 17 112 25 164 20 S226 18 248 21 L264 28 L292 1"/>
+                        </svg></span></span>
+                    </h1>
                     <p>ค้นหาตามกลุ่มสาระและจังหวัด สมัครด้วยโปรไฟล์เดียว แล้วติดตามผลได้ทุกขั้นตอน</p>
                     <form action="/jobs" className="hero-search" role="search" aria-label="ค้นหางานครู">
                         <div className="hero-search-field">
@@ -126,7 +131,7 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
             </div>
         </section>
 
-        <section className="container content-section">
+        <section className="container content-section home-jobs">
             <SectionHeading title="ตำแหน่งงานที่เปิดรับ" description={`${jobs.length} ตำแหน่งจากโรงเรียนที่ผ่านการยืนยัน`}
                 action={<Link href="/jobs" className="text-link">ดูงานทั้งหมด<ArrowRight size={16} aria-hidden="true"/></Link>}/>
             <nav aria-label="ทางลัดตัวกรองงาน">
@@ -139,15 +144,15 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
             </div> : <EmptyState title="ยังไม่มีประกาศที่เปิดรับสมัคร"/>}
         </section>
 
-        <section className="container content-section">
+        <section className="container content-section home-subjects">
             <SectionHeading title="ค้นหาตามกลุ่มสาระ"/>
             <ul className="subject-index">
-                {featuredSubjects.map(subjectId => {
+                {featuredSubjects.map((subjectId, index) => {
                     const subject = subjects.find(s => s.id === subjectId);
                     if (!subject)
                         return null;
                     const count = jobs.filter(j => j.subject_id === subjectId).length;
-                    return <li key={subjectId}>
+                    return <li key={subjectId} style={{ '--i': index } as React.CSSProperties}>
                         <Link href={'/jobs?subject=' + subjectId}>
                             <span className="subject-index-icon" aria-hidden="true">{subjectIcons[subjectId] ?? <BookOpen size={20}/>}</span>
                             <span className="subject-index-name">{shortSubjectNames[subject.name] ?? subject.name}</span>
