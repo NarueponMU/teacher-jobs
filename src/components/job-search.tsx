@@ -157,7 +157,7 @@ export function LiveSearchBar({ provinces, popular }: { provinces: readonly stri
             <div className="console-field">
                 <input ref={input} id="search-q" name="q" type="search" value={text} onChange={onChange} onKeyDown={onKeyDown}
                     placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน" maxLength={150} autoComplete="off" spellCheck={false}
-                    enterKeyHint="search" aria-keyshortcuts="/" aria-describedby="search-live"/>
+                    enterKeyHint="search" aria-keyshortcuts="/"/>
                 <label htmlFor="search-q">คำค้น</label>
                 {pending ? <LoaderCircle className="console-icon spin" size={20} aria-hidden="true"/> : <Search className="console-icon" size={20} aria-hidden="true"/>}
                 {text ? <button type="button" className="console-clear" onClick={clear} aria-label="ล้างคำค้น"><X size={18} aria-hidden="true"/></button>
@@ -183,9 +183,6 @@ export function LiveSearchBar({ provinces, popular }: { provinces: readonly stri
                     </li>)}
                 </ul>
             </div>
-            <p className="console-live" id="search-live" data-pending={pending || undefined}>
-                <span className="live-dot" aria-hidden="true"/>{pending ? 'กำลังค้นหา…' : 'ผลลัพธ์อัปเดตทันทีขณะพิมพ์'}
-            </p>
         </div>
         <noscript><button type="submit" className="btn console-submit">ค้นหางาน</button></noscript>
     </form>;
