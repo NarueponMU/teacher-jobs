@@ -46,7 +46,10 @@ Gold is not used as small body text on white. Verified, warning, inactive and er
 - Sign-up asks what the chosen account needs. The account switch is the board in miniature: a dark-glass thumb with a gold hairline slides between “ฉันเป็นคุณครู” and “ฉันเป็นโรงเรียน”, and the title, the field labels and the submit button all change with it. A school registers itself on this form (name, province, type, then the person who runs the account), so it starts with its school created; the profile and verification evidence come after. Field groups cross-fade in on a switch, and a gold meter fills as the password reaches its 10 characters. The board keeps to one screen: its frame stays in place while a longer form scrolls past it, so the picture never stretches and the headline stays in view; on a short screen (under 820px tall) the list of three promises steps aside. The form's rhythm runs on a 4px scale, tight within a group and wider between groups, so a teacher's form fits a laptop screen without scrolling. Province and school type are comboboxes (`Combobox`): type to narrow the list (names that start with the text come first, the matched part tinted gold, and nicknames such as กทม or โคราช count), or open it with the chevron, a click or ↓ and pick. Only an option from the list can be kept: on leaving the field an exact name or the single match left is taken, anything else falls back. Rows are 44px, the chosen one carries a check, and a search with no match says so and how to widen it. There is no step path under the title: the form is one step, and what comes next is shown on the dashboard after sign-up.
 - Native labeled inputs/selects, textarea, upload feedback, submit pending/error/success.
 - Three-step application and five-step job wizard, with review before commit.
-- Teacher, school and admin layouts share a portal shell but have distinct navigation and server permissions.
+- Site menu: one bar on every page except sign-in and sign-up, kept on screen from page to page by the layout of the `(site)` route group. Its entries depend on who is looking (`src/lib/navigation.ts`): five at most, each destination once. Profile, school details and sign-out are in the account menu; “รู้จัก TeachMatch” is in the footer. A new page joins an existing entry (`within`) or replaces one; a sixth entry does not fit. Two views of one entry are tabs with their own addresses (`SectionTabs`).
+- Site menu motion: the homepage's gold chalk stroke marks the current entry and runs to the next one on click, stretching out and then gathering itself, while a soft highlight follows the mouse. Past the top of the page the bar becomes a floating glass capsule; it leaves while reading down, so it never covers the homepage dive or the for-schools stage, and returns on the way up, for the keyboard, and while a menu is open. The account menu unfolds from the avatar and the visitor's phone menu from its button. Only `clip-path`, `translate` and `opacity` move; labels hold the width of their bold form, so neighbours stay put. Reduced motion changes state at once and never takes the bar away. The current entry is also marked by weight, color and `aria-current`, never by gold alone.
+- Anything that sticks to the top uses `--below-bar` to stay clear of the capsule.
+- Teacher, school and admin pages share a layout but have distinct menus and server permissions.
 - Native dialog for mobile search filters and confirmations; browser focus trapping and Escape behavior. The mobile filter dialog applies each change at once; its main button shows the live count ("ดู N ตำแหน่ง") and closes it.
 - Application timeline, private notes, interview card, notifications, empty/loading/error states.
 - ATS table/Kanban toggle, keyword/job/status filters and score sorting. Status changes happen in the candidate detail view, not unvalidated drag-and-drop.
@@ -55,10 +58,10 @@ Gold is not used as small body text on white. Verified, warning, inactive and er
 
 | Width | Behavior |
 |---|---|
-| >1100 px | Public cards in three columns; full portal sidebar |
-| 851–1100 px | Compact spacing/sidebar; forms remain readable |
-| 651–850 px | Two-column or reduced layouts; dashboard side panels stack |
-| ≤650 px | Single-column cards/forms, horizontal portal navigation, public mobile menu, filter dialog |
+| >1100 px | Public cards in three columns; full menu bar |
+| 851–1100 px | Compact spacing and menu bar; forms remain readable |
+| 651–850 px | Two-column or reduced layouts; dashboard side panels stack; the menu moves to a dock of five at the bottom (signed in) or a full-screen menu (visitors) |
+| ≤650 px | Single-column cards/forms, dock or full-screen menu as above, filter dialog |
 
 Search parameters are retained in query strings and pagination links. Tables scroll within their own container. Native form controls are at least 44 px; small icon actions retain visible focus. Mobile form inputs use 16 px text to avoid forced zoom. Reduced-motion preferences disable animation. Print CSS removes navigation/actions for readable records.
 
