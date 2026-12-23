@@ -3,13 +3,13 @@ import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useS
 import type { CSSProperties, ChangeEvent, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, LoaderCircle, MapPin, Megaphone, Search, SearchX, X } from 'lucide-react';
+import { ArrowRight, LoaderCircle, MapPin, Search, X } from 'lucide-react';
 import { clearedFilters } from '@/lib/job-search';
+import type { Changes, OpenWay } from '@/lib/job-search';
 import { provinceAliases } from '@/messages/th';
 import { Combobox } from './combobox';
 
 type Params = Record<string, string>;
-type Changes = Record<string, string | undefined>;
 type LiveSearch = {
     /** The query string as the user last asked for it, ahead of the server while a search is in flight. */
     params: Params;
@@ -61,6 +61,9 @@ export function LiveSearchProvider({ params, children }: { params: Params; child
                 delete next[key];
         }
         delete next.page;
+        // Which jobs without a stated salary to keep is a question only while a salary is asked for.
+        if (!next.salary)
+            delete next.negotiable;
         requested.current = next;
         setUpdates(count => count + 1);
         const query = new URLSearchParams(next).toString();
@@ -85,6 +88,34 @@ function searchHref(page: string, params: Params) {
     return query ? `${page}?${query}` : page;
 }
 
+/**
+ * A change to the search as a link: it works without JavaScript and, with it, applies in place. The link is often gone
+ * from the results it leads to, so the focus moves to their heading.
+ */
+export function SearchLink({ changes, className, label, children }: {
+    changes: Changes;
+    className?: string;
+    label?: string;
+    children: ReactNode;
+}) {
+    const { params, update } = useLiveSearch();
+    const pathname = usePathname();
+    return <Link href={searchHref(pathname, { ...params, page: '', ...changes })} className={className} aria-label={label} onClick={event => {
+        if (!isPlainClick(event))
+            return;
+        event.preventDefault();
+        update(changes);
+        const heading = event.currentTarget.closest('.search-results')?.querySelector<HTMLElement>('.results-toolbar h2');
+        heading?.focus({ preventScroll: true });
+        heading?.scrollIntoView({ block: 'nearest' });
+    }}>{children}</Link>;
+}
+
+/** One line above the results about what they are, with what to do about it. */
+export function ResultsNote({ icon, action, children }: { icon: ReactNode; action?: ReactNode; children: ReactNode }) {
+    return <div className="results-note">{icon}<p>{children}</p>{action}</div>;
+}
+
 type LiveSearchBarProps = {
     /** The page that holds the full results. The form goes there without JavaScript, and Enter does from any other page. */
     action: string;
@@ -93,7 +124,7 @@ type LiveSearchBarProps = {
     queryLabel: string;
     placeholder: string;
     provinces: readonly string[];
-    /** Suggested search texts, toggled as the search text. */
+    /** The subjects with the most openings, toggled as the search text. */
     popular?: readonly string[];
     /** Other controls for the row under the console, such as filter chips. */
     children?: ReactNode;
@@ -142,7 +173,7 @@ export function LiveSearchBar({ action, label, queryLabel, placeholder, province
             return;
         sentRef.current = query;
         setSent(query);
-        update({ q: query || undefined });
+        update({ q: query });
     }
     function onChange(event: ChangeEvent<HTMLInputElement>) {
         const value = event.target.value;
@@ -195,14 +226,14 @@ export function LiveSearchBar({ action, label, queryLabel, placeholder, province
             <div className="console-field">
                 <Combobox id="search-province" name="province" noun="จังหวัด" emptyOption="ทุกจังหวัด" placeholder="พิมพ์จังหวัด" flip
                     options={provinces} aliases={provinceAliases} value={params.province ?? ''}
-                    onChange={province => update({ province: province || undefined })}/>
+                    onChange={province => update({ province })}/>
                 <label htmlFor="search-province">จังหวัด</label>
                 <MapPin className="console-icon" size={20} aria-hidden="true"/>
             </div>
         </div>
         <div className="console-meta">
-            {popular && <div className="console-popular">
-                <span id="popular-label">ค้นหาบ่อย</span>
+            {popular && popular.length > 0 && <div className="console-popular">
+                <span id="popular-label">เปิดรับมากที่สุด</span>
                 <ul aria-labelledby="popular-label">
                     {popular.map(query => <li key={query}>
                         <button type="button" aria-pressed={text.trim() === query} onClick={() => choose(query)}>{query}</button>
@@ -261,22 +292,39 @@ export function LiveItem({ index, children }: { index: number; children: ReactNo
     return <div className="live-item" data-enter={enter || undefined} style={{ '--i': index } as CSSProperties}>{children}</div>;
 }
 
-export function SearchEmptyState({ query, filtered }: { query?: string; filtered: boolean }) {
-    const { update } = useLiveSearch();
-    if (!query && !filtered)
-        return <div className="job-empty">
-            <span className="job-empty-icon" aria-hidden="true"><Megaphone size={28}/></span>
-            <h3>ยังไม่มีประกาศที่เปิดรับในตอนนี้</h3>
-            <p>ประกาศใหม่จากโรงเรียนที่ผ่านการยืนยัน<span className="nowrap">จะแสดงที่นี่</span></p>
-            <div className="job-empty-actions"><Link href="/for-schools" className="btn btn-secondary">ลงประกาศสำหรับโรงเรียน</Link></div>
-        </div>;
-    return <div className="job-empty">
-        <span className="job-empty-icon" aria-hidden="true"><SearchX size={28}/></span>
-        <h3>{query ? `ไม่พบงานที่ตรงกับ “${query}”` : 'ยังไม่พบงานตามตัวกรองนี้'}</h3>
-        <p>{query ? 'ลองใช้คำที่สั้นลงหรือคำอื่นที่ใกล้เคียง' : 'ลองเลือกจังหวัดใกล้เคียง'}{filtered ? ' หรือนำตัวกรองบางรายการออก' : ''}</p>
-        <div className="job-empty-actions">
-            {query && <button type="button" className="btn" onClick={() => update({ q: undefined })}>ล้างคำค้น</button>}
-            {filtered && <button type="button" className={query ? 'btn btn-secondary' : 'btn'} onClick={() => update(clearedFilters)}>ล้างตัวกรองทั้งหมด</button>}
-        </div>
+/** The results column with nothing in it: why, and what does find something. The picture hangs on a piece of the notice board. */
+export function EmptyResults({ art, title, children }: { art: ReactNode; title: ReactNode; children: ReactNode }) {
+    const { updates } = useLiveSearch();
+    const [enter] = useState(updates > 0);
+    return <div className="job-empty" data-enter={enter || undefined}>
+        <div className="job-empty-art">{art}</div>
+        <div className="job-empty-text"><h3>{title}</h3>{children}</div>
     </div>;
+}
+
+/** Changes that do find something, each with how much. The last one drops the whole search. */
+export function WaysOn({ ways, everything, unit }: { ways: readonly OpenWay[]; everything: OpenWay; unit: string }) {
+    return <ul className="ways-on" aria-label="ทางเลือกอื่น">
+        {[...ways, everything].map(({ label, changes, count }) => <li key={label}>
+            <SearchLink changes={changes}><span>{label}</span><b>{count.toLocaleString('th-TH')} {unit}</b><ArrowRight size={16} aria-hidden="true"/></SearchLink>
+        </li>)}
+    </ul>;
+}
+
+export function NoMatches({ art, query, corrected, noun, unit, ways, total }: {
+    art: ReactNode;
+    query?: string;
+    /** The search text spelled right, when that finds something. */
+    corrected?: string;
+    /** What was looked for: "งาน". */
+    noun: string;
+    unit: string;
+    ways: readonly OpenWay[];
+    /** How many there are without any search. */
+    total: number;
+}) {
+    return <EmptyResults art={art} title={corrected ? <>หมายถึง “<mark>{corrected}</mark>” ใช่ไหม</> : query ? `ไม่พบ${noun}ที่ตรงกับ “${query}”` : `ไม่พบ${noun}ที่ตรงกับตัวกรองทั้งหมดนี้`}>
+        <p>{ways.length ? <>ปรับการค้นหาแบบใดแบบหนึ่งนี้ <span className="nowrap">แล้วจะพบ{noun}</span></> : <>ลองใช้คำอื่น <span className="nowrap">หรือดู{noun}ทั้งหมดก่อน</span></>}</p>
+        <WaysOn ways={ways} unit={unit} everything={{ label: `ดู${noun}ทั้งหมด`, changes: { ...clearedFilters, q: '' }, count: total }}/>
+    </EmptyResults>;
 }

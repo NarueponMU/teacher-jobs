@@ -30,6 +30,58 @@ export function searchTerms(q: string): string[][] {
         .map(word => [...synonyms.get(withoutStops(word)) ?? [word]]);
 }
 
+/** How many letters must be added, dropped, changed or swapped with their neighbour to turn `a` into `b`. */
+function editDistance(a: string, b: string) {
+    let [before, last] = [[] as number[], Array.from({ length: b.length + 1 }, (_, j) => j)];
+    for (let i = 1; i <= a.length; i++) {
+        const row = [i];
+        for (let j = 1; j <= b.length; j++) {
+            row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+                row[j] = Math.min(row[j], before[j - 2] + 1);
+        }
+        [before, last] = [last, row];
+    }
+    return last[b.length];
+}
+
+const leadingFillers = [...fillers].filter(word => word.length > 2).sort((a, b) => b.length - a.length);
+/** "ครู" and "คณิตศาสตร์" of "ครูคณิตศาสตร์". */
+function splitFiller(word: string): [filler: string, rest: string] {
+    const filler = leadingFillers.find(name => word.startsWith(name));
+    return filler ? [filler, word.slice(filler.length)] : ['', word];
+}
+
+/**
+ * The search text with its misspelled words put right, or undefined when nothing looks misspelled.
+ * `texts` is what the search looks in: a word found there is right, and only words from there are offered.
+ */
+export function correctedQuery(q: string, texts: readonly string[]): string | undefined {
+    const known = texts.map(text => text.toLowerCase());
+    const vocabulary = new Set([...known.flatMap(text => text.split(/[\s/]+|และ/)).map(word => splitFiller(word)[1]), ...searchSynonyms.flat()]);
+    let changed = false;
+    const fixed = typed(q).map(piece => {
+        const [filler, word] = splitFiller(piece);
+        // One slip in a short word, two in a long one: more would be a guess.
+        const limit = word.length < 4 ? 0 : word.length < 8 ? 1 : 2;
+        if (!limit || searchTerms(piece).every(names => names.some(name => known.some(text => text.includes(name)))))
+            return piece;
+        let [best, distance] = ['', limit + 1];
+        for (const candidate of vocabulary) {
+            if (candidate.length < 4 || Math.abs(candidate.length - word.length) > limit)
+                continue;
+            const d = editDistance(word, candidate);
+            if (d && d < distance)
+                [best, distance] = [candidate, d];
+        }
+        if (!best)
+            return piece;
+        changed = true;
+        return filler + best;
+    });
+    return changed ? fixed.join(' ') : undefined;
+}
+
 /** The text in pieces, with those the search matched marked, so a card shows why it was found. */
 export function markedParts(text: string, q: string): { text: string; marked: boolean }[] {
     const lower = text.toLowerCase();

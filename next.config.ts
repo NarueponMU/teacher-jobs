@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
     serverExternalPackages: ['pg'],
     poweredByHeader: false,
+    // Without this, losing the connection during a search replaces the page with the browser's error page.
+    experimental: { useOffline: true },
     // "งานที่เหมาะกับฉัน" is the best-match order of the job search; its old address still opens.
     async redirects() {
         return [{ source: '/teacher/recommended', destination: '/jobs?sort=recommended', permanent: false }];

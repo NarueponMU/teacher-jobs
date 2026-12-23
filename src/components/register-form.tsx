@@ -39,7 +39,7 @@ const roleOrder: Role[] = ['TEACHER', 'SCHOOL'];
 /** Types a school can register as; "other" stays for editing the profile later. */
 const registrableTypes = schoolTypes.filter(type => type !== 'อื่น ๆ');
 
-/** `save` is the job a visitor pressed save on before having an account, and `next` the page they were on. */
+/** `next` is the page a visitor was on, which a new teacher goes back to, and `save` the job they pressed save on there. */
 export function RegisterForm({ initialRole = 'TEACHER', next, save }: { initialRole?: string; next?: string; save?: string }) {
     const [role, setRole] = useState<Role>(initialRole === 'SCHOOL' ? 'SCHOOL' : 'TEACHER');
     const [account, setAccount] = useState({ name: '', email: '', password: '' });
@@ -48,7 +48,7 @@ export function RegisterForm({ initialRole = 'TEACHER', next, save }: { initialR
     const mutation = useMutation('auth/register');
     const copy = roles[role];
     const back = safeReturn(next);
-    const saving = role === 'TEACHER' && save && back ? { job: save, back } : undefined;
+    const saving = role === 'TEACHER' && back ? save : undefined;
     const remaining = Math.max(0, MIN_PASSWORD - account.password.length);
 
     function choose(chosen: Role) {
@@ -68,7 +68,7 @@ export function RegisterForm({ initialRole = 'TEACHER', next, save }: { initialR
     return <form className="register-form" data-role={role} onSubmit={async event => {
         event.preventDefault();
         const consent = new FormData(event.currentTarget).get('consent') === 'on';
-        await mutation.submit({ ...account, role, consent, ...(role === 'SCHOOL' ? { school } : {}) }, saving?.back, saving && (({ user }) => saveAfterSignIn(saving.job, user?.role)));
+        await mutation.submit({ ...account, role, consent, ...(role === 'SCHOOL' ? { school } : {}) }, role === 'TEACHER' ? back : undefined, saving ? ({ user }) => saveAfterSignIn(saving, user?.role) : undefined);
     }}>
         <fieldset className="role-switch">
             <legend className="sr-only">ประเภทบัญชี</legend>
@@ -134,6 +134,6 @@ export function RegisterForm({ initialRole = 'TEACHER', next, save }: { initialR
 
         <label className="checkbox-row"><input name="consent" type="checkbox" required/><span>ฉันยอมรับ<Link href="/terms" target="_blank">เงื่อนไขการใช้งาน</Link> และรับทราบ<Link href="/privacy" target="_blank">นโยบายความเป็นส่วนตัว</Link></span></label>
         <SubmitButton pending={mutation.pending}>{copy.submit}<ArrowRight size={16}/></SubmitButton>
-        <p className="auth-switch">มีบัญชีอยู่แล้ว? <Link href={save && back ? signInHref('/login', back, save) : '/login'}>เข้าสู่ระบบ</Link></p>
+        <p className="auth-switch">มีบัญชีอยู่แล้ว? <Link href={back ? signInHref('/login', back, save) : '/login'}>เข้าสู่ระบบ</Link></p>
     </form>;
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markedParts, searchTerms } from '../src/lib/search-terms.ts';
+import { correctedQuery, markedParts, searchTerms } from '../src/lib/search-terms.ts';
 
 /** Whether a job whose searchable text is `fields` answers the search, the way the query asks the database. */
 const finds = (q: string, ...fields: string[]) =>
@@ -61,4 +61,19 @@ test('marks the words that matched and nothing else', () => {
     assert.deepEqual(marked('โรงเรียนศรีวิทยา', 'คณิตศ'), []);
     for (const [text, q] of [['ครูคณิตศาสตร์', 'คณิต'], ['Coding / Robotics', 'coding'], ['ครู', '']])
         assert.equal(markedParts(text, q).map(part => part.text).join(''), text);
+});
+
+const openings = ['ครูคณิตศาสตร์', 'ครูภาษาอังกฤษ', 'ครูคอมพิวเตอร์และ Coding', 'สังคมศึกษา ศาสนา และวัฒนธรรม', 'โรงเรียนกรีนวูดวิทยา', 'เชียงใหม่', 'กรุงเทพมหานคร', 'ปฐมวัย'];
+
+test('a misspelled word is corrected to one the openings use', () => {
+    for (const [typed, meant] of [
+        ['คณิตศาตร์', 'คณิตศาสตร์'], ['ครูคณิตศาตร์', 'ครูคณิตศาสตร์'], ['ครูภาษาอังกฤศ', 'ครูภาษาอังกฤษ'], ['คอมพิวเตอล์', 'คอมพิวเตอร์'],
+        ['คณิตศาสตร์ เชียงไหม่', 'คณิตศาสตร์ เชียงใหม่'], ['codimg', 'coding'], ['สังคมศึกสา', 'สังคมศึกษา'], ['กรีนวูดวิทญา', 'กรีนวูดวิทยา'],
+    ])
+        assert.equal(correctedQuery(typed, openings), meant, typed);
+});
+
+test('words that are right, short, or like nothing on offer are left alone', () => {
+    for (const q of ['คณิตศาสตร์', 'ครูคณิต', 'คอมพิวเตอ', 'กทม', 'math', 'ครู', 'โรงเรียน', 'พละ', 'นักบินอวกาศ', 'xyzxyz', '', '   '])
+        assert.equal(correctedQuery(q, openings), undefined, q);
 });

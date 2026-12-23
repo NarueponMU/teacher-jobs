@@ -112,12 +112,12 @@ export function SchoolCard({ school, count, subjects = [], highlight }: {
     return <article className="school-card">
         <div className="school-card-head">
             <SchoolLogo school={school}/>
-            <span className="school-card-type">{school.school_type}</span>
+            <span className="school-card-type"><Highlight text={school.school_type} query={highlight}/></span>
         </div>
         <h3><Link href={`/schools/${school.id}`} className="school-card-link"><Highlight text={school.name} query={highlight}/></Link></h3>
         <div className="school-card-meta">
             <Verified/>
-            <span><MapPin size={14} aria-hidden="true"/>{school.district ? `${school.district}, ${school.province}` : school.province}</span>
+            <span><MapPin size={14} aria-hidden="true"/><span>{school.district && <><Highlight text={school.district} query={highlight}/>, </>}<Highlight text={school.province} query={highlight}/></span></span>
         </div>
         {school.about && <p className="school-card-about">{school.about}</p>}
         <div className="school-card-bottom">

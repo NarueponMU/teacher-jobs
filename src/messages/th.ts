@@ -15,5 +15,4 @@ export const searchSynonyms: readonly (readonly string[])[] = [
     ['พละ', 'พลศึกษา'], ['วิทย์', 'วิทยาศาสตร์', 'science'], ['คณิต', 'คณิตศาสตร์', 'math'], ['อังกฤษ', 'english'],
 ];
 /** Quick searches offered beside the job search box (homepage hero and /jobs). */
-export const popularSearches = ['ครูคณิตศาสตร์', 'ครูภาษาอังกฤษ', 'ครูปฐมวัย', 'ครูคอมพิวเตอร์'] as const;
 export const text = { brand: 'TeachMatch', tagline: 'เชื่อมครูที่ใช่ กับโรงเรียนที่เหมาะ', jobs: 'ค้นหางาน', schools: 'ค้นหาโรงเรียน', login: 'เข้าสู่ระบบ', register: 'สร้างบัญชี', forSchools: 'สำหรับโรงเรียน' };
