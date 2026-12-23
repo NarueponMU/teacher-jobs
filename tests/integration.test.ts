@@ -6,7 +6,8 @@ import { register, login, sessionUser, hashPassword, rateLimit } from '../src/se
 import { saveProfile, saveSchool, saveJob, submitVerification, adminAction, setJobStatus, requireMembership } from '../src/services/organizations.ts';
 import { applyToJob, authorizedApplication, setApplicationStatus, addNote, scheduleInterview, respondInterview, discoverCandidates } from '../src/services/applications.ts';
 import { uploadDocument, downloadDocument } from '../src/services/documents.ts';
-import { getProfile, getJob, getFields, getApplication, listJobs, applicationNotes, applicationTimeline, getSchool, getSchoolMembership } from '../src/repositories/index.ts';
+import type { JobFilters } from '../src/repositories/index.ts';
+import { countJobs, openSubjects, getProfile, getJob, getFields, getApplication, listJobs, applicationNotes, applicationTimeline, getSchool, getSchoolMembership } from '../src/repositories/index.ts';
 import { demoPdf } from '../scripts/pdf-fixture.ts';
 import type { User } from '../src/lib/types.ts';
 import { profile as exampleProfile } from './fixtures.ts';
@@ -48,6 +49,25 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
                 assert.equal(await found(q), 1, q);
             for (const q of ['เชียงใหม่', 'คณิตศาสตร์ เชียงใหม่', 'ครูอังกฤษ', '%', '_', '!', "'"])
                 assert.equal(await found(q), 0, q);
+        });
+        await t.test('a minimum salary leaves out jobs that state none, unless asked to keep them', async () => {
+            const ids: string[] = [];
+            const posts: [string, number | null, number | null][] = [['ครูคณิตเงินเดือนตามตกลง', null, null], ['ครูคณิตเงินเดือนสูง', 60000, 80000]];
+            for (const [title, salary_min, salary_max] of posts) {
+                ids.push(await saveJob(schoolUser, { ...jobData, title, salary_min, salary_max }));
+                await setJobStatus(schoolUser, ids.at(-1)!, 'PUBLISHED');
+            }
+            const titles = async (filters: JobFilters) => (await listJobs(filters)).filter(job => ids.includes(job.id)).map(job => job.title).sort();
+            assert.deepEqual(await titles({ salary: '50000' }), ['ครูคณิตเงินเดือนสูง']);
+            assert.deepEqual(await titles({ salary: '50000', negotiable: '1' }), ['ครูคณิตเงินเดือนตามตกลง', 'ครูคณิตเงินเดือนสูง']);
+            assert.deepEqual(await titles({ negotiable: '1' }), ['ครูคณิตเงินเดือนตามตกลง', 'ครูคณิตเงินเดือนสูง']);
+            // One query counts several searches, each the way listJobs finds them.
+            const searches: JobFilters[] = [{}, { salary: '50000' }, { salary: '50000', negotiable: '1' }, { q: 'คณิต', province: 'ไม่มีจังหวัดนี้' }, { q: 'ครู ทดสอบ', level: 'ประถมศึกษา' }];
+            assert.deepEqual(await countJobs(searches), await Promise.all(searches.map(async search => (await listJobs(search)).length)));
+            assert.deepEqual(await countJobs([]), []);
+            assert.deepEqual(await openSubjects(4), ['คณิตศาสตร์']);
+            for (const id of ids)
+                await setJobStatus(schoolUser, id, 'CLOSED');
         });
         await t.test('sorting by salary puts the best paid first and jobs without a stated salary last', async () => {
             const posts = [['ไม่ระบุ', null, null], ['ถึง 30000', 20000, 30000], ['ถึง 50000', 20000, 50000]] as const;

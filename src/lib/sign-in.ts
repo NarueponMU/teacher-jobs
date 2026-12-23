@@ -8,5 +8,5 @@ export function safeReturn(next: unknown): string | undefined {
     return url.origin === site && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : undefined;
 }
 
-/** Where to sign in or up in order to save a job, and then go back to `next`. */
-export const signInHref = (page: '/login' | '/register', next: string, save: string) => `${page}?${new URLSearchParams({ next, save })}`;
+/** Where to sign in or up and then go back to `next`, having saved the job `save` if there is one. */
+export const signInHref = (page: '/login' | '/register', next: string, save?: string) => `${page}?${new URLSearchParams({ next, ...(save ? { save } : {}) })}`;

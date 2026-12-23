@@ -4,7 +4,7 @@ import { LivePreview, LiveSearchBar, LiveSearchProvider, SearchHandoff } from '.
 import { OpeningsBoard, SubjectIndex } from './openings-board';
 import { ButtonLink, SchoolCard, SectionHeading } from './ui';
 import type { JobView, School, Subject, Profile } from '@/lib/types';
-import { popularSearches, provinces } from '@/messages/th';
+import { provinces } from '@/messages/th';
 import { daysLeft, money } from '@/lib/format';
 import { openingsBySchool } from '@/lib/schools';
 
@@ -76,12 +76,14 @@ function LatestJobsLaptop({ jobs, searching }: { jobs: JobView[]; searching: boo
     </aside>;
 }
 
-export function HomeView({ jobs, found = jobs, search = {}, schools, subjects, profile = null, saved = [], loggedIn = false }: {
+export function HomeView({ jobs, found = jobs, search = {}, popular = [], schools, subjects, profile = null, saved = [], loggedIn = false }: {
     /** Everything open. */
     jobs: JobView[];
     /** The openings `search` matches. */
     found?: JobView[];
     search?: HomeSearch;
+    /** Quick searches: the subjects with the most openings. */
+    popular?: string[];
     schools: School[];
     subjects: Subject[];
     profile?: Profile | null;
@@ -104,7 +106,7 @@ export function HomeView({ jobs, found = jobs, search = {}, schools, subjects, p
                     </h1>
                     <p>ค้นหาตามกลุ่มสาระและจังหวัด สมัครด้วยโปรไฟล์เดียว แล้วติดตามผลได้ทุกขั้นตอน</p>
                     <LiveSearchBar action="/jobs" label="ค้นหางาน" queryLabel="คำค้น" placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน"
-                        provinces={provinces} popular={popularSearches}>
+                        provinces={provinces} popular={popular}>
                         <SearchHandoff found={found.length} total={jobs.length}/>
                     </LiveSearchBar>
                 </div>

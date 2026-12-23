@@ -5,8 +5,10 @@ import { Bookmark, LoaderCircle, CheckCircle2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { signInHref } from '@/lib/sign-in';
 export async function api(url: string, data: unknown) {
-    const response = await fetch('/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-    const result = await response.json();
+    const response = await fetch('/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .catch(() => { throw new Error('เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง'); });
+    // A proxy or a crash can answer with a page instead of JSON.
+    const result = await response.json().catch(() => ({}));
     if (!response.ok)
         throw new Error(result.error || 'ไม่สามารถดำเนินการได้');
     return result as {
@@ -68,13 +70,12 @@ export function ActionButton({ endpoint, data, children, variant = 'secondary', 
  {error && <p className="inline-error" role="alert">{error}</p>}{success && <span className="inline-success" role="status"><CheckCircle2 size={14}/>{success}</span>}
  {confirming && <Confirmation message={confirm || ''} onCancel={() => setConfirming(false)} onConfirm={execute}/>}</>;
 }
-/** The job whose card to show when the visitor is back from signing in. */
-let returningTo: string | undefined;
+/** The job whose card to show when the visitor is back from signing in, and why it is not saved if it is not. */
+let returningTo: { id: string; error: string } | undefined;
 /** Saves the job a visitor picked before signing in. They go back to its card either way, where the button shows the outcome. */
 export async function saveAfterSignIn(id: string, role: string | undefined) {
-    returningTo = id;
-    if (role === 'TEACHER')
-        await api('saved', { id, saved: true }).catch(() => undefined);
+    const error = role === 'TEACHER' ? await api('saved', { id, saved: true }).then(() => '', () => 'ยังไม่ได้บันทึก กดบันทึกอีกครั้ง') : 'บันทึกได้เฉพาะบัญชีคุณครู';
+    returningTo = { id, error };
 }
 export function SaveButton({ id, saved, loggedIn }: {
     id: string;
@@ -83,10 +84,10 @@ export function SaveButton({ id, saved, loggedIn }: {
 }) {
     const router = useRouter();
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(() => returningTo?.id === id && !saved ? returningTo.error : '');
     const button = useRef<HTMLButtonElement>(null);
     useEffect(() => {
-        if (returningTo !== id)
+        if (returningTo?.id !== id)
             return;
         returningTo = undefined;
         button.current?.scrollIntoView({ block: 'center' });
@@ -98,6 +99,7 @@ export function SaveButton({ id, saved, loggedIn }: {
                 return;
             }
             setPending(true);
+            setError('');
             try {
                 await api('saved', { id });
                 router.refresh();

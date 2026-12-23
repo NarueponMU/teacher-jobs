@@ -1,5 +1,6 @@
 import { currentUser } from '@/lib/session';
-import { getProfile, getSavedIds, getSubjects, listJobs, listSchools } from '@/repositories';
+import { getProfile, getSavedIds, getSubjects, listJobs, listSchools, openSubjects } from '@/repositories';
+import { searchName } from '@/lib/job-search';
 import { PublicLayout } from '@/components/layouts';
 import { HomeView } from '@/components/home-view';
 import type { HomeSearch } from '@/components/home-view';
@@ -15,15 +16,16 @@ export default async function Home({ searchParams }: {
         search.province = province;
     const user = await currentUser();
     const teacher = user?.role === 'TEACHER' ? user : null;
-    const [jobs, found, schools, subjects, profile, saved] = await Promise.all([
+    const [jobs, found, popular, schools, subjects, profile, saved] = await Promise.all([
         listJobs(),
         search.q || search.province ? listJobs(search) : undefined,
+        openSubjects(4),
         listSchools(),
         getSubjects(),
         teacher && getProfile(teacher.id),
         teacher ? getSavedIds(teacher.id) : [] as string[],
     ]);
     return <PublicLayout>
-        <HomeView jobs={jobs} found={found} search={search} schools={schools} subjects={subjects} profile={profile} saved={saved} loggedIn={!!teacher}/>
+        <HomeView jobs={jobs} found={found} search={search} popular={popular.map(searchName)} schools={schools} subjects={subjects} profile={profile} saved={saved} loggedIn={!!teacher}/>
     </PublicLayout>;
 }

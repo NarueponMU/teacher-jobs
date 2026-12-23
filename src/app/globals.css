@@ -3752,10 +3752,13 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .pagination a { min-width: 44px; }
 .pagination { flex-wrap: wrap; }
 .job-card, .portal-content .job-card { display: flex; flex-direction: column; padding: 20px 20px 0; border-radius: var(--radius); }
-.job-card-top { align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 16px; }
+.job-card-top { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 16px; }
 .school-name { flex: 1; min-width: 0; font-size: 13px; }
 .job-card .school-logo { width: 44px; height: 44px; border-radius: var(--r-sm); }
-.job-card .save-wrapper { flex-shrink: 0; position: relative; z-index: 1; }
+.job-card .save-wrapper { display: contents; }
+.job-card .save-wrapper .bookmark { flex-shrink: 0; position: relative; z-index: 1; }
+/* A failed save is told on its own line, so the school's name keeps its room. */
+.job-card .save-wrapper .inline-error { flex: 1 0 100%; max-width: none; margin-top: -4px; text-align: end; }
 .job-card .bookmark { width: 44px; color: var(--green-mid); border: 1px solid var(--border); }
 .job-card .bookmark.is-saved { color: var(--gold-ink); }
 .job-title { color: var(--green); font-size: 18px; font-weight: 700; }
@@ -4096,7 +4099,8 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   color: var(--board-deep);
   font-weight: 650;
 }
-.console-submit { margin-top: 12px; }
+.console-submit { margin-top: 12px; background: var(--gold); border-color: var(--gold); color: var(--green-deep); }
+.console-submit:hover { background: var(--gold-on-board); }
 
 /* Shared filter and sort controls: one field border and a consistent height. */
 .job-search-control {
@@ -4180,6 +4184,7 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-height: 44px;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -4281,47 +4286,102 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   background: linear-gradient(transparent 58%, #f0dfb3 58%);
   color: inherit;
 }
+.results-toolbar h2 { scroll-margin-top: var(--below-bar); }
+.results-toolbar h2:focus:not(:focus-visible) { outline: none; }
+
+/* One line about the results, on the paper of a note, with its one action at the end. */
+.results-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin-bottom: 20px;
+  padding: 9px 10px 9px 16px;
+  border: 1px solid #e8ddc4;
+  border-radius: var(--r-sm);
+  background: #faf6ec;
+  color: var(--ink);
+}
+.results-note > svg { flex-shrink: 0; color: var(--gold-ink); }
+.results-note p {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.results-note b { font-weight: 650; }
+.results-note .btn { flex-shrink: 0; min-height: 44px; }
+
+/* Nothing found: a piece of the notice board with the note that is not there, and beside it the ways on. */
 .job-empty {
   display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 56px 24px;
+  grid-template-columns: minmax(180px, 5fr) 8fr;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--surface);
-  text-align: center;
 }
-.job-empty-icon {
+.job-empty-art {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 8px;
-  border-radius: 18px;
-  background: var(--green-soft);
-  color: var(--green-mid);
+  padding: 24px;
+  background: radial-gradient(ellipse at 22% 0, #235646, transparent 70%), var(--board);
+  color: #06150f;
 }
+.job-empty-art .paper-art { max-width: 280px; overflow: visible; }
+.job-empty-text { padding: 32px; }
 .job-empty h3 {
   margin: 0;
-  font-size: 19px;
-  line-height: 1.45;
+  font-size: 20px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .job-empty p {
-  max-width: 46ch;
-  margin: 0;
+  max-width: 52ch;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 15px;
-  text-wrap: balance;
 }
 .job-empty-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 20px;
 }
+.ways-on {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  list-style: none;
+}
+.ways-on li + li { border-top: 1px solid var(--border); }
+.ways-on a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px 8px 16px;
+  color: var(--green);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color .15s ease;
+}
+.ways-on li:first-child a { border-radius: 9px 9px 0 0; }
+.ways-on li:last-child a { border-radius: 0 0 9px 9px; }
+.ways-on a:hover { background: var(--green-soft); }
+.ways-on a:focus-visible { outline-offset: -3px; }
+.ways-on span { flex: 1; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
+.ways-on b { font-size: 14px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ways-on svg { flex-shrink: 0; transition: translate .2s cubic-bezier(.16, 1, .3, 1); }
+.ways-on a:hover svg { translate: 3px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The glass comes over the board to the empty place, once, when a search ends here. */
+  .job-empty[data-enter] .art-loose { animation: glass-looks .7s cubic-bezier(.16, 1, .3, 1) both; }
+}
+@keyframes glass-looks { from { translate: 90px 46px; rotate: 14deg; } }
 #job-filter-dialog {
   width: min(420px, calc(100% - 32px));
   padding: 16px;
@@ -4397,8 +4457,42 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   .job-search-layout { padding-top: 20px; }
   .job-results .results-toolbar { gap: 8px 12px; }
   .job-results .results-toolbar h2 { font-size: 20px; }
-  .job-empty { padding: 40px 20px; }
+  .results-note { flex-wrap: wrap; }
 }
+
+@media (max-width: 700px) {
+  .job-empty { grid-template-columns: 1fr; }
+  .job-empty-art { padding: 16px; }
+  .job-empty-art .paper-art { max-width: 190px; }
+  .job-empty-text { padding: 20px 16px 16px; }
+  .job-empty h3 { font-size: 18px; }
+}
+
+/* The connection is down (any page): stays clear of the dock at the bottom of a phone. */
+.offline-notice {
+  position: fixed;
+  z-index: 40;
+  inset: auto 16px calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.offline-notice p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1px solid var(--on-board-line);
+  border-radius: var(--r-md);
+  background: var(--board-deep);
+  box-shadow: 0 2px 6px #0f332826, 0 14px 32px #0f332840;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.offline-notice svg { flex-shrink: 0; color: var(--gold-on-board); }
+@media (max-width: 850px) { body:has(.dock) .offline-notice { bottom: calc(88px + env(safe-area-inset-bottom)); } }
 
 /* School directory (/schools) shares the job search header, console and live results. */
 .search-hero-lede {

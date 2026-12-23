@@ -1,4 +1,5 @@
-import type { JobView } from '@/lib/types';
+import type { JobView, School } from '@/lib/types';
+import { searchTerms } from './search-terms.ts';
 
 export type SchoolOpenings = { count: number; subjects: string[] };
 
@@ -15,5 +16,11 @@ export function openingsBySchool(jobs: readonly Pick<JobView, 'school_id' | 'sub
     return openings;
 }
 
-/** Query parameters, besides the search text, that narrow the school directory. */
-export const schoolFilterKeys = ['province', 'type'] as const;
+/** What a school search looks in. */
+export const schoolTexts = (school: Pick<School, 'name' | 'province' | 'district' | 'school_type'>) => [school.name, school.province, school.district, school.school_type];
+
+/** Whether each word of the search is somewhere in the school's name, area or type. */
+export function matchesSchool(school: Parameters<typeof schoolTexts>[0], q: string) {
+    const texts = schoolTexts(school).map(text => text.toLowerCase());
+    return searchTerms(q).every(names => names.some(name => texts.some(text => text.includes(name))));
+}

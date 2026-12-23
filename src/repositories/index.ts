@@ -10,7 +10,8 @@ export const getSchoolMembership = async (userId: string, schoolId?: string) => 
 export const listSchools = (publicOnly = true) => query<School>(`SELECT * FROM schools ${publicOnly ? "WHERE active=1 AND verification='VERIFIED'" : ''} ORDER BY created_at DESC`);
 /** What the search text is looked up in. */
 const searchedColumns = ['j.title', 's.name', 'sub.name', 'j.level', 's.province', 's.district'];
-const jobJoin = 'SELECT j.*,s.name AS school_name,s.province,s.district,s.school_type,s.verification,s.active AS school_active,s.initials,s.color,sub.name AS subject_name FROM job_posts j JOIN schools s ON s.id=j.school_id JOIN subjects sub ON sub.id=j.subject_id';
+const jobTables = 'job_posts j JOIN schools s ON s.id=j.school_id JOIN subjects sub ON sub.id=j.subject_id';
+const jobJoin = `SELECT j.*,s.name AS school_name,s.province,s.district,s.school_type,s.verification,s.active AS school_active,s.initials,s.color,sub.name AS subject_name FROM ${jobTables}`;
 export interface JobFilters {
     q?: string;
     province?: string;
@@ -18,18 +19,30 @@ export interface JobFilters {
     type?: string;
     schoolType?: string;
     level?: string;
+    /** The highest pay on offer must reach this. */
     salary?: string;
+    /** With a salary: keep the jobs that state none. */
+    negotiable?: string;
     experience?: string;
     license?: string;
     schoolId?: string;
     savedBy?: string;
     sort?: string;
 }
-export async function listJobs(f: JobFilters = {}) {
+type Param = (value: unknown) => string;
+/** `$1`, `$2`… for the values of one query, collected in `values`. */
+function parameters() {
     const values: unknown[] = [];
-    const where = ["j.status='PUBLISHED'", "s.active=1", "s.verification='VERIFIED'"];
-    const param = (value: unknown) => { values.push(value); return '$' + values.length; };
-    where.push(`j.closes_at>${param(new Date().toISOString())}`, `j.opens_at<=${param(new Date().toISOString())}`);
+    const param: Param = value => '$' + values.push(value);
+    return { values, param };
+}
+/** Published, still open, and from a verified school. */
+function openConditions(param: Param) {
+    const now = new Date().toISOString();
+    return ["j.status='PUBLISHED'", 's.active=1', "s.verification='VERIFIED'", `j.closes_at>${param(now)}`, `j.opens_at<=${param(now)}`];
+}
+function filterConditions(f: JobFilters, param: Param) {
+    const where: string[] = [];
     for (const names of searchTerms(f.q ?? '')) {
         const patterns = names.map(name => param(`%${name.replace(/[%_!]/g, '!$&')}%`));
         where.push(`(${searchedColumns.flatMap(column => patterns.map(p => `LOWER(${column}) LIKE ${p} ESCAPE '!'`)).join(' OR ')})`);
@@ -38,16 +51,36 @@ export async function listJobs(f: JobFilters = {}) {
         if (value)
             where.push(`${column}=${param(value)}`);
     if (f.salary && Number.isFinite(Number(f.salary)))
-        where.push(`j.salary_max>=${param(Number(f.salary))}`);
+        where.push(`(j.salary_max>=${param(Number(f.salary))}${f.negotiable ? ' OR j.salary_max IS NULL' : ''})`);
     if (f.experience === 'new')
         where.push('j.min_years=0');
     if (f.license === 'no')
         where.push('j.requires_license=0');
     if (f.savedBy)
         where.push(`EXISTS(SELECT 1 FROM saved_jobs sj WHERE sj.job_id=j.id AND sj.user_id=${param(f.savedBy)})`);
+    return where;
+}
+export async function listJobs(f: JobFilters = {}) {
+    const { values, param } = parameters();
+    const where = [...openConditions(param), ...filterConditions(f, param)];
     // PostgreSQL would put the jobs without a stated salary first.
     const sort = f.sort === 'salary' ? 'j.salary_max DESC NULLS LAST' : f.sort === 'closing' ? 'j.closes_at ASC' : 'j.published_at DESC';
     return query<JobView>(`${jobJoin} WHERE ${where.join(' AND ')} ORDER BY ${sort},j.id LIMIT 500`, values);
+}
+/** How many jobs each of these searches finds, asked in one query. */
+export async function countJobs(searches: readonly JobFilters[]) {
+    if (!searches.length)
+        return [];
+    const { values, param } = parameters();
+    const counts = searches.map((f, index) => `COUNT(CASE WHEN ${['1=1', ...filterConditions(f, param)].join(' AND ')} THEN 1 END) AS n${index}`);
+    const [row] = await query<Record<string, number | string>>(`SELECT ${counts.join(',')} FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')}`, values);
+    return searches.map((_, index) => Number(row[`n${index}`]));
+}
+/** The subjects with the most openings, most first. */
+export async function openSubjects(limit: number) {
+    const { values, param } = parameters();
+    const rows = await query<{ name: string }>(`SELECT sub.name,COUNT(*) AS openings FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')} GROUP BY sub.name ORDER BY openings DESC,sub.name LIMIT ${param(limit)}`, values);
+    return rows.map(row => row.name);
 }
 export const getJob = async (id: string) => (await query<JobView>(`${jobJoin} WHERE j.id=$1`, [id]))[0] ?? null;
 export const schoolJobs = (schoolId: string) => query<JobView>(`${jobJoin} WHERE j.school_id=$1 ORDER BY j.created_at DESC`, [schoolId]);

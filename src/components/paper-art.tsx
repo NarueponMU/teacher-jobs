@@ -210,3 +210,32 @@ export function FoundProfileArt() {
         </g></g>
     </svg>;
 }
+
+/** Notes on the board with one missing: a magnifying glass looks at the place it would hang. */
+export function MissingNoteArt() {
+    const pin = (x: number, y: number) => <Cut d={disc(x, y, 6)} fill={coral} lift={1}/>;
+    return <svg className="paper-art" viewBox="0 0 300 200" aria-hidden="true" focusable="false">
+        <g className="art-back">
+            <g transform="rotate(-4 58 92)">
+                <Cut d={box(14, 34, 88, 112, 5)} fill={sky} lift={2}/>
+                <Print d="M30 66h46" color={cream} width={6}/><Print d="M30 86h56M30 100h56M30 114h34" color={cream} width={4} opacity={.55}/>
+                {pin(58, 38)}
+            </g>
+            <g transform="rotate(5 244 88)">
+                <Cut d={box(200, 30, 88, 112, 5)} fill={gold} lift={2}/>
+                <Print d="M216 62h40" width={6} opacity={.75}/><Print d="M216 82h56M216 96h56M216 110h28" width={4} opacity={.35}/>
+                {pin(244, 34)}
+            </g>
+        </g>
+        <g className="art-front">
+            <Print d={box(108, 42, 84, 108, 5)} color={cream} width={2.4} dash="3 9" opacity={.6}/>
+            {pin(150, 46)}
+        </g>
+        <g className="art-loose">
+            <Strip d="M178 132L212 172" color={olive} width={14} lift={2}/>
+            <path d={disc(150, 100, 38)} fill={cream} opacity=".16"/>
+            <Cut d={disc(150, 100, 44) + disc(150, 100, 35)} fill={cream} lift={2.4}/>
+            <Print d="M124 92A28 28 0 0 1 141 74" color={cream} width={4.5} opacity={.8}/>
+        </g>
+    </svg>;
+}

@@ -16,3 +16,7 @@ test('the sign-in address carries the page to go back to and the job to save', (
     assert.equal(url.searchParams.get('next'), '/jobs?q=คณิต&page=2');
     assert.equal(url.searchParams.get('save'), 'job-1');
 });
+
+test('the sign-in address can carry only the page to go back to', () => {
+    assert.equal(signInHref('/register', '/jobs?sort=recommended'), '/register?next=%2Fjobs%3Fsort%3Drecommended');
+});

@@ -1,13 +1,11 @@
 'use client';
-import Link from 'next/link';
 import { useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import type { Subject } from '@/lib/types';
 import type { JobFilters } from '@/repositories';
 import { levels, jobTypes, schoolTypes } from '@/messages/th';
 import { clearedFilters } from '@/lib/job-search';
-import { KeepParams, isPlainClick, useLiveSearch } from './live-search';
+import { KeepParams, SearchLink, useLiveSearch } from './live-search';
 
 type FilterField = { key: keyof JobFilters; label: string; options: readonly (readonly [string, string])[] };
 
@@ -26,46 +24,24 @@ function mainFields(subjects: Subject[]): FilterField[] {
     ];
 }
 
-/** A link that works without JavaScript and, with it, applies the change in place. */
-function FilterLink({ href, changes, className, label, children }: {
-    href: string;
-    changes: Record<string, string | undefined>;
-    className?: string;
-    label?: string;
-    children: ReactNode;
-}) {
-    const { update } = useLiveSearch();
-    return <Link href={href} className={className} aria-label={label} onClick={event => {
-        if (!isPlainClick(event))
-            return;
-        event.preventDefault();
-        update(changes);
-    }}>{children}</Link>;
-}
-
 export function ActiveJobFilters({ subjects }: { subjects: Subject[] }) {
     const { params } = useLiveSearch();
     const active = [...mainFields(subjects), ...moreFields].flatMap(({ key, options }) => {
         const value = params[key];
-        return value ? [{ key, label: options.find(([id]) => id === value)?.[1] ?? value }] : [];
+        const label = value && (options.find(([id]) => id === value)?.[1] ?? value);
+        return label ? [{ key, label: key === 'salary' ? `${label}ขึ้นไป` : label }] : [];
     });
     if (params.province)
         active.unshift({ key: 'province', label: params.province });
+    if (params.salary && params.negotiable)
+        active.push({ key: 'negotiable', label: 'รวมเงินเดือนตามตกลง' });
     if (!active.length)
         return null;
-    const clear = new URLSearchParams();
-    if (params.q)
-        clear.set('q', params.q);
-    if (params.sort)
-        clear.set('sort', params.sort);
     return <ul className="active-filters" aria-label="ตัวกรองที่ใช้อยู่">
-        {active.map(({ key, label }) => {
-            const remaining = new URLSearchParams(Object.entries(params).filter(([name, value]) => name !== key && name !== 'page' && value));
-            return <li key={key}>
-                <FilterLink href={`/jobs?${remaining}`} changes={{ [key]: undefined }} label={`นำตัวกรอง ${label} ออก`}>{label}<X size={14} aria-hidden="true"/></FilterLink>
-            </li>;
-        })}
-        <li><FilterLink href={`/jobs?${clear}`} changes={clearedFilters} className="clear-filters">ล้างตัวกรอง</FilterLink></li>
+        {active.map(({ key, label }) => <li key={key}>
+            <SearchLink changes={{ [key]: '' }} label={`นำตัวกรอง ${label} ออก`}>{label}<X size={14} aria-hidden="true"/></SearchLink>
+        </li>)}
+        <li><SearchLink changes={clearedFilters} className="clear-filters">ล้างตัวกรอง</SearchLink></li>
     </ul>;
 }
 
@@ -86,7 +62,7 @@ export function SearchFilters({ subjects, total }: { subjects: Subject[]; total:
                 <label htmlFor={id}>{label}</label>
                 <div className="job-control-input">
                     <select id={id} name={key} value={value} data-active={value ? '' : undefined}
-                        onChange={event => update({ [key]: event.target.value || undefined })}>
+                        onChange={event => update({ [key]: event.target.value })}>
                         <option value="">ทั้งหมด</option>
                         {options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
                     </select>
@@ -140,7 +116,7 @@ export function SortSelect() {
         <label htmlFor="job-sort">เรียงตาม</label>
         <div className="job-control-input">
             <select name="sort" id="job-sort" value={params.sort || 'latest'}
-                onChange={event => update({ sort: event.target.value === 'latest' ? undefined : event.target.value })}>
+                onChange={event => update({ sort: event.target.value === 'latest' ? '' : event.target.value })}>
                 <option value="latest">ประกาศล่าสุด</option><option value="recommended">ตรงกับฉันมากที่สุด</option>
                 <option value="salary">เงินเดือนสูงสุด</option><option value="closing">ใกล้หมดเขต</option>
             </select>
