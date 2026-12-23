@@ -5,7 +5,7 @@ export function date(value: string | undefined | null, time = false) {
         return 'ยังไม่ระบุ';
     return new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}), timeZone: 'Asia/Bangkok' }).format(new Date(value));
 }
-export function daysLeft(value: string) { return Math.max(0, Math.ceil((new Date(value).getTime() - Date.now()) / 86400000)); }
+export function daysLeft(value: string, at = Date.now()) { return Math.max(0, Math.ceil((new Date(value).getTime() - at) / 86400000)); }
 export const localDateTime = (value: string) => new Date(new Date(value).getTime() + 7 * 3600000).toISOString().slice(0, 16);
 /** คุณ and a first name. Thai names follow it directly; a name in another script needs a space. */
 export function courtesyName(name: string) {
