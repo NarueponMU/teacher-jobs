@@ -52,7 +52,9 @@ async function createDatabase() {
             }), close: async () => { db.close(); } };
     }
     const target = postgresPoolConfig();
-    const { Pool } = await import(/* webpackIgnore: true */ 'pg');
+    // Left visible to the bundler: serverExternalPackages keeps pg external, and Next ships it with
+    // each route only when it sees this import (checked after every build by check-server-files.ts).
+    const { Pool } = await import('pg');
     const pool = new Pool({ ...target, max: 10, connectionTimeoutMillis: 5000 });
     const query: Query = async <T>(sql: string, values: unknown[] = []) => {
         const scoped = context.getStore();

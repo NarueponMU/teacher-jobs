@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1 --port 3100",
     "build": "next build --webpack",
+    "postbuild": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-server-files.ts",
     "start": "next start --hostname 127.0.0.1 --port 3100",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
