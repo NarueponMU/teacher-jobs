@@ -1,12 +1,15 @@
 import { query } from '../lib/db.ts';
 import type { User, Profile, School, Subject, JobView, ApplicationView, Membership, FormField, Interview, Notification, Timeline, Document } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
+import { searchTerms } from '../lib/search-terms.ts';
 export const getUser = async (id: string) => (await query<User>('SELECT id,name,email,role,active,created_at FROM users WHERE id=$1', [id]))[0] ?? null;
 export const getProfile = async (id: string) => (await query<Profile>('SELECT * FROM teacher_profiles WHERE user_id=$1', [id]))[0] ?? null;
 export const getSubjects = () => query<Subject>('SELECT * FROM subjects ORDER BY category,name');
 export const getSchool = async (id: string) => (await query<School>('SELECT * FROM schools WHERE id=$1', [id]))[0] ?? null;
 export const getSchoolMembership = async (userId: string, schoolId?: string) => (await query<Membership>('SELECT * FROM school_members WHERE user_id=$1' + (schoolId ? ' AND school_id=$2' : '') + ' ORDER BY school_id LIMIT 1', schoolId ? [userId, schoolId] : [userId]))[0] ?? null;
 export const listSchools = (publicOnly = true) => query<School>(`SELECT * FROM schools ${publicOnly ? "WHERE active=1 AND verification='VERIFIED'" : ''} ORDER BY created_at DESC`);
+/** What the search text is looked up in. */
+const searchedColumns = ['j.title', 's.name', 'sub.name', 'j.level', 's.province', 's.district'];
 const jobJoin = 'SELECT j.*,s.name AS school_name,s.province,s.district,s.school_type,s.verification,s.active AS school_active,s.initials,s.color,sub.name AS subject_name FROM job_posts j JOIN schools s ON s.id=j.school_id JOIN subjects sub ON sub.id=j.subject_id';
 export interface JobFilters {
     q?: string;
@@ -27,9 +30,9 @@ export async function listJobs(f: JobFilters = {}) {
     const where = ["j.status='PUBLISHED'", "s.active=1", "s.verification='VERIFIED'"];
     const param = (value: unknown) => { values.push(value); return '$' + values.length; };
     where.push(`j.closes_at>${param(new Date().toISOString())}`, `j.opens_at<=${param(new Date().toISOString())}`);
-    if (f.q) {
-        const p = param('%' + f.q.toLowerCase().slice(0, 150) + '%');
-        where.push(`(LOWER(j.title) LIKE ${p} OR LOWER(s.name) LIKE ${p} OR LOWER(sub.name) LIKE ${p})`);
+    for (const names of searchTerms(f.q ?? '')) {
+        const patterns = names.map(name => param(`%${name.replace(/[%_!]/g, '!$&')}%`));
+        where.push(`(${searchedColumns.flatMap(column => patterns.map(p => `LOWER(${column}) LIKE ${p} ESCAPE '!'`)).join(' OR ')})`);
     }
     for (const [value, column] of [[f.province, 's.province'], [f.subject, 'j.subject_id'], [f.type, 'j.job_type'], [f.schoolType, 's.school_type'], [f.level, 'j.level'], [f.schoolId, 'j.school_id']] as const)
         if (value)
