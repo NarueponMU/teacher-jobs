@@ -10,11 +10,12 @@ import { getProfile, getJob, getFields, getApplication, listJobs, applicationNot
 import { demoPdf } from '../scripts/pdf-fixture.ts';
 import type { User } from '../src/lib/types.ts';
 import { profile as exampleProfile } from './fixtures.ts';
-process.env.DATABASE_DRIVER = 'sqlite';
-process.env.SQLITE_PATH = `.data/test-${process.pid}.sqlite`;
+import { testDatabase } from './test-database.ts';
+const database = testDatabase(process.env);
+Object.assign(process.env, database);
 process.env.PRIVATE_DOCUMENT_DIR = `.data/test-documents-${process.pid}`;
 const client = '203.0.113.10';
-test('database-backed end-to-end recruitment services', async (t) => {
+test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVER})`, async (t) => {
     try {
         for (const name of (await readdir('database/migrations')).filter(n => n.endsWith('.sql')).sort())
             for (const statement of (await readFile('database/migrations/' + name, 'utf8')).split(';').map(s => s.trim()).filter(Boolean))
@@ -47,6 +48,18 @@ test('database-backed end-to-end recruitment services', async (t) => {
                 assert.equal(await found(q), 1, q);
             for (const q of ['เชียงใหม่', 'คณิตศาสตร์ เชียงใหม่', 'ครูอังกฤษ', '%', '_', '!', "'"])
                 assert.equal(await found(q), 0, q);
+        });
+        await t.test('sorting by salary puts the best paid first and jobs without a stated salary last', async () => {
+            const posts = [['ไม่ระบุ', null, null], ['ถึง 30000', 20000, 30000], ['ถึง 50000', 20000, 50000]] as const;
+            const ids: string[] = [];
+            for (const [title, salary_min, salary_max] of posts) {
+                ids.push(await saveJob(schoolUser, { ...jobData, title, salary_min, salary_max }));
+                await setJobStatus(schoolUser, ids.at(-1)!, 'PUBLISHED');
+            }
+            const order = (await listJobs({ sort: 'salary' })).filter(job => ids.includes(job.id)).map(job => job.title);
+            for (const jobId of ids)
+                await setJobStatus(schoolUser, jobId, 'CLOSED');
+            assert.deepEqual(order, ['ถึง 50000', 'ถึง 30000', 'ไม่ระบุ']);
         });
         await t.test('archiving an unpublished draft never gives it a public publication timestamp', async () => { const draftId = await saveJob(schoolUser, { ...jobData, title: 'Private draft' }); await setJobStatus(schoolUser, draftId, 'ARCHIVED'); assert.equal((await getJob(draftId))?.published_at, null); });
         await t.test('live job requirements and form versions are immutable', async () => { await assert.rejects(saveJob(schoolUser, { ...jobData, title: 'Changed' }, jobId), /ฉบับร่าง/); const job = await getJob(jobId); assert.equal((await getFields(job!.form_version_id))[0].label, 'ทำไมจึงสนใจ?'); });
@@ -98,8 +111,8 @@ test('database-backed end-to-end recruitment services', async (t) => {
     }
     finally {
         await closeDatabase();
-        for (const suffix of ['', '-wal', '-shm'])
-            await rm(process.env.SQLITE_PATH + suffix, { force: true });
+        for (const suffix of database.SQLITE_PATH ? ['', '-wal', '-shm'] : [])
+            await rm(database.SQLITE_PATH + suffix, { force: true });
         await rm(process.env.PRIVATE_DOCUMENT_DIR!, { force: true, recursive: true });
     }
 });

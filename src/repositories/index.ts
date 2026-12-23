@@ -45,7 +45,8 @@ export async function listJobs(f: JobFilters = {}) {
         where.push('j.requires_license=0');
     if (f.savedBy)
         where.push(`EXISTS(SELECT 1 FROM saved_jobs sj WHERE sj.job_id=j.id AND sj.user_id=${param(f.savedBy)})`);
-    const sort = f.sort === 'salary' ? 'j.salary_max DESC' : f.sort === 'closing' ? 'j.closes_at ASC' : 'j.published_at DESC';
+    // PostgreSQL would put the jobs without a stated salary first.
+    const sort = f.sort === 'salary' ? 'j.salary_max DESC NULLS LAST' : f.sort === 'closing' ? 'j.closes_at ASC' : 'j.published_at DESC';
     return query<JobView>(`${jobJoin} WHERE ${where.join(' AND ')} ORDER BY ${sort},j.id LIMIT 500`, values);
 }
 export const getJob = async (id: string) => (await query<JobView>(`${jobJoin} WHERE j.id=$1`, [id]))[0] ?? null;

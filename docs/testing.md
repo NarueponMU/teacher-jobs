@@ -15,7 +15,7 @@ Tested locally on macOS arm64 with Node 22.20.0 and npm 10.9.3. The delivery con
 | CSS syntax | Parsed with PostCSS; responsive grid values checked for balanced syntax |
 | Static homepage render | Server components rendered from SQLite records to a labeled, read-only HTML design preview |
 
-No claim is made that SQLite results prove PostgreSQL runtime locking/compatibility.
+SQLite results do not prove PostgreSQL behavior: in a descending sort, for one, PostgreSQL puts empty values first and SQLite puts them last. CI therefore runs the database tests on both, SQLite in “Typecheck, lint, test, build” and PostgreSQL 17 in “Migrations on PostgreSQL”.
 
 ## Unit coverage
 
@@ -24,6 +24,14 @@ Matching weight total and bounds, missing-data coverage, salary nondisclosure, p
 ## Database integration coverage
 
 An isolated, temporary SQLite database is created and removed by the test process. Production `.env` data and demo database are not used. Test-only document storage is separate and removed afterwards.
+
+To run the same tests on PostgreSQL, start the local one with `docker compose up -d db` and give them an empty database of their own. They only accept one on this machine whose name ends in `_test`:
+
+```bash
+docker compose exec db dropdb -U teachmatch --if-exists teachmatch_test
+docker compose exec db createdb -U teachmatch teachmatch_test
+TEST_DATABASE_URL=postgres://teachmatch:teachmatch_local_only@127.0.0.1:55432/teachmatch_test npm test
+```
 
 - Registration, normalized login, opaque session lookup, suspended-user access and duplicate email.
 - Draft before verification; publication denial; private evidence submission and admin approval.
@@ -55,7 +63,7 @@ A browser preview request for the local HTML file was also rejected by browser U
 ## Required release validation
 
 1. On an unrestricted machine, start the dedicated PostgreSQL service, install `pg`, migrate, seed and verify `/api/health` returns `postgresql`.
-2. Run the same core scenarios against PostgreSQL, including simultaneous duplicate applications and hires, school suspension and membership removal. The shipped integration suite deliberately targets SQLite and is not a PostgreSQL test runner.
+2. Confirm that the database tests passed on PostgreSQL in CI (see “Database integration coverage”). They cover simultaneous duplicate applications and hires, and school suspension; check membership removal by hand.
 3. Run Playwright, inspect browser console/network responses, and visually check actual pages on desktop/tablet/mobile. Browser test source has not been represented as passed.
 4. Run keyboard/screen-reader/contrast checks across forms, dialog focus and portal navigation; verify private file downloads do not become public/cached.
 5. Test expired cookies, denied Origin, missing/oversized bodies, invalid status actions, disabled users, storage errors and database unavailability through HTTP.

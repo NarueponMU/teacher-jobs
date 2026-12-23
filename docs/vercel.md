@@ -52,7 +52,7 @@ Vercel ให้เฉพาะ**เจ้าของ repository** ที่อ
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) รันสองงานทุกครั้งที่เปิดหรืออัปเดต PR และทุกครั้งที่ `main` เปลี่ยน
 
 - **Typecheck, lint, test, build**
-- **Migrations on PostgreSQL** รัน migration ทั้งหมดบน PostgreSQL 17 ชั่วคราวใน CI แล้วรันซ้ำเพื่อยืนยันว่ารอบสองไม่ทำอะไร ใน PR งานนี้ยังไม่ยอมให้แก้ เปลี่ยนชื่อ หรือลบไฟล์ migration เดิม เพราะ production เก็บ checksum ไว้และจะ deploy ไม่ผ่าน
+- **Migrations on PostgreSQL** รัน migration ทั้งหมดบน PostgreSQL 17 ชั่วคราวใน CI แล้วรันซ้ำเพื่อยืนยันว่ารอบสองไม่ทำอะไร ใน PR งานนี้ยังไม่ยอมให้แก้ เปลี่ยนชื่อ หรือลบไฟล์ migration เดิม เพราะ production เก็บ checksum ไว้และจะ deploy ไม่ผ่าน จากนั้นรันเทสต์ฐานข้อมูลซ้ำบน PostgreSQL เพราะงานแรกรันบน SQLite ซึ่งเรียงค่าว่างและล็อกข้อมูลต่างกัน
 
 Vercel deploy ทุก commit บน `main` ทันทีโดยไม่รอ CI จึงกั้นที่ GitHub ให้ `main` รับโค้ดจาก PR ที่ผ่านการตรวจแล้วเท่านั้น ตอนนี้ตั้งไว้ดังนี้ ถ้าต้องตั้งใหม่ให้ทำตามลำดับเดียวกัน
 
