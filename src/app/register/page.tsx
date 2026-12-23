@@ -4,5 +4,7 @@ export const metadata = { title: 'สร้างบัญชี' };
 export default async function Register({ searchParams }: {
     searchParams: Promise<{
         role?: string;
+        next?: string;
+        save?: string;
     }>;
-}) { const params = await searchParams; return <AuthLayout><RegisterForm initialRole={params.role}/></AuthLayout>; }
+}) { const params = await searchParams; return <AuthLayout><RegisterForm initialRole={params.role} next={params.next} save={params.save}/></AuthLayout>; }

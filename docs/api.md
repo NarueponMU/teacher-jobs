@@ -21,7 +21,7 @@ Every mutation requires an `Origin` matching `APP_URL` (plus `http://127.0.0.1:3
 | POST | `/applications/notes` | School member of application's school; `id`, `body`; never public |
 | POST | `/interviews` | School member; application_id, starts_at (UTC), mode, location, details |
 | POST | `/interviews/respond` | Teacher owner / school member; `id`, permitted status |
-| POST | `/saved` | Teacher; toggles own saved job by `id` |
+| POST | `/saved` | Teacher; toggles own saved job by `id`; with `saved: true` it only saves |
 | POST | `/notifications/read` | Authenticated; own notification `id`, or all own notifications if omitted |
 | POST | `/documents` | Authenticated; multipart `file`, PDF ≤5 MB, bounded request body |
 | GET | `/documents/:id` | Owner, authorized applicant's school, or admin for school evidence only |
