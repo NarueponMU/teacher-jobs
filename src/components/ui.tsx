@@ -78,17 +78,20 @@ export function Highlight({ text, query }: {
         parts.push(text.slice(start));
     return parts;
 }
-export function JobCard({ job, profile = null, saved = false, loggedIn = false, highlight }: {
+export function JobCard({ job, profile = null, saved = false, loggedIn = false, highlight, subjectLine }: {
     job: JobView;
     profile?: Profile | null;
     saved?: boolean;
     loggedIn?: boolean;
     highlight?: string;
+    /** Names the subject at the top of the card, in place of the subject tag. */
+    subjectLine?: ReactNode;
 }) {
     const match = matchJob(profile, job);
     const remaining = daysLeft(job.closes_at);
     const pay = salary(job.salary_min, job.salary_max);
     return <article className="job-card">
+        {subjectLine}
         <div className="job-card-top">
             <SchoolLogo school={job}/>
             <span className="school-name"><span><Highlight text={job.school_name} query={highlight}/></span><Verified label={false}/></span>
@@ -97,7 +100,7 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false, 
         <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link"><Highlight text={job.title} query={highlight}/></Link></h3>
         <p className="job-location"><MapPin size={15} aria-hidden="true"/>{job.district}, {job.province}</p>
         <p className="job-salary">{pay}{job.salary_min !== null && <small> / เดือน</small>}</p>
-        <div className="job-tags"><span>{job.job_type}</span><span><Highlight text={job.subject_name} query={highlight}/></span>
+        <div className="job-tags"><span>{job.job_type}</span>{!subjectLine && <span><Highlight text={job.subject_name} query={highlight}/></span>}
             {job.min_years === 0 && <span className="new-teacher-tag">ยินดีรับครูจบใหม่</span>}
         </div>
         <div className="job-card-footer">

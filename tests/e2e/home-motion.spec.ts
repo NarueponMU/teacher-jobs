@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 test('homepage heading reads as one sentence and its chalk tick is decorative', async ({ page }) => {
     await page.goto('/');
     // The search is usable at once: the load sequence never holds it back.
-    await expect(page.locator('#home-q')).toBeVisible();
-    await expect(page.locator('#home-q')).toBeEditable();
+    await expect(page.locator('#search-q')).toBeVisible();
+    await expect(page.locator('#search-q')).toBeEditable();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('หางานสอนที่ใช่ในโรงเรียนที่ตรวจสอบแล้ว');
     await expect(page.locator('.home-hero h1 .hero-chalk')).toHaveAttribute('aria-hidden', 'true');
 });
@@ -63,6 +63,9 @@ test('the dive hands over to the job list in place', async ({ page }) => {
     const headingTop = await page.evaluate(() => document.querySelector('.home-jobs h2')!.getBoundingClientRect().top);
     expect(headingTop).toBeGreaterThanOrEqual(0);
     expect(headingTop).toBeLessThan(450);
+    // Every note can be read already; only the end of its swing is left to the next bit of scrolling.
+    for (const note of await page.locator('.home-jobs .note').all())
+        await expect.poll(() => note.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
 });
 
 const opacityOf = (page: import('@playwright/test').Page, selector: string) =>
@@ -71,7 +74,7 @@ const opacityOf = (page: import('@playwright/test').Page, selector: string) =>
 test('homepage cards wait below the fold until they scroll in', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    const lastCard = '.home-jobs .job-card:last-child';
+    const lastCard = '.home-jobs .note:last-child';
     expect(Number(await opacityOf(page, lastCard))).toBeLessThan(1);
     await page.locator(lastCard).evaluate(el => el.scrollIntoView({ block: 'center' }));
     await expect.poll(() => opacityOf(page, lastCard)).toBe('1');
@@ -81,7 +84,7 @@ test('reduced motion shows every homepage section without waiting', async ({ pag
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    for (const selector of ['.home-jobs .job-card:last-child', '.home-subjects .subject-index-icon', '.schools-section .verified svg'])
+    for (const selector of ['.home-jobs .note:last-child', '.home-subjects .subject-index-icon', '.schools-section .verified svg'])
         expect(await opacityOf(page, selector), selector).toBe('1');
 });
 
@@ -92,7 +95,7 @@ test('every homepage section is fully visible once scrolled past', async ({ page
         await page.evaluate(top => window.scrollTo(0, top), y);
         await page.waitForTimeout(30);
     }
-    for (const selector of ['.home-jobs .job-card', '.home-subjects .subject-index-icon', '.schools-section .verified svg', '.schools-section .school-card'])
+    for (const selector of ['.home-jobs .note', '.home-subjects .subject-index-icon', '.schools-section .verified svg', '.schools-section .school-card'])
         await expect.poll(() => opacityOf(page, selector), selector).toBe('1');
 });
 
@@ -109,4 +112,5 @@ test('keyboard focus in the openings is never hidden behind the hero', async ({ 
     });
     expect(focused.inJobs).toBe(true);
     expect(focused.onTop).toBe(true);
+    expect(await opacityOf(page, '.home-jobs .note')).toBe('1');
 });

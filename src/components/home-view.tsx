@@ -1,31 +1,24 @@
 import Link from 'next/link';
-import { ArrowRight, Search, MapPin, ChevronDown, Megaphone, Calculator, Languages, FlaskConical, BookOpen, Palette, Monitor, Heart, Globe, Baby } from 'lucide-react';
-import { ButtonLink, EmptyState, JobCard, SchoolCard, SectionHeading } from './ui';
+import { ArrowRight, Megaphone, SearchX } from 'lucide-react';
+import { LivePreview, LiveSearchBar, LiveSearchProvider, SearchHandoff } from './live-search';
+import { OpeningsBoard, SubjectIndex } from './openings-board';
+import { ButtonLink, SchoolCard, SectionHeading } from './ui';
 import type { JobView, School, Subject, Profile } from '@/lib/types';
 import { popularSearches, provinces } from '@/messages/th';
 import { daysLeft, money } from '@/lib/format';
 import { openingsBySchool } from '@/lib/schools';
 
-const subjectIcons: Record<string, React.ReactNode> = {
-    math: <Calculator size={20}/>, english: <Languages size={20}/>, science: <FlaskConical size={20}/>, thai: <BookOpen size={20}/>,
-    art: <Palette size={20}/>, coding: <Monitor size={20}/>, health: <Heart size={20}/>, social: <Globe size={20}/>, early: <Baby size={20}/>,
-};
-const featuredSubjects = ['math', 'english', 'science', 'thai', 'coding', 'early', 'art', 'social'];
-const shortSubjectNames: Record<string, string> = { 'วิทยาศาสตร์และเทคโนโลยี': 'วิทยาศาสตร์ฯ', 'สังคมศึกษา ศาสนา และวัฒนธรรม': 'สังคมศึกษาฯ' };
-const quickFilters = [
-    { href: '/jobs?experience=new', label: 'ยินดีรับครูจบใหม่' },
-    { href: '/jobs?type=งานประจำ', label: 'งานประจำ' },
-    { href: '/jobs?license=no', label: 'ยังไม่มีใบอนุญาตก็สมัครได้' },
-    { href: '/jobs?sort=closing', label: 'ใกล้ปิดรับสมัคร' },
-];
 const steps = [
     { title: 'สร้างโปรไฟล์ครั้งเดียว', description: 'ระบุกลุ่มสาระ คุณวุฒิ ประสบการณ์ และจังหวัดที่อยากทำงาน' },
     { title: 'เลือกงานที่ตรงกับคุณ', description: 'ดูคะแนนความเหมาะสมพร้อมเหตุผล ว่าตรงหรือยังขาดอะไร' },
     { title: 'สมัครแล้วติดตามผล', description: 'ส่งใบสมัครได้หลายโรงเรียน เห็นสถานะและนัดสัมภาษณ์ในที่เดียว' },
 ];
 
-/** The newest openings, shown on the screen of a laptop whose lid opens when the page loads. */
-function LatestJobsLaptop({ jobs, total }: { jobs: JobView[]; total: number }) {
+/** What the homepage's own search asks for. */
+export type HomeSearch = { q?: string; province?: string };
+
+/** The newest openings, or the ones the search beside it finds, on the screen of a laptop whose lid opens when the page loads. */
+function LatestJobsLaptop({ jobs, searching }: { jobs: JobView[]; searching: boolean }) {
     const latest = [...jobs].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '')).slice(0, 4);
     return <aside className="mb-stage" aria-labelledby="latest-jobs-title">
         <div className="mb-float">
@@ -34,14 +27,14 @@ function LatestJobsLaptop({ jobs, total }: { jobs: JobView[]; total: number }) {
                     <div className="mb-lid-back" aria-hidden="true"/>
                     <div className="mb-display">
                         <div className="mb-screen">
-                            <div className="mb-app">
+                            <LivePreview className="mb-app">
                                 <div className="mb-titlebar" aria-hidden="true">
                                     <span className="mb-lights"><span/><span/><span/></span>
                                     <span>TeachMatch</span>
                                 </div>
                                 <div className="mb-app-head">
-                                    <h2 id="latest-jobs-title">ประกาศรับสมัครล่าสุด</h2>
-                                    <span>{total} ตำแหน่งเปิดรับ</span>
+                                    <h2 id="latest-jobs-title">{searching ? 'งานที่พบ' : 'ประกาศรับสมัครล่าสุด'}</h2>
+                                    <span>{jobs.length} ตำแหน่ง{searching ? '' : 'เปิดรับ'}</span>
                                 </div>
                                 {latest.length ? <ul className="mb-list">
                                     {latest.map((job, index) => {
@@ -59,13 +52,17 @@ function LatestJobsLaptop({ jobs, total }: { jobs: JobView[]; total: number }) {
                                             </Link>
                                         </li>;
                                     })}
-                                </ul> : <div className="mb-empty">
+                                </ul> : searching ? <div className="mb-empty">
+                                    <span className="mb-empty-icon" aria-hidden="true"><SearchX size={22}/></span>
+                                    <p>ไม่พบงานที่ตรงกับการค้นหา</p>
+                                    <small>ลองใช้คำที่สั้นลง หรือเลือกจังหวัดอื่น</small>
+                                </div> : <div className="mb-empty">
                                     <span className="mb-empty-icon" aria-hidden="true"><Megaphone size={22}/></span>
                                     <p>ยังไม่มีประกาศที่เปิดรับในตอนนี้</p>
                                     <small>ประกาศใหม่จากโรงเรียนที่ผ่านการยืนยันจะแสดงที่นี่</small>
                                 </div>}
                                 <Link href="/jobs?sort=latest" className="mb-more">ดูประกาศทั้งหมด<ArrowRight size={15} aria-hidden="true"/></Link>
-                            </div>
+                            </LivePreview>
                             <span className="mb-glare" aria-hidden="true"/>
                         </div>
                         <span className="mb-notch" aria-hidden="true"/>
@@ -79,8 +76,12 @@ function LatestJobsLaptop({ jobs, total }: { jobs: JobView[]; total: number }) {
     </aside>;
 }
 
-export function HomeView({ jobs, schools, subjects, profile = null, saved = [], loggedIn = false }: {
+export function HomeView({ jobs, found = jobs, search = {}, schools, subjects, profile = null, saved = [], loggedIn = false }: {
+    /** Everything open. */
     jobs: JobView[];
+    /** The openings `search` matches. */
+    found?: JobView[];
+    search?: HomeSearch;
     schools: School[];
     subjects: Subject[];
     profile?: Profile | null;
@@ -88,7 +89,10 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
     loggedIn?: boolean;
 }) {
     const openings = openingsBySchool(jobs);
+    // With nothing open at all, a search has nothing to answer: the laptop keeps saying so.
+    const searching = jobs.length > 0 && Boolean(search.q || search.province);
     return <>
+        <LiveSearchProvider params={search}>
         <section className="home-hero">
             <div className="container home-hero-inner">
                 <div className="home-hero-copy">
@@ -99,69 +103,18 @@ export function HomeView({ jobs, schools, subjects, profile = null, saved = [], 
                         </svg></span></span>
                     </h1>
                     <p>ค้นหาตามกลุ่มสาระและจังหวัด สมัครด้วยโปรไฟล์เดียว แล้วติดตามผลได้ทุกขั้นตอน</p>
-                    <form action="/jobs" className="hero-search" role="search" aria-label="ค้นหางานครู">
-                        <div className="hero-search-field">
-                            <label htmlFor="home-q">คำค้น</label>
-                            <div className="hero-search-input">
-                                <Search size={18} aria-hidden="true"/>
-                                <input id="home-q" name="q" type="search" placeholder="เช่น ครูคณิตศาสตร์" maxLength={150}/>
-                            </div>
-                        </div>
-                        <div className="hero-search-field">
-                            <label htmlFor="home-province">จังหวัด</label>
-                            <div className="hero-search-input">
-                                <MapPin size={18} aria-hidden="true"/>
-                                <select id="home-province" name="province" defaultValue="">
-                                    <option value="">ทุกจังหวัด</option>
-                                    {provinces.map(p => <option key={p}>{p}</option>)}
-                                </select>
-                                <ChevronDown size={16} className="hero-search-chevron" aria-hidden="true"/>
-                            </div>
-                        </div>
-                        <button className="btn" type="submit">ค้นหางาน</button>
-                    </form>
-                    <div className="hero-popular">
-                        <span id="popular-label">ค้นหาบ่อย</span>
-                        <ul aria-labelledby="popular-label">
-                            {popularSearches.map(q => <li key={q}><Link href={'/jobs?q=' + encodeURIComponent(q)}>{q}</Link></li>)}
-                        </ul>
-                    </div>
+                    <LiveSearchBar action="/jobs" label="ค้นหางาน" queryLabel="คำค้น" placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน"
+                        provinces={provinces} popular={popularSearches}>
+                        <SearchHandoff found={found.length} total={jobs.length}/>
+                    </LiveSearchBar>
                 </div>
-                <LatestJobsLaptop jobs={jobs} total={jobs.length}/>
+                <LatestJobsLaptop jobs={found} searching={searching}/>
             </div>
         </section>
+        </LiveSearchProvider>
 
-        <section className="container content-section home-jobs">
-            <SectionHeading title="ตำแหน่งงานที่เปิดรับ" description={`${jobs.length} ตำแหน่งจากโรงเรียนที่ผ่านการยืนยัน`}
-                action={<Link href="/jobs" className="text-link">ดูงานทั้งหมด<ArrowRight size={16} aria-hidden="true"/></Link>}/>
-            <nav aria-label="ทางลัดตัวกรองงาน">
-                <ul className="quick-filters">
-                    {quickFilters.map(f => <li key={f.href}><Link href={f.href}>{f.label}</Link></li>)}
-                </ul>
-            </nav>
-            {jobs.length ? <div className="jobs-grid">
-                {jobs.slice(0, 6).map(job => <JobCard key={job.id} job={job} profile={profile} saved={saved.includes(job.id)} loggedIn={loggedIn}/>)}
-            </div> : <EmptyState title="ยังไม่มีประกาศที่เปิดรับสมัคร"/>}
-        </section>
-
-        <section className="container content-section home-subjects">
-            <SectionHeading title="ค้นหาตามกลุ่มสาระ"/>
-            <ul className="subject-index">
-                {featuredSubjects.map((subjectId, index) => {
-                    const subject = subjects.find(s => s.id === subjectId);
-                    if (!subject)
-                        return null;
-                    const count = jobs.filter(j => j.subject_id === subjectId).length;
-                    return <li key={subjectId} style={{ '--i': index } as React.CSSProperties}>
-                        <Link href={'/jobs?subject=' + subjectId}>
-                            <span className="subject-index-icon" aria-hidden="true">{subjectIcons[subjectId] ?? <BookOpen size={20}/>}</span>
-                            <span className="subject-index-name">{shortSubjectNames[subject.name] ?? subject.name}</span>
-                            <span className={count ? 'subject-index-count' : 'subject-index-count is-empty'}>{count ? `${count} ตำแหน่ง` : 'ยังไม่มีตำแหน่ง'}</span>
-                        </Link>
-                    </li>;
-                })}
-            </ul>
-        </section>
+        <OpeningsBoard jobs={jobs} profile={profile} saved={saved} loggedIn={loggedIn}/>
+        <SubjectIndex subjects={subjects} jobs={jobs}/>
 
         <section className="schools-section">
             <div className="container">
