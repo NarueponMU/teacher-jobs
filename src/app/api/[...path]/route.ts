@@ -178,9 +178,10 @@ export async function POST(request: NextRequest, context: Context) {
             assert(job?.published_at && job.school_active && job.verification === 'VERIFIED', 'ไม่พบงาน', 404);
             await transaction(async () => {
                 const saved = await query('SELECT job_id FROM saved_jobs WHERE user_id=$1 AND job_id=$2', [user.id, jobId]);
-                if (saved.length)
+                // `saved: true` only ever saves, for a job picked before signing in; without it the button toggles.
+                if (saved.length && data.saved !== true)
                     await query('DELETE FROM saved_jobs WHERE user_id=$1 AND job_id=$2', [user.id, jobId]);
-                else
+                else if (!saved.length)
                     await query('INSERT INTO saved_jobs(user_id,job_id,created_at) VALUES($1,$2,$3) ON CONFLICT(user_id,job_id) DO NOTHING', [user.id, jobId, now()]);
             });
             return NextResponse.json({ message: 'อัปเดตงานที่บันทึกแล้ว' });

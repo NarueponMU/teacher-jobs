@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bookmark, LoaderCircle, CheckCircle2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { signInHref } from '@/lib/sign-in';
 export async function api(url: string, data: unknown) {
     const response = await fetch('/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const result = await response.json();
@@ -12,6 +13,7 @@ export async function api(url: string, data: unknown) {
         redirect?: string;
         message?: string;
         id?: string;
+        user?: { role: string };
     };
 }
 function Confirmation({ message, onCancel, onConfirm }: {
@@ -66,6 +68,14 @@ export function ActionButton({ endpoint, data, children, variant = 'secondary', 
  {error && <p className="inline-error" role="alert">{error}</p>}{success && <span className="inline-success" role="status"><CheckCircle2 size={14}/>{success}</span>}
  {confirming && <Confirmation message={confirm || ''} onCancel={() => setConfirming(false)} onConfirm={execute}/>}</>;
 }
+/** The job whose card to show when the visitor is back from signing in. */
+let returningTo: string | undefined;
+/** Saves the job a visitor picked before signing in. They go back to its card either way, where the button shows the outcome. */
+export async function saveAfterSignIn(id: string, role: string | undefined) {
+    returningTo = id;
+    if (role === 'TEACHER')
+        await api('saved', { id, saved: true }).catch(() => undefined);
+}
 export function SaveButton({ id, saved, loggedIn }: {
     id: string;
     saved: boolean;
@@ -74,9 +84,17 @@ export function SaveButton({ id, saved, loggedIn }: {
     const router = useRouter();
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
-    return <span className="save-wrapper"><button className={`icon-button bookmark ${saved ? 'is-saved' : ''}`} aria-label={saved ? 'เลิกบันทึกงาน' : 'บันทึกงาน'} aria-pressed={saved} disabled={pending} onClick={async () => {
+    const button = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (returningTo !== id)
+            return;
+        returningTo = undefined;
+        button.current?.scrollIntoView({ block: 'center' });
+        button.current?.focus({ preventScroll: true });
+    }, [id]);
+    return <span className="save-wrapper"><button ref={button} className={`icon-button bookmark ${saved ? 'is-saved' : ''}`} aria-label={saved ? 'เลิกบันทึกงาน' : 'บันทึกงาน'} aria-pressed={saved} disabled={pending} onClick={async () => {
             if (!loggedIn) {
-                router.push('/login?next=' + encodeURIComponent('/jobs/' + id));
+                router.push(signInHref('/login', window.location.pathname + window.location.search, id));
                 return;
             }
             setPending(true);

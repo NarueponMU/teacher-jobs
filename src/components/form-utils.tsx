@@ -10,12 +10,13 @@ export function useMutation(endpoint: string) {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
-    async function submit(data: unknown, redirectOverride?: string) {
+    async function submit(data: unknown, redirectOverride?: string, beforeLeaving?: (result: Awaited<ReturnType<typeof api>>) => Promise<void>) {
         setError('');
         setSuccess('');
         setPending(true);
         try {
             const result = await api(endpoint, data);
+            await beforeLeaving?.(result);
             const destination = redirectOverride || result.redirect;
             if (destination) {
                 router.push(destination);
