@@ -3,7 +3,7 @@ import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useS
 import type { CSSProperties, ChangeEvent, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, LoaderCircle, MapPin, Megaphone, Search, SearchX, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, LoaderCircle, MapPin, Megaphone, Search, SearchX, X } from 'lucide-react';
 import { clearedFilters } from '@/lib/job-search';
 
 type Params = Record<string, string>;
@@ -77,8 +77,14 @@ export function KeepParams({ params, except }: { params: Params; except: readonl
         .map(([key, value]) => <input key={key} type="hidden" name={key} value={value}/>);
 }
 
+/** A results page's address for these search parameters. */
+function searchHref(page: string, params: Params) {
+    const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
+    return query ? `${page}?${query}` : page;
+}
+
 type LiveSearchBarProps = {
-    /** Where the form goes without JavaScript. */
+    /** The page that holds the full results. The form goes there without JavaScript, and Enter does from any other page. */
     action: string;
     /** The form's accessible name, and the noscript submit button's text. */
     label: string;
@@ -93,6 +99,8 @@ type LiveSearchBarProps = {
 
 export function LiveSearchBar({ action, label, queryLabel, placeholder, provinces, popular, children }: LiveSearchBarProps) {
     const { params, pending, update } = useLiveSearch();
+    const router = useRouter();
+    const pathname = usePathname();
     const urlQuery = params.q ?? '';
     const [text, setText] = useState(urlQuery);
     // The last search text sent, kept as state for render and as a ref for timers and handlers.
@@ -149,6 +157,11 @@ export function LiveSearchBar({ action, label, queryLabel, placeholder, province
     }
     function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (pathname !== action) {
+            clearTimeout(timer.current);
+            router.push(searchHref(action, { ...params, q: text.trim() }));
+            return;
+        }
         search(text);
         // On a phone, Enter means "show me": put the keyboard away so the results are visible.
         if (window.matchMedia('(pointer: coarse)').matches)
@@ -201,6 +214,26 @@ export function LiveSearchBar({ action, label, queryLabel, placeholder, province
         </div>
         <noscript><button type="submit" className="btn console-submit">{label}</button></noscript>
     </form>;
+}
+
+/** On a page that only previews a search: how many openings match, and the way to all of them. */
+export function SearchHandoff({ found, total }: { found: number; total: number }) {
+    const { params } = useLiveSearch();
+    const searching = Boolean(params.q || params.province);
+    if (!total)
+        return <p className="search-handoff" role="status">ยังไม่มีประกาศเปิดรับในตอนนี้</p>;
+    return <p className="search-handoff" role="status">
+        {searching && !found && <>ไม่พบงานที่ตรง </>}
+        <Link href={found ? searchHref('/jobs', params) : '/jobs'}>
+            {searching && found ? `ดูงานที่พบ ${found} ตำแหน่ง` : `ดูงานที่เปิดรับ ${total} ตำแหน่ง`}<ArrowRight size={16} aria-hidden="true"/>
+        </Link>
+    </p>;
+}
+
+/** A preview of the results. `data-live` marks contents that answer a search, so they need not wait for the page's opening sequence. */
+export function LivePreview({ className, children }: { className: string; children: ReactNode }) {
+    const { pending, updates } = useLiveSearch();
+    return <div className={className} aria-busy={pending} data-live={updates > 0 || undefined} data-pending={pending || undefined}>{children}</div>;
 }
 
 /** The results column. It stays on screen, dimmed and marked busy, while new results load. */
