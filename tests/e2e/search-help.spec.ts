@@ -1,21 +1,28 @@
 import { test, expect, type Page } from '@playwright/test';
+import { open } from './open';
 
 const number = (text: string | null) => Number(text!.match(/[\d,]+/)![0].replace(',', ''));
 const total = async (page: Page) => number(await page.locator('#job-results-title .live-count').textContent());
 const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 const ways = (page: Page) => page.getByRole('list', { name: 'ทางเลือกอื่น' }).getByRole('link');
 
-test('a minimum salary says how many jobs it leaves out, and can bring them back', async ({ page }) => {
-    await page.goto('/jobs?salary=30000');
+test('a minimum salary shows the jobs that start there, and offers those that may pay it', async ({ page }) => {
+    const pay = page.locator('.job-card .job-salary');
+    const lowest = async () => (await pay.allTextContents()).map(text => /\d/.test(text) ? number(text) : null);
+    await open(page, '/jobs?salary=30000');
     const note = page.locator('.results-note');
-    await expect(note).toContainText('เงินเดือนตามตกลง');
+    await expect(note).toContainText('อาจได้ถึง 30,000 บาท');
     const [found, hidden] = [await total(page), number(await note.textContent())];
     expect(hidden).toBeGreaterThan(0);
+    const starts = await lowest();
+    expect(starts.length).toBeGreaterThan(0);
+    for (const start of starts)
+        expect(start).toBeGreaterThanOrEqual(30000);
     await note.getByRole('link', { name: 'แสดงด้วย' }).click();
     await expect(page.locator('#job-results-title')).toHaveText(`พบ ${found + hidden} ตำแหน่งงาน`);
     await expect(page.locator('#job-results-title')).toBeFocused();
     await expect(note).toHaveCount(0);
-    await page.getByRole('link', { name: 'นำตัวกรอง รวมเงินเดือนตามตกลง ออก' }).click();
+    await page.getByRole('link', { name: 'นำตัวกรอง รวมงานที่อาจได้ถึง ออก' }).click();
     await expect(page.locator('#job-results-title')).toHaveText(`พบ ${found} ตำแหน่งงาน`);
     // The choice belongs to the salary filter and goes with it.
     await note.getByRole('link', { name: 'แสดงด้วย' }).click();
@@ -25,7 +32,7 @@ test('a minimum salary says how many jobs it leaves out, and can bring them back
 });
 
 test('a misspelled search offers the right word, with the number of jobs behind it', async ({ page }) => {
-    await page.goto('/jobs?q=' + encodeURIComponent('ครูคณิตศาตร์'));
+    await open(page, '/jobs?q=' + encodeURIComponent('ครูคณิตศาตร์'));
     await expect(page.getByRole('heading', { level: 3 })).toContainText('ครูคณิตศาสตร์');
     const way = ways(page).first();
     await expect(way).toContainText('ครูคณิตศาสตร์');
@@ -37,7 +44,7 @@ test('a misspelled search offers the right word, with the number of jobs behind 
 
 test('filters that leave nothing offer ways on, each finding what it says', async ({ page }) => {
     const start = '/jobs?q=' + encodeURIComponent('ปฐมวัย') + '&province=' + encodeURIComponent('ภูเก็ต') + '&salary=50000';
-    await page.goto(start);
+    await open(page, start);
     await expect(page.locator('.job-empty')).toBeVisible();
     const count = await ways(page).count();
     expect(count).toBeGreaterThan(1);
@@ -47,12 +54,12 @@ test('filters that leave nothing offer ways on, each finding what it says', asyn
         await ways(page).nth(index).click();
         await expect(page.locator('#job-results-title')).toHaveText(`พบ ${promised} ตำแหน่งงาน`);
         await expect(page.locator('#job-results-title')).toBeFocused();
-        await page.goto(start);
+        await open(page, start);
     }
 });
 
 test('sorting by best match leads a visitor through sign-in and back to the sorted results', async ({ page }) => {
-    await page.goto('/jobs');
+    await open(page, '/jobs');
     await page.getByLabel('เรียงตาม').selectOption('recommended');
     await page.locator('.results-note').getByRole('link', { name: 'เข้าสู่ระบบ' }).click();
     await page.locator('input[name=email]').fill('teacher@teachmatch.local');
@@ -64,7 +71,7 @@ test('sorting by best match leads a visitor through sign-in and back to the sort
 });
 
 test('signing up on the way also comes back to the page that asked', async ({ page }) => {
-    await page.goto('/login?next=' + encodeURIComponent('/jobs?sort=recommended'));
+    await open(page, '/login?next=' + encodeURIComponent('/jobs?sort=recommended'));
     await page.getByRole('link', { name: 'สร้างบัญชีได้ที่นี่' }).click();
     await page.locator('input[name=name]').fill('คุณครูทดสอบการเรียง');
     await page.locator('input[name=email]').fill(`sort-${Date.now()}@example.test`);
@@ -76,7 +83,7 @@ test('signing up on the way also comes back to the page that asked', async ({ pa
 });
 
 test('losing the connection keeps the results and searches again once it is back', async ({ page, context }) => {
-    await page.goto('/jobs');
+    await open(page, '/jobs');
     await expect(page.locator('.job-card').first()).toBeVisible();
     await context.setOffline(true);
     await page.locator('#search-q').fill('ปฐมวัย');
@@ -91,7 +98,7 @@ test('losing the connection keeps the results and searches again once it is back
 });
 
 test('a form sent without a connection says so in Thai', async ({ page, context }) => {
-    await page.goto('/login');
+    await open(page, '/login');
     await page.locator('input[name=email]').fill('teacher@teachmatch.local');
     await page.locator('input[name=password]').fill('TeachMatch!2026');
     await context.setOffline(true);
@@ -101,7 +108,7 @@ test('a form sent without a connection says so in Thai', async ({ page, context 
 
 test('a job that could not be saved after signing in says so on its card', async ({ page }) => {
     await page.route('**/api/saved', route => route.abort());
-    await page.goto('/jobs');
+    await open(page, '/jobs');
     await page.locator('.job-card').nth(2).getByRole('button', { name: 'บันทึกงาน' }).click();
     await page.locator('input[name=email]').fill('teacher@teachmatch.local');
     await page.locator('input[name=password]').fill('TeachMatch!2026');
@@ -112,12 +119,12 @@ test('a job that could not be saved after signing in says so on its card', async
 
 test('quick searches come from what is open, so each one finds jobs', async ({ page }) => {
     for (const address of ['/jobs', '/']) {
-        await page.goto(address);
+        await open(page, address);
         const chips = page.getByRole('list', { name: 'เปิดรับมากที่สุด' }).getByRole('button');
         await expect(chips.first()).toBeVisible();
         const names = await chips.allTextContents();
         for (const name of names) {
-            await page.goto('/jobs?q=' + encodeURIComponent(name));
+            await open(page, '/jobs?q=' + encodeURIComponent(name));
             await expect(page.locator('.job-card').first(), name).toBeVisible();
             expect(await total(page), name).toBeGreaterThan(0);
         }
@@ -125,10 +132,10 @@ test('quick searches come from what is open, so each one finds jobs', async ({ p
 });
 
 test('schools are found by area too, and a misspelled one is corrected', async ({ page }) => {
-    await page.goto('/schools?q=' + encodeURIComponent('สาธิต นครปฐม'));
+    await open(page, '/schools?q=' + encodeURIComponent('สาธิต นครปฐม'));
     await expect(page.locator('.school-card').first()).toContainText('สาธิต');
     await expect(page.locator('.school-card').first().locator('mark').filter({ hasText: 'นครปฐม' })).toBeVisible();
-    await page.goto('/schools?q=' + encodeURIComponent('เชียงไหม่'));
+    await open(page, '/schools?q=' + encodeURIComponent('เชียงไหม่'));
     await ways(page).first().click();
     await expect(page).toHaveURL('/schools?q=' + encodeURIComponent('เชียงใหม่'));
     await expect(page.locator('.school-card').first()).toBeVisible();

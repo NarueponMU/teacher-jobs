@@ -61,9 +61,9 @@ export function LiveSearchProvider({ params, children }: { params: Params; child
                 delete next[key];
         }
         delete next.page;
-        // Which jobs without a stated salary to keep is a question only while a salary is asked for.
+        // Whether to keep the jobs that may pay it is a question only while a salary is asked for.
         if (!next.salary)
-            delete next.negotiable;
+            delete next.mayPay;
         requested.current = next;
         setUpdates(count => count + 1);
         const query = new URLSearchParams(next).toString();

@@ -19,10 +19,10 @@ export interface JobFilters {
     type?: string;
     schoolType?: string;
     level?: string;
-    /** The highest pay on offer must reach this. */
+    /** The pay must start here or higher. */
     salary?: string;
-    /** With a salary: keep the jobs that state none. */
-    negotiable?: string;
+    /** With a salary: also keep the jobs that may pay it, because their range reaches it or they state none. */
+    mayPay?: string;
     experience?: string;
     license?: string;
     schoolId?: string;
@@ -51,7 +51,7 @@ function filterConditions(f: JobFilters, param: Param) {
         if (value)
             where.push(`${column}=${param(value)}`);
     if (f.salary && Number.isFinite(Number(f.salary)))
-        where.push(`(j.salary_max>=${param(Number(f.salary))}${f.negotiable ? ' OR j.salary_max IS NULL' : ''})`);
+        where.push(f.mayPay ? `(j.salary_max>=${param(Number(f.salary))} OR j.salary_max IS NULL)` : `j.salary_min>=${param(Number(f.salary))}`);
     if (f.experience === 'new')
         where.push('j.min_years=0');
     if (f.license === 'no')
