@@ -1,15 +1,11 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowRight, Baby, BookOpen, Calculator, Compass, FlaskConical, Globe, Hammer, HandHeart, Heart, Languages, Monitor, Music, Palette } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { FoundProfileArt, SubjectArt } from './paper-art';
+import { SubjectIcon } from './subject-icon';
 import { ButtonLink, JobCard, SectionHeading } from './ui';
 import type { JobView, Profile, Subject } from '@/lib/types';
 
-/** One icon per subject. Its colours come from `data-subject` in globals.css. */
-const subjectIcons: Record<string, typeof BookOpen> = {
-    math: Calculator, english: Languages, science: FlaskConical, thai: BookOpen, coding: Monitor, early: Baby, art: Palette,
-    social: Globe, health: Heart, career: Hammer, special: HandHeart, music: Music, guidance: Compass,
-};
 const featuredSubjects = ['math', 'english', 'science', 'thai', 'coding', 'early', 'art', 'social'];
 const shortSubjectNames: Record<string, string> = { 'วิทยาศาสตร์และเทคโนโลยี': 'วิทยาศาสตร์ฯ', 'สังคมศึกษา ศาสนา และวัฒนธรรม': 'สังคมศึกษาฯ' };
 const shortSubjectName = (name: string) => shortSubjectNames[name] ?? name;
@@ -20,11 +16,6 @@ const quickFilters = [
     { href: '/jobs?sort=closing', label: 'ใกล้ปิดรับสมัคร' },
 ];
 const nth = (index: number) => ({ '--i': index }) as CSSProperties;
-
-function SubjectIcon({ id }: { id: string }) {
-    const Icon = subjectIcons[id] ?? BookOpen;
-    return <Icon size={20} aria-hidden="true"/>;
-}
 
 /** The newest openings as notes on the chalkboard, each on its subject's coloured paper. */
 export function OpeningsBoard({ jobs, profile = null, saved = [], loggedIn = false }: {

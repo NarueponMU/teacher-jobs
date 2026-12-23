@@ -4,9 +4,10 @@ import { useRouter } from 'next/navigation';
 import { Bookmark, LoaderCircle, CheckCircle2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { signInHref } from '@/lib/sign-in';
+export const CONNECTION_ERROR = 'เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
 export async function api(url: string, data: unknown) {
     const response = await fetch('/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .catch(() => { throw new Error('เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง'); });
+        .catch(() => { throw new Error(CONNECTION_ERROR); });
     // A proxy or a crash can answer with a page instead of JSON.
     const result = await response.json().catch(() => ({}));
     if (!response.ok)

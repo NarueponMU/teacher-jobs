@@ -20,6 +20,9 @@ type ComboboxProps = {
     aliases?: Readonly<Record<string, readonly string[]>>;
     /** Where scrolling plays an animation: with no room below, open the list above the field instead of scrolling to it. */
     flip?: boolean;
+    /** Ids of the hint and error that belong to the field. */
+    describedBy?: string;
+    invalid?: boolean;
 };
 
 /** Spaces and full stops do not count: "กทม." finds what "กทม" does. */
@@ -51,7 +54,7 @@ function highlight(option: string, query: string): ReactNode {
  * A field you can type into or open as a list: typing narrows the list, and only an
  * option from it can be kept (WAI-ARIA combobox with list autocomplete).
  */
-export function Combobox({ id, name, options, value, onChange, noun, placeholder, emptyOption, required, aliases, flip }: ComboboxProps) {
+export function Combobox({ id, name, options, value, onChange, noun, placeholder, emptyOption, required, aliases, flip, describedBy, invalid }: ComboboxProps) {
     const listId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
@@ -174,6 +177,8 @@ export function Combobox({ id, name, options, value, onChange, noun, placeholder
             autoComplete="off"
             spellCheck={false}
             required={required}
+            aria-describedby={describedBy}
+            aria-invalid={invalid}
             placeholder={open ? placeholder : emptyOption ?? placeholder}
             value={text ?? value}
             onChange={event => {

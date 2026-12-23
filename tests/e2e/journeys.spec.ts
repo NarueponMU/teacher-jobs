@@ -4,7 +4,34 @@ import { open } from './open';
 async function login(page: Page, email: string) { await page.goto('/login'); await page.locator('input[name=email]').fill(email); await page.locator('input[name=password]').fill('TeachMatch!2026'); await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click(); await expect(page).toHaveURL(/\/(teacher|school|admin)$/); }
 async function register(page: Page, role: 'TEACHER' | 'SCHOOL', email: string, name: string, school?: { name: string; province: string; type: string }) { await page.goto('/register?role=' + role); if (school) { await page.getByLabel('ชื่อโรงเรียน').fill(school.name); await page.getByRole('combobox', { name: 'จังหวัด' }).fill(school.province); await page.getByRole('option', { name: school.province, exact: true }).click(); await page.getByRole('combobox', { name: 'ประเภทโรงเรียน' }).fill(school.type); await page.getByRole('option', { name: school.type, exact: true }).click(); } await page.locator('input[name=name]').fill(name); await page.locator('input[name=email]').fill(email); await page.locator('input[name=password]').fill('TeachMatch!2026'); await page.locator('input[name=consent]').check(); await page.getByRole('button', { name: role === 'TEACHER' ? 'สร้างบัญชีคุณครู' : 'ลงทะเบียนโรงเรียน', exact: true }).click(); await expect(page).toHaveURL(role === 'TEACHER' ? /\/teacher$/ : /\/school$/); }
 test('guest search and school details require no login', async ({ page }) => { await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('หางานสอนที่ใช่'); await page.locator('#search-q').fill('คณิตศาสตร์'); await page.locator('#search-q').press('Enter'); await expect(page).toHaveURL(/\/jobs\?/); await expect(page.locator('.job-card').first()).toContainText('คณิตศาสตร์'); await page.locator('.job-title-link').first().click(); await expect(page.getByRole('link', { name: 'สมัครตำแหน่งนี้' })).toBeVisible(); });
-test('teacher registration, profile and application journey', async ({ page }) => { const stamp = Date.now(); await register(page, 'TEACHER', `teacher-${stamp}@example.test`, 'คุณครูทดสอบระบบ'); await page.goto('/teacher/profile'); await page.locator('input[name=phone]').fill('0800000000'); await page.locator('select[name=province]').selectOption({ label: 'กรุงเทพมหานคร' }); await page.locator('select[name=subject_id]').selectOption('math'); await page.locator('select[name=level]').selectOption({ label: 'ประถมศึกษา' }); await page.locator('input[name=university]').fill('มหาวิทยาลัยทดสอบ'); await page.locator('select[name=degree]').selectOption({ label: 'ปริญญาตรี' }); await page.locator('input[name=major]').fill('คณิตศาสตร์ศึกษา'); await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/profile') && r.request().method() === 'POST' && r.ok()), page.getByRole('button', { name: 'บันทึกโปรไฟล์' }).click()]); await page.goto('/jobs/job-2/apply'); await page.getByRole('button', { name: 'ใช้ข้อมูลนี้ต่อ' }).click(); await page.locator('#motivation').fill('อยากพัฒนานักเรียนและเรียนรู้ร่วมกับทีมโรงเรียน'); await page.locator('#start').selectOption({ label: 'ภายใน 30 วัน' }); await page.getByRole('button', { name: 'ตรวจสอบใบสมัคร', exact: true }).click(); await page.locator('input[name=consent]').check(); await page.getByRole('button', { name: 'ยืนยันส่งใบสมัคร' }).click(); await expect(page).toHaveURL(/\/teacher\/applications\/.+/); await expect(page.getByText('ส่งใบสมัครแล้ว', { exact: true }).first()).toBeVisible(); await page.goto('/jobs/job-2/apply'); await expect(page).toHaveURL(/\/teacher\/applications\/.+/); });
+test('teacher registration, profile and application journey', async ({ page }) => {
+    const stamp = Date.now();
+    await register(page, 'TEACHER', `teacher-${stamp}@example.test`, 'คุณครูทดสอบระบบ');
+    await open(page, '/teacher/profile');
+    await page.locator('input[name=phone]').fill('0800000000');
+    await page.locator('input[name=province]').fill('กรุงเทพ');
+    await page.getByRole('option', { name: 'กรุงเทพมหานคร', exact: true }).click();
+    await page.getByRole('button', { name: 'ไปต่อ', exact: true }).click();
+    await page.locator('input[name=subject_id][value=math]').check({ force: true });
+    await page.locator('input[name=level][value=ประถมศึกษา]').check({ force: true });
+    await page.getByRole('button', { name: 'ไปต่อ', exact: true }).click();
+    await page.locator('input[name=degree][value=ปริญญาตรี]').check({ force: true });
+    await page.locator('input[name=university]').fill('มหาวิทยาลัยทดสอบ');
+    await page.locator('input[name=major]').fill('คณิตศาสตร์ศึกษา');
+    await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/profile') && r.request().method() === 'POST' && r.ok()), page.getByRole('button', { name: 'บันทึกและไปต่อ' }).click()]);
+    await open(page, '/jobs/job-2/apply');
+    await page.getByRole('button', { name: 'ข้อมูลถูกต้อง ไปต่อ' }).click();
+    await page.locator('#motivation').fill('อยากพัฒนานักเรียนและเรียนรู้ร่วมกับทีมโรงเรียน');
+    await page.locator('input[name=start][value="ภายใน 30 วัน"]').check({ force: true });
+    await page.getByRole('button', { name: 'ตรวจใบสมัคร', exact: true }).click();
+    await page.locator('input[name=consent]').check();
+    await page.getByRole('button', { name: 'ส่งใบสมัคร', exact: true }).click();
+    await page.getByRole('link', { name: 'ติดตามใบสมัคร' }).click();
+    await expect(page).toHaveURL(/\/teacher\/applications\/.+/);
+    await expect(page.getByText('ส่งใบสมัครแล้ว', { exact: true }).first()).toBeVisible();
+    await page.goto('/jobs/job-2/apply');
+    await expect(page).toHaveURL(/\/teacher\/applications\/.+/);
+});
 test('school onboarding, administrator verification and job publication', async ({ browser }) => {
     const owner = await browser.newContext();
     const admin = await browser.newContext();
