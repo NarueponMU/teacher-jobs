@@ -37,6 +37,14 @@ export function PageHeading({ eyebrow, title, description, action }: {
     description?: string;
     action?: ReactNode;
 }) { return <div className="page-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p className="muted">{description}</p>}</div>{action}</div>; }
+/** Two views of one menu entry, each with its own address. */
+function SectionTabs({ label, tabs, current }: {
+    label: string;
+    tabs: [href: string, name: string][];
+    current: string;
+}) { return <nav className="section-tabs" aria-label={label}>{tabs.map(([href, name]) => <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>{name}</Link>)}</nav>; }
+export function ApplicationTabs({ current }: { current: string }) { return <SectionTabs label="ใบสมัครและนัดสัมภาษณ์" current={current} tabs={[['/teacher/applications', 'ใบสมัคร'], ['/teacher/interviews', 'นัดสัมภาษณ์']]}/>; }
+export function SchoolTabs({ current }: { current: string }) { return <SectionTabs label="ข้อมูลและการยืนยันโรงเรียน" current={current} tabs={[['/school/profile', 'ข้อมูลโรงเรียน'], ['/school/verification', 'การยืนยัน']]}/>; }
 export function EmptyState({ title = 'ยังไม่มีรายการ', description, href, label = 'เริ่มต้นเลย' }: {
     title?: string;
     description?: string;

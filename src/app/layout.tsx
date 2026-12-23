@@ -4,4 +4,4 @@ export const metadata: Metadata = { title: { default: 'TeachMatch — โอก�
 export const dynamic = 'force-dynamic';
 export default function RootLayout({ children }: {
     children: React.ReactNode;
-}) { return <html lang="th"><body><a className="skip-link" href="#main-content">ข้ามไปเนื้อหา</a>{children}</body></html>; }
+}) { return <html lang="th" data-scroll-behavior="smooth"><body><a className="skip-link" href="#main-content">ข้ามไปเนื้อหา</a>{children}</body></html>; }

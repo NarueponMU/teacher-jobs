@@ -93,8 +93,10 @@ flowchart TD
 | Public | `/`, `/jobs`, `/jobs/:id`, `/schools`, `/schools/:id`, `/about`, `/for-schools`, `/privacy`, `/terms` |
 | Authentication | `/login`, `/register` |
 | Apply | `/jobs/:id/apply` (teacher session required) |
-| Teacher | `/teacher`, `/teacher/profile`, `/teacher/recommended`, `/teacher/saved`, `/teacher/applications`, `/teacher/applications/:id`, `/teacher/interviews`, `/teacher/notifications` |
+| Teacher | `/teacher`, `/teacher/profile`, `/teacher/saved`, `/teacher/applications`, `/teacher/applications/:id`, `/teacher/interviews`, `/teacher/notifications` |
 | School | `/school`, `/school/profile`, `/school/verification`, `/school/jobs`, `/school/jobs/new`, `/school/jobs/:id/edit`, `/school/applicants`, `/school/applicants/:id`, `/school/candidates`, `/school/interviews`, `/school/notifications` |
 | Admin | `/admin`, `/admin/schools`, `/admin/users`, `/admin/jobs`, `/admin/audit`, `/admin/notifications` |
+
+Every area except Authentication lives in the `(site)` route group, whose layout holds the menu bar. `/teacher/recommended` redirects to `/jobs?sort=recommended`.
 
 All application pages are dynamic server-rendered pages; dashboard numbers are derived from database queries, not marketing constants. External services and public hosting were not provisioned.

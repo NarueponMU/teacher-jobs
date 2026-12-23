@@ -61,7 +61,7 @@ test('mobile layouts avoid page overflow and provide navigation', async ({ page 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     await page.getByRole('button', { name: 'เปิดเมนู' }).click();
-    await expect(page.locator('.mobile-menu')).toBeVisible();
+    await expect(page.locator('#phone-menu')).toBeVisible();
     await page.goto('/jobs?province=' + encodeURIComponent('กรุงเทพมหานคร'));
     const filterButton = page.getByRole('button', { name: 'กรองตำแหน่งงาน' });
     const dialog = page.getByRole('dialog', { name: 'กรองตำแหน่งงาน' });

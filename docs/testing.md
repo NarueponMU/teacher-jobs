@@ -46,7 +46,7 @@ An isolated, temporary SQLite database is created and removed by the test proces
 
 ## Prepared but not executed here
 
-`npm run test:e2e` defines four Playwright scenarios: guest search/details, teacher registration/profile/application/duplicate handling, school onboarding/admin approval/publication, and responsive navigation/filtering at 390/768/1440 px.
+`npm run test:e2e` also covers the site menu for every role and width (`menu.spec.ts`). Its journeys are four Playwright scenarios: guest search/details, teacher registration/profile/application/duplicate handling, school onboarding/admin approval/publication, and responsive navigation/filtering at 390/768/1440 px.
 
 The execution sandbox rejected listening on `127.0.0.1:3100` with `EPERM`, so the actual Next.js server and browser journeys could not run. Docker access was denied at the Docker socket; network DNS to npm was unavailable. Dependencies used for compilation came from the pre-existing package cache. PostgreSQL `pg` was not cached and must be installed when running the PostgreSQL configuration.
 
