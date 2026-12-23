@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { arrived, open } from './open';
 
 type Who = 'teacher' | 'school' | 'admin';
 const entries: Record<Who, string[]> = {
@@ -21,12 +22,13 @@ async function login(page: Page, who: Who) {
     }).toPass();
     await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/${who}$`));
+    await arrived(page);
 }
 
 for (const who of ['teacher', 'school', 'admin'] as const) {
     test(`a ${who} has the same menu on their own pages and on public ones`, async ({ page }) => {
         // Visiting first caches the visitor's bar: signing in must replace it.
-        await page.goto('/');
+        await open(page, '/');
         await expect(mainMenu(page).getByRole('link')).toHaveText(['ค้นหางาน', 'ค้นหาโรงเรียน', 'สำหรับโรงเรียน']);
         await page.getByRole('banner').getByRole('link', { name: 'เข้าสู่ระบบ' }).click();
         await expect(page).toHaveURL(/\/login$/);
@@ -35,7 +37,7 @@ for (const who of ['teacher', 'school', 'admin'] as const) {
         await expect(mainMenu(page).getByRole('link')).toHaveText(entries[who]);
         await expect(mainMenu(page).locator('[aria-current=page]')).toHaveText('ภาพรวม');
         for (const address of ['/', '/jobs', '/schools', '/about']) {
-            await page.goto(address);
+            await open(page, address);
             await expect(mainMenu(page).getByRole('link')).toHaveText(entries[who]);
         }
         // Signing out hands the bar back to a visitor without a reload.
@@ -104,7 +106,7 @@ test('a page outside the menu shows no stroke', async ({ page }) => {
 
 test('the bar leaves on the way down, returns on the way up and for the keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/jobs');
+    await open(page, '/jobs');
     await page.mouse.move(700, 600);
     await expect(bar(page)).toHaveAttribute('data-bar', 'top');
     await page.mouse.wheel(0, 700);
@@ -123,7 +125,7 @@ test('the bar leaves on the way down, returns on the way up and for the keyboard
 test('reduced motion never takes the bar away', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/jobs');
+    await open(page, '/jobs');
     await page.mouse.move(700, 600);
     await page.mouse.wheel(0, 700);
     await expect(bar(page)).toHaveAttribute('data-bar', 'hidden');
@@ -132,7 +134,7 @@ test('reduced motion never takes the bar away', async ({ page }) => {
 
 test('a visitor on a phone has a full-screen menu', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await open(page, '/');
     const menu = page.locator('#phone-menu');
     await expect(menu).toBeHidden();
     await page.getByRole('button', { name: 'เปิดเมนู' }).click();
@@ -162,6 +164,7 @@ test('signed in on a phone, the dock holds the five entries and clears the page 
     await dock(page).getByRole('link', { name: 'ใบสมัคร' }).click();
     await expect(page).toHaveURL(/\/teacher\/applications$/);
     await expect(dock(page).locator('[aria-current=page]')).toHaveText('ใบสมัคร');
+    await arrived(page);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     const [last, top] = await page.evaluate(() => [document.querySelector('.portal-footer a')!.getBoundingClientRect().bottom, document.querySelector('.dock')!.getBoundingClientRect().top]);
     expect(last).toBeLessThanOrEqual(top);
@@ -184,7 +187,7 @@ test('nothing is cut off or wider than the window at any size', async ({ page })
         if (who)
             await login(page, who);
         else
-            await page.goto('/jobs');
+            await open(page, '/jobs');
         for (const width of widths) {
             await page.setViewportSize({ width, height: 800 });
             expect(await fits(), `${who ?? 'visitor'} at ${width}`).toEqual({ wide: false, inside: true, apart: true });

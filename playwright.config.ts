@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
     testDir: './tests/e2e', fullyParallel: false, workers: 1, timeout: 90000,
+    // The dev server builds a page the first time it is opened, which takes a busy machine more than the usual 5 s.
+    expect: { timeout: 15000 },
     use: { baseURL: 'http://localhost:3100', trace: 'off', screenshot: 'off', video: 'off' },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
     webServer: { command: 'npm run demo', url: 'http://localhost:3100/api/health', reuseExistingServer: false, timeout: 120000,

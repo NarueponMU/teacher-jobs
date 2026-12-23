@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { open } from './open';
 
 /** Jump every running animation to its end, so the resting page can be checked without waiting. */
 const finish = (page: Page) => page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
@@ -6,7 +7,7 @@ const opacityOf = (page: Page, selector: string) => page.evaluate(s => Number(ge
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 test('says who we are, what counts and what the check means, then the shared footer', async ({ page }) => {
-    await page.goto('/about');
+    await open(page, '/about');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('โอกาสที่ดี เริ่มต้นจากการรู้จักกัน');
     await expect(main.getByRole('heading', { level: 2 })).toHaveText(['เราดูที่ความสามารถ', 'เราตรวจโรงเรียนก่อน']);
@@ -20,7 +21,7 @@ test('says who we are, what counts and what the check means, then the shared foo
 
 test('the opening plays once and rests on the open book', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/about');
+    await open(page, '/about');
     // At the start the two halves fill the stage, edge to edge.
     const cover = await page.evaluate(() => {
         document.getAnimations().forEach(a => { a.pause(); a.currentTime = 0; });
@@ -43,7 +44,7 @@ test('the opening plays once and rests on the open book', async ({ page }) => {
 
 test('each paper stands up when it is reached', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/about');
+    await open(page, '/about');
     const paper = page.locator('.about-stand').first();
     await expect(paper).toHaveAttribute('data-reveal', 'wait');
     await paper.scrollIntoViewIfNeeded();
@@ -54,7 +55,7 @@ test('each paper stands up when it is reached', async ({ page }) => {
 test('reduced motion shows the finished page at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/about');
+    await open(page, '/about');
     await expect(page.locator('[data-reveal]')).toHaveCount(0);
     expect(await opacityOf(page, '.about-copy')).toBe(1);
     expect(await opacityOf(page, '.about-lead')).toBe(0);
@@ -64,7 +65,7 @@ test('reduced motion shows the finished page at once', async ({ page }) => {
 test('fits every width, with the button on the first screen', async ({ page }) => {
     for (const [width, height] of [[360, 740], [390, 844], [820, 1180], [1024, 768], [1440, 900], [1920, 1080]]) {
         await page.setViewportSize({ width, height });
-        await page.goto('/about');
+        await open(page, '/about');
         expect(await overflow(page), `${width} at the start`).toBeLessThanOrEqual(0);
         await finish(page);
         expect(await overflow(page), `${width} at rest`).toBeLessThanOrEqual(0);
