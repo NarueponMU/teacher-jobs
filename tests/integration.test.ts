@@ -50,19 +50,19 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
             for (const q of ['เชียงใหม่', 'คณิตศาสตร์ เชียงใหม่', 'ครูอังกฤษ', '%', '_', '!', "'"])
                 assert.equal(await found(q), 0, q);
         });
-        await t.test('a minimum salary leaves out jobs that state none, unless asked to keep them', async () => {
+        await t.test('a minimum salary keeps the jobs that start there, and on request those that may pay it', async () => {
             const ids: string[] = [];
-            const posts: [string, number | null, number | null][] = [['ครูคณิตเงินเดือนตามตกลง', null, null], ['ครูคณิตเงินเดือนสูง', 60000, 80000]];
+            const posts: [string, number | null, number | null][] = [['ตามตกลง', null, null], ['เริ่มพอดี', 50000, 60000], ['เริ่มสูงกว่า', 60000, 80000], ['อาจได้ถึง', 40000, 50000], ['ไม่ถึง', 30000, 49999]];
             for (const [title, salary_min, salary_max] of posts) {
                 ids.push(await saveJob(schoolUser, { ...jobData, title, salary_min, salary_max }));
                 await setJobStatus(schoolUser, ids.at(-1)!, 'PUBLISHED');
             }
             const titles = async (filters: JobFilters) => (await listJobs(filters)).filter(job => ids.includes(job.id)).map(job => job.title).sort();
-            assert.deepEqual(await titles({ salary: '50000' }), ['ครูคณิตเงินเดือนสูง']);
-            assert.deepEqual(await titles({ salary: '50000', negotiable: '1' }), ['ครูคณิตเงินเดือนตามตกลง', 'ครูคณิตเงินเดือนสูง']);
-            assert.deepEqual(await titles({ negotiable: '1' }), ['ครูคณิตเงินเดือนตามตกลง', 'ครูคณิตเงินเดือนสูง']);
+            assert.deepEqual(await titles({ salary: '50000' }), ['เริ่มพอดี', 'เริ่มสูงกว่า']);
+            assert.deepEqual(await titles({ salary: '50000', mayPay: '1' }), ['ตามตกลง', 'อาจได้ถึง', 'เริ่มพอดี', 'เริ่มสูงกว่า'].sort());
+            assert.equal((await titles({ mayPay: '1' })).length, posts.length);
             // One query counts several searches, each the way listJobs finds them.
-            const searches: JobFilters[] = [{}, { salary: '50000' }, { salary: '50000', negotiable: '1' }, { q: 'คณิต', province: 'ไม่มีจังหวัดนี้' }, { q: 'ครู ทดสอบ', level: 'ประถมศึกษา' }];
+            const searches: JobFilters[] = [{}, { salary: '50000' }, { salary: '50000', mayPay: '1' }, { q: 'คณิต', province: 'ไม่มีจังหวัดนี้' }, { q: 'ครู ทดสอบ', level: 'ประถมศึกษา' }];
             assert.deepEqual(await countJobs(searches), await Promise.all(searches.map(async search => (await listJobs(search)).length)));
             assert.deepEqual(await countJobs([]), []);
             assert.deepEqual(await openSubjects(4), ['คณิตศาสตร์']);

@@ -10,6 +10,7 @@ import { SearchFilters, ActiveJobFilters, SortSelect } from '@/components/search
 import { EmptyResults, LiveSearchProvider, LiveCount, LiveItem, LiveSearchBar, NoMatches, ResultsNote, ResultsRegion, SearchLink } from '@/components/live-search';
 import { searchName } from '@/lib/job-search';
 import { signInHref } from '@/lib/sign-in';
+import { money } from '@/lib/format';
 import { matchJob } from '@/services/matching';
 import { searchHelp } from '@/services/search-help';
 import { provinces } from '@/messages/th';
@@ -37,8 +38,8 @@ export default async function Jobs({ searchParams }: {
     const jobs = all.slice((page - 1) * 8, page * 8);
     const query = filters.q?.trim();
     const help = all.length ? null : await searchHelp(filters);
-    // A job that states no salary may well pay enough, so say how many the salary filter leaves out.
-    const [stated, withUnstated] = all.length && filters.salary && !filters.negotiable ? await countJobs([filters, { ...filters, negotiable: '1' }]) : [0, 0];
+    // A job that starts lower or states no salary may still pay enough, so say how many the salary filter leaves out.
+    const [starting, reaching] = all.length && filters.salary && !filters.mayPay ? await countJobs([filters, { ...filters, mayPay: '1' }]) : [0, 0];
 
     return <PublicLayout>
         <LiveSearchProvider params={params}>
@@ -61,9 +62,9 @@ export default async function Jobs({ searchParams }: {
                     </div>
                     <p className="sr-only" role="status">{`พบ ${all.length} ตำแหน่งงาน${query ? ` สำหรับ ${query}` : ''}`}</p>
                     <ActiveJobFilters subjects={subjects}/>
-                    {withUnstated > stated && <ResultsNote icon={<CircleDollarSign size={20} aria-hidden="true"/>}
-                        action={<SearchLink changes={{ negotiable: '1' }} className="btn btn-secondary small">แสดงด้วย</SearchLink>}>
-                        อีก <b>{(withUnstated - stated).toLocaleString('th-TH')} ตำแหน่ง</b> ระบุเงินเดือนตามตกลง <span className="nowrap">จึงไม่อยู่ในผลนี้</span>
+                    {reaching > starting && <ResultsNote icon={<CircleDollarSign size={20} aria-hidden="true"/>}
+                        action={<SearchLink changes={{ mayPay: '1' }} className="btn btn-secondary small">แสดงด้วย</SearchLink>}>
+                        อีก <b>{(reaching - starting).toLocaleString('th-TH')} ตำแหน่ง</b> <span className="nowrap">อาจได้ถึง {money(Number(filters.salary))} บาท</span> <span className="nowrap">แต่เริ่มต่ำกว่านั้น</span><wbr/><span className="nowrap">หรือตามตกลง</span>
                     </ResultsNote>}
                     {jobs.length > 0 && filters.sort === 'recommended' && !profile?.subject_id && <ResultsNote icon={<Sparkles size={20} aria-hidden="true"/>}
                         action={profile ? <ButtonLink href="/teacher/profile" variant="secondary" className="small">ไปที่โปรไฟล์</ButtonLink>

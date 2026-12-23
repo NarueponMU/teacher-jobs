@@ -33,8 +33,8 @@ export function ActiveJobFilters({ subjects }: { subjects: Subject[] }) {
     });
     if (params.province)
         active.unshift({ key: 'province', label: params.province });
-    if (params.salary && params.negotiable)
-        active.push({ key: 'negotiable', label: 'รวมเงินเดือนตามตกลง' });
+    if (params.salary && params.mayPay)
+        active.push({ key: 'mayPay', label: 'รวมงานที่อาจได้ถึง' });
     if (!active.length)
         return null;
     return <ul className="active-filters" aria-label="ตัวกรองที่ใช้อยู่">

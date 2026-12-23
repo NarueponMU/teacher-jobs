@@ -1,5 +1,7 @@
+import { money } from './format.ts';
+
 /** Every job search parameter "ล้างตัวกรอง" removes. The search text and the sort order stay. */
-export const filterKeys = ['province', 'subject', 'level', 'type', 'schoolType', 'salary', 'negotiable', 'experience', 'license'] as const;
+export const filterKeys = ['province', 'subject', 'level', 'type', 'schoolType', 'salary', 'mayPay', 'experience', 'license'] as const;
 type FilterKey = typeof filterKeys[number];
 /** New values for search parameters. An empty one removes the parameter: `undefined` is lost on the way from the server to the browser. */
 export type Changes = Record<string, string>;
@@ -27,10 +29,10 @@ export function waysToTry(params: Record<string, string | undefined>, corrected?
         if (filtered.length)
             ways.push({ label: `ค้นหา “${corrected}” โดยไม่ใช้ตัวกรอง`, changes: { ...clearedFilters, q: corrected } });
     }
-    if (params.salary && !params.negotiable)
-        ways.push({ label: 'รวมงานที่เงินเดือนตามตกลง', changes: { negotiable: '1' } });
+    if (params.salary && !params.mayPay)
+        ways.push({ label: `รวมงานที่อาจได้ถึง ${money(Number(params.salary))} บาท`, changes: { mayPay: '1' } });
     for (const [key, label] of filtered)
-        ways.push({ label, changes: key === 'salary' ? { salary: '', negotiable: '' } : { [key]: '' } });
+        ways.push({ label, changes: key === 'salary' ? { salary: '', mayPay: '' } : { [key]: '' } });
     if (q && filtered.length > 1)
         ways.push({ label: `ค้นหา “${q}” โดยไม่ใช้ตัวกรอง`, changes: clearedFilters });
     if (q && filtered.length)
