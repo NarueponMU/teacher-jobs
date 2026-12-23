@@ -5,6 +5,7 @@ export default defineConfig({
     expect: { timeout: 15000 },
     use: { baseURL: 'http://localhost:3100', trace: 'off', screenshot: 'off', video: 'off' },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-    webServer: { command: 'npm run demo', url: 'http://localhost:3100/api/health', reuseExistingServer: false, timeout: 120000,
+    // CI tests the finished build, which is what visitors get; run `npm run build` first to do the same with CI=1.
+    webServer: { command: process.env.CI ? 'node scripts/demo.mjs start' : 'npm run demo', url: 'http://localhost:3100/api/health', reuseExistingServer: false, timeout: 120000,
         env: { SQLITE_PATH: '.data/e2e.sqlite', PRIVATE_DOCUMENT_DIR: '.data/e2e-documents', NEXT_TELEMETRY_DISABLED: '1' } }
 });

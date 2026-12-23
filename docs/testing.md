@@ -56,6 +56,8 @@ TEST_DATABASE_URL=postgres://teachmatch:teachmatch_local_only@127.0.0.1:55432/te
 
 `npm run test:e2e` also covers the site menu for every role and width (`menu.spec.ts`). Its journeys are four Playwright scenarios: guest search/details, teacher registration/profile/application/duplicate handling, school onboarding/admin approval/publication, and responsive navigation/filtering at 390/768/1440 px.
 
+Browser tests open pages with `open()` from `tests/e2e/open.ts`, not `page.goto()`: the browser reports a page as loaded while `loading.tsx` is still shown and before React answers clicks. After a link inside the site, `arrived()` waits for the page in the same way. `npm run test:e2e` starts the dev server; CI runs the same tests on a production build (“Browser tests”), and so does `npm run build && CI=1 npm run test:e2e`.
+
 The execution sandbox rejected listening on `127.0.0.1:3100` with `EPERM`, so the actual Next.js server and browser journeys could not run. Docker access was denied at the Docker socket; network DNS to npm was unavailable. Dependencies used for compilation came from the pre-existing package cache. PostgreSQL `pg` was not cached and must be installed when running the PostgreSQL configuration.
 
 A browser preview request for the local HTML file was also rejected by browser URL policy. No workaround or public deployment was used. The HTML preview is a standalone read-only deliverable; its buttons explicitly explain that the live server is required.
