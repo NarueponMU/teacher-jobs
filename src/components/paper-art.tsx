@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { ProfilePart } from '@/lib/profile-form';
-import { flightAt, flightKeyframes, flightTrail } from '@/lib/flight';
-import type { FlightLayout } from '@/lib/flight';
+import { flightAt, flightKeyframes, flightTrail, overviewRests } from '@/lib/flight';
+import type { SendLayout } from '@/lib/flight';
 
 /* Cut-paper pictures, drawn in code. Each one is flat shapes in layers: a layer casts a shadow in the subject's
    ink on whatever lies under it, so the same drawing sits right on every subject's paper. Colours are the
@@ -343,10 +343,16 @@ export function LetterArt({ written }: { written: number }) {
 }
 
 /** Where things stand on the two boards: the school's corner and size, and the size of the letter. */
-const sendBoards: Record<FlightLayout, { size: [number, number]; school: string; letter: number; door: [number, number] }> = {
+const sendBoards: Record<SendLayout, { size: [number, number]; school: string; letter: number; door: [number, number] }> = {
     wide: { size: [720, 320], school: 'translate(336 40)', letter: 1, door: [604, 190] },
     tall: { size: [320, 326], school: 'translate(76 156) scale(.62)', letter: .72, door: [242, 240] },
 };
+/** The folded plane, its nose to the right. */
+const PaperPlane = () => <>
+    <Cut d="M52 0L-40 -30L-22 -4Z" fill={cream} lift={1.6}/>
+    <path d="M52 0L-22 -4L-28 18Z" fill={shade}/>
+    <Cut d="M52 0L-28 6L-46 26Z" fill={cream} lift={1.6}/>
+</>;
 /** The letter folds into a plane, flies around once and lands at the school, whose windows light up. Drawn for a wide board
  *  and for a phone's; the stylesheet shows one. The finished picture is what is left when nothing moves. */
 export function SendScene() {
@@ -364,12 +370,36 @@ export function SendScene() {
                 <g className="send-flap is-left"><path d="M0 -58H-46V-12Z" fill={cream}/><path className="send-shade" d="M0 -58H-46V-12Z" fill={ink}/></g>
                 <g className="send-flap is-right"><path d="M0 -58H46V-12Z" fill={cream}/><path className="send-shade" d="M0 -58H46V-12Z" fill={ink}/></g>
             </g></g>
-            <g className="send-plane" style={{ transform: `translate(${end.x}px,${end.y}px) rotate(${end.angle}deg)`, animationName: `fly-${layout}` }}><g transform={`scale(${letter})`}><g className="send-wings">
-                <Cut d="M52 0L-40 -30L-22 -4Z" fill={cream} lift={1.6}/>
-                <path d="M52 0L-22 -4L-28 18Z" fill={shade}/>
-                <Cut d="M52 0L-28 6L-46 26Z" fill={cream} lift={1.6}/>
-            </g></g></g>
+            <g className="send-plane" style={{ transform: `translate(${end.x}px,${end.y}px) rotate(${end.angle}deg)`, animationName: `fly-${layout}` }}><g transform={`scale(${letter})`}><g className="send-wings"><PaperPlane/></g></g></g>
             <Confetti x={door[0]} y={door[1]}/>
         </svg>;
     })}</div>;
+}
+
+const tree = (x: number, y: number, r: number, fill: string) => <g key={x}><Cut d={box(x - 3, y, 6, r + 14)} fill={gold} lift={.8}/><Cut d={disc(x, y, r)} fill={fill}/></g>;
+/** The land between a teacher and the school that will be theirs: the plane rests at the stop the teacher has reached, and the
+ *  school lights up when there is an offer. The hills run on past both sides of the picture, under the words beside it. The
+ *  teacher stands in front of it on the left (`TeacherPortrait`), and the nearest hill is the page's own. */
+export function JourneyScene({ here, arrived }: { here: number; arrived: boolean }) {
+    const until = overviewRests[here], rest = flightAt(until, 'overview'), trail = flightTrail('overview');
+    return <svg className="paper-art journey-scene" viewBox="0 0 640 300" data-here={here} data-arrived={arrived || undefined} aria-hidden="true" focusable="false">
+        <style>{flightKeyframes('overview', 32, until)}</style>
+        <mask id="trail-overview" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="300"><path className="journey-trail" style={{ strokeDashoffset: 1 - until }} d={trail} pathLength={1} fill="none" stroke="#fff" strokeWidth="16"/></mask>
+        <g className="journey-sun"><g><path d={disc(384, 76, 72)} fill="var(--art-glow)"/><Cut d={disc(384, 76, 50)} fill={gold}/></g></g>
+        <g className="journey-clouds"><g>
+            <Cut d="M566 34a16 16 0 0 1 4 -31a24 24 0 0 1 45 -6a19 19 0 0 1 17 37Z" fill={cream} lift={1}/>
+            <Cut d="M232 58a13 13 0 0 1 3 -25a19 19 0 0 1 36 -4a15 15 0 0 1 13 29Z" fill={cream} lift={1}/>
+        </g></g>
+        <g className="journey-far"><g><path d="M-1000 420V248C-820 200 -640 232 -470 218S-160 176 0 202S210 154 330 182S520 136 640 172S900 146 1100 200V420Z" fill="var(--art-mist)"/></g></g>
+        <g className="journey-near"><g>
+            <Cut d="M-1000 420V266C-700 242 -420 272 -120 250S180 214 330 228S560 204 700 222S960 214 1100 240V420Z" fill={olive}/>
+            <path d="M120 320C190 262 300 290 372 264S464 246 526 240H574C572 262 480 266 430 284S300 306 250 330Z" fill={cream}/>
+            {tree(312, 204, 17, teal)}{tree(342, 214, 12, olive)}{tree(420, 208, 14, teal)}
+        </g></g>
+        <g className="journey-school"><g transform="translate(284 18)"><PaperSchool/></g></g>
+        <path d={trail} fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" strokeDasharray="1 10" opacity=".32"/>
+        <path d={trail} mask="url(#trail-overview)" fill="none" stroke="var(--journey-flown)" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 10"/>
+        <g className="journey-plane" style={{ transform: `translate(${rest.x}px,${rest.y}px) rotate(${rest.angle}deg)` }}><g transform="scale(.78)"><PaperPlane/></g></g>
+        {arrived && <Confetti x={530} y={150}/>}
+    </svg>;
 }

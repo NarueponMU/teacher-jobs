@@ -1,11 +1,14 @@
 export const money = (value: number | null) => value === null ? 'ตามตกลง' : new Intl.NumberFormat('th-TH').format(value);
 export const salary = (min: number | null, max: number | null) => min === null ? 'เงินเดือนตามตกลง' : `${money(min)}${max !== null ? ` – ${money(max)}` : '+'} บาท`;
-export function date(value: string | undefined | null, time = false) {
+export function date(value: string | undefined | null, withTime = false) {
     if (!value)
         return 'ยังไม่ระบุ';
-    return new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}), timeZone: 'Asia/Bangkok' }).format(new Date(value));
+    const day = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' }).format(new Date(value));
+    return withTime ? `${day} ${time(value)}` : day;
 }
-export function daysLeft(value: string) { return Math.max(0, Math.ceil((new Date(value).getTime() - Date.now()) / 86400000)); }
+/** The time in Thailand. Intl is left out of it: some versions of Node add น. to a Thai time and others do not. */
+export const time = (value: string) => `${localDateTime(value).slice(11)} น.`;
+export function daysLeft(value: string, at = Date.now()) { return Math.max(0, Math.ceil((new Date(value).getTime() - at) / 86400000)); }
 export const localDateTime = (value: string) => new Date(new Date(value).getTime() + 7 * 3600000).toISOString().slice(0, 16);
 /** คุณ and a first name. Thai names follow it directly; a name in another script needs a space. */
 export function courtesyName(name: string) {

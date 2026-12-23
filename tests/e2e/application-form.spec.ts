@@ -15,7 +15,7 @@ async function newTeacher(page: Page) {
 const part = (page: Page, name: string) => page.getByRole('navigation', { name: 'ส่วนของโปรไฟล์' }).getByRole('button', { name: new RegExp(name) });
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
 const next = (page: Page) => page.getByRole('button', { name: /^(บันทึกและ)?ไปต่อ$/ });
-const choose = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).check({ force: true });
+const choose = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).check();
 async function chooseProvince(page: Page, typed: string, name: string) {
     await page.getByRole('combobox', { name: /^จังหวัดที่คุณอยู่/ }).fill(typed);
     await page.getByRole('option', { name, exact: true }).click();
@@ -28,8 +28,8 @@ async function fillContact(page: Page) {
 }
 async function fillRequired(page: Page) {
     await fillContact(page);
-    await page.getByRole('group', { name: /^กลุ่มสาระ/ }).getByRole('radio', { name: 'ปฐมวัย' }).check({ force: true });
-    await page.getByRole('group', { name: /^ระดับชั้น/ }).getByRole('radio', { name: 'ปฐมวัย' }).check({ force: true });
+    await page.getByRole('group', { name: /^กลุ่มสาระ/ }).getByRole('radio', { name: 'ปฐมวัย' }).check();
+    await page.getByRole('group', { name: /^ระดับชั้น/ }).getByRole('radio', { name: 'ปฐมวัย' }).check();
     await next(page).click();
     await expect(heading(page, 'คุณเรียนจบอะไรมา')).toBeFocused();
     await choose(page, 'ปริญญาตรี');

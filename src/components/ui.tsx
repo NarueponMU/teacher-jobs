@@ -26,12 +26,13 @@ export function SchoolLogo({ school, size = '' }: {
 export function Verified({ label = true }: {
     label?: boolean;
 }) { return <span className="verified" title="โรงเรียนผ่านการตรวจสอบข้อมูล"><ShieldCheck size={14}/>{label ? 'ยืนยันโรงเรียนแล้ว' : <span className="sr-only">ยืนยันโรงเรียนแล้ว</span>}</span>; }
-export function SectionHeading({ eyebrow, title, description, action }: {
+export function SectionHeading({ eyebrow, title, titleId, description, action }: {
     eyebrow?: string;
     title: string;
+    titleId?: string;
     description?: string;
     action?: ReactNode;
-}) { return <div className="section-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h2>{title}</h2>{description && <p className="muted">{description}</p>}</div>{action}</div>; }
+}) { return <div className="section-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h2 id={titleId}>{title}</h2>{description && <p className="muted">{description}</p>}</div>{action}</div>; }
 export function PageHeading({ eyebrow, title, description, action }: {
     eyebrow?: string;
     title: string;
