@@ -2,18 +2,19 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { safeReturn } from '@/lib/sign-in';
 import { Input, FormFeedback, SubmitButton, useMutation } from './form-utils';
 
 const demoAccounts = [['teacher', 'คุณครู'], ['school', 'เจ้าของโรงเรียน'], ['recruiter', 'ฝ่ายบุคคล'], ['admin', 'ผู้ดูแลระบบ']] as const;
 
 /** Sign-in. Sign-up has its own form (register-form.tsx), since what it asks depends on the account type. */
-export function AuthForm({ next = '', allowDemoAccounts = false }: { next?: string; allowDemoAccounts?: boolean }) {
+export function AuthForm({ next, allowDemoAccounts = false }: { next?: string; allowDemoAccounts?: boolean }) {
     const [show, setShow] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const mutation = useMutation('auth/login');
-    const safeNext = /^\/(?!\/)/.test(next) && !next.includes('\\') ? next : undefined;
-    return <form onSubmit={async (e) => { e.preventDefault(); await mutation.submit({ email, password }, safeNext); }}>
+    const back = safeReturn(next);
+    return <form onSubmit={async (e) => { e.preventDefault(); await mutation.submit({ email, password }, back); }}>
         <h1>เข้าสู่ระบบ</h1>
         <p className="auth-subtitle">ยินดีต้อนรับกลับ ใบสมัครและประกาศงานของคุณรออยู่ที่นี่</p>
         <FormFeedback error={mutation.error}/>
