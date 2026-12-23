@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { open } from './open';
 
 test('homepage heading reads as one sentence and its chalk tick is decorative', async ({ page }) => {
-    await page.goto('/');
+    await open(page, '/');
     // The search is usable at once: the load sequence never holds it back.
     await expect(page.locator('#search-q')).toBeVisible();
     await expect(page.locator('#search-q')).toBeEditable();
@@ -20,28 +21,28 @@ async function heroExtraHeight(page: Page) {
 
 test('desktop hero pins for the dive', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await open(page, '/');
     expect(await heroExtraHeight(page)).toBeGreaterThanOrEqual(600);
 });
 
 test('reduced motion keeps the hero at its normal length', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await open(page, '/');
     expect(await heroExtraHeight(page)).toBeLessThanOrEqual(1);
 });
 
 test('phones and short windows keep the hero at its normal length', async ({ page }) => {
     for (const [width, height] of [[390, 844], [1440, 650]]) {
         await page.setViewportSize({ width, height });
-        await page.goto('/');
+        await open(page, '/');
         expect(await heroExtraHeight(page), `${width}x${height}`).toBeLessThanOrEqual(1);
     }
 });
 
 test('the dive ends with the screen filling the view', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await open(page, '/');
     // The end of the dive: the hero's bottom edge reaches the bottom of the window.
     await page.evaluate(() => {
         const hero = document.querySelector('.home-hero')!.getBoundingClientRect();
@@ -53,7 +54,7 @@ test('the dive ends with the screen filling the view', async ({ page }) => {
 
 test('the dive hands over to the job list in place', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await open(page, '/');
     await page.evaluate(() => {
         const hero = document.querySelector('.home-hero')!.getBoundingClientRect();
         window.scrollTo(0, window.scrollY + hero.bottom - window.innerHeight);
@@ -73,7 +74,7 @@ const opacityOf = (page: Page, selector: string) =>
 
 test('homepage cards wait below the fold until they scroll in', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await open(page, '/');
     const lastCard = '.home-jobs .note:last-child';
     expect(Number(await opacityOf(page, lastCard))).toBeLessThan(1);
     await page.locator(lastCard).evaluate(el => el.scrollIntoView({ block: 'center' }));
@@ -88,7 +89,7 @@ const sunkenPictures = (page: Page) => page.locator('.subject-index li').evaluat
 test('reduced motion shows every homepage section without waiting', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await open(page, '/');
     for (const selector of ['.home-jobs .note:last-child', '.schools-section .verified svg'])
         expect(await opacityOf(page, selector), selector).toBe('1');
     expect(await sunkenPictures(page)).toEqual([]);
@@ -96,7 +97,7 @@ test('reduced motion shows every homepage section without waiting', async ({ pag
 
 test('every homepage section is fully visible once scrolled past', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await open(page, '/');
     for (let y = 0; y < 8000; y += 400) {
         await page.evaluate(top => window.scrollTo(0, top), y);
         await page.waitForTimeout(30);
@@ -108,14 +109,14 @@ test('every homepage section is fully visible once scrolled past', async ({ page
 
 test('a subject picture is complete as soon as its whole tile is on screen', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1100 });
-    await page.goto('/');
+    await open(page, '/');
     await page.locator('.subject-index').evaluate(el => window.scrollTo(0, el.getBoundingClientRect().bottom + scrollY - innerHeight + 1));
     await expect.poll(() => sunkenPictures(page)).toEqual([]);
 });
 
 test('keyboard focus in the openings is never hidden behind the hero', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await open(page, '/');
     await page.locator('.mb-more').focus();
     await page.keyboard.press('Tab');
     const focused = () => page.evaluate(() => {

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { demoPdf } from '../../scripts/pdf-fixture';
+import { open } from './open';
 async function login(page: Page, email: string) { await page.goto('/login'); await page.locator('input[name=email]').fill(email); await page.locator('input[name=password]').fill('TeachMatch!2026'); await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click(); await expect(page).toHaveURL(/\/(teacher|school|admin)$/); }
 async function register(page: Page, role: 'TEACHER' | 'SCHOOL', email: string, name: string, school?: { name: string; province: string; type: string }) { await page.goto('/register?role=' + role); if (school) { await page.getByLabel('ชื่อโรงเรียน').fill(school.name); await page.getByRole('combobox', { name: 'จังหวัด' }).fill(school.province); await page.getByRole('option', { name: school.province, exact: true }).click(); await page.getByRole('combobox', { name: 'ประเภทโรงเรียน' }).fill(school.type); await page.getByRole('option', { name: school.type, exact: true }).click(); } await page.locator('input[name=name]').fill(name); await page.locator('input[name=email]').fill(email); await page.locator('input[name=password]').fill('TeachMatch!2026'); await page.locator('input[name=consent]').check(); await page.getByRole('button', { name: role === 'TEACHER' ? 'สร้างบัญชีคุณครู' : 'ลงทะเบียนโรงเรียน', exact: true }).click(); await expect(page).toHaveURL(role === 'TEACHER' ? /\/teacher$/ : /\/school$/); }
 test('guest search and school details require no login', async ({ page }) => { await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('หางานสอนที่ใช่'); await page.locator('#search-q').fill('คณิตศาสตร์'); await page.locator('#search-q').press('Enter'); await expect(page).toHaveURL(/\/jobs\?/); await expect(page.locator('.job-card').first()).toContainText('คณิตศาสตร์'); await page.locator('.job-title-link').first().click(); await expect(page.getByRole('link', { name: 'สมัครตำแหน่งนี้' })).toBeVisible(); });
@@ -25,10 +26,13 @@ test('school onboarding, administrator verification and job publication', async 
         await expect(page.getByText('fictional-evidence.pdf', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'ส่งตรวจสอบโรงเรียน' }).click();
         await expect(page.getByText('สถานะปัจจุบัน: รอตรวจสอบ')).toBeVisible();
+        // The dev server makes pages that are open at the same time reload each other, which can cut a navigation short.
+        await page.goto('about:blank');
         await login(adminPage, 'admin@teachmatch.local');
         await adminPage.goto('/admin/schools');
         await Promise.all([adminPage.waitForResponse(r => r.url().endsWith('/api/admin') && r.ok()), adminPage.locator('.school-verification-card').filter({ hasText: schoolName }).getByRole('button', { name: 'อนุมัติโรงเรียน' }).click()]);
-        await page.reload();
+        await adminPage.close();
+        await page.goto('/school/verification');
         await expect(page.getByText('สถานะปัจจุบัน: ยืนยันแล้ว')).toBeVisible();
         await page.goto('/school/jobs/new');
         await page.locator('input[name=title]').fill('ครูคณิตศาสตร์ทดสอบ ' + stamp);
@@ -53,7 +57,7 @@ test('school onboarding, administrator verification and job publication', async 
 test('mobile layouts avoid page overflow and provide navigation', async ({ page }) => {
     for (const width of [390, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        await page.goto('/');
+        await open(page, '/');
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
         expect(overflow).toBe(false);
         await expect(page.locator('#search-q')).toBeVisible();

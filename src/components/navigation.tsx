@@ -180,13 +180,17 @@ export function SiteHeader({ user, unread }: {
     useEffect(() => {
         if (open !== 'phone')
             return;
-        const behind = document.querySelectorAll<HTMLElement>('#main-content, .site-footer');
+        const cover = (inert: boolean) => document.querySelectorAll<HTMLElement>('#main-content, .site-footer').forEach(element => { element.inert = inert; });
         const wide = window.matchMedia('(min-width: 851px)');
-        behind.forEach(element => { element.inert = true; });
+        cover(true);
+        // Opened over loading.tsx, the menu also covers the page that takes its place.
+        const arrivals = new MutationObserver(() => cover(true));
+        arrivals.observe(document.body, { childList: true });
         document.documentElement.style.overflow = 'hidden';
         wide.addEventListener('change', close);
         return () => {
-            behind.forEach(element => { element.inert = false; });
+            arrivals.disconnect();
+            cover(false);
             document.documentElement.style.overflow = '';
             wide.removeEventListener('change', close);
         };
