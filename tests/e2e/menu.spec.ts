@@ -211,3 +211,24 @@ test('merged pages keep their old addresses', async ({ page }) => {
     await page.getByRole('navigation', { name: 'ข้อมูลและการยืนยันโรงเรียน' }).getByRole('link', { name: 'ข้อมูลโรงเรียน' }).click();
     await expect(page).toHaveURL(/\/school\/profile$/);
 });
+
+test('an address that does not exist still has the menu', async ({ page }) => {
+    const missing = page.getByRole('heading', { name: 'ไม่พบหน้าที่คุณกำลังมองหา' });
+    expect((await page.goto('/no-such-page'))!.status()).toBe(404);
+    await expect(missing).toBeVisible();
+    await expect(mainMenu(page).getByRole('link')).toHaveText(['ค้นหางาน', 'ค้นหาโรงเรียน', 'สำหรับโรงเรียน']);
+    await expect(mainMenu(page).locator('[data-chosen]')).toHaveCount(0);
+    await mainMenu(page).getByRole('link', { name: 'ค้นหางาน' }).click();
+    await expect(page).toHaveURL(/\/jobs$/);
+    await expect(bar(page)).toHaveCount(1);
+    // A missing job is a page of the site already: its bar must not come twice.
+    await page.goto('/jobs/no-such-job');
+    await expect(missing).toBeVisible();
+    await expect(bar(page)).toHaveCount(1);
+    await login(page, 'teacher');
+    await page.goto('/no-such-page');
+    await expect(mainMenu(page).getByRole('link')).toHaveText(entries.teacher);
+    await expect(page.getByRole('button', { name: /^บัญชีของ/ })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dock(page).getByRole('link')).toHaveCount(5);
+});
