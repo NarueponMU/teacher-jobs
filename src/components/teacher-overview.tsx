@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Bookmark, CalendarDays, Check, FileText, MapPin, School, Search, UserRound, Video } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { ApplicationView, Profile } from '@/lib/types';
-import { date } from '@/lib/format';
+import { date, time } from '@/lib/format';
 import { applicationLabels, interviewLabels } from '@/messages/th';
 import { isPartDone, profileSections } from '@/lib/profile-form';
 import { APPLICATION_STEPS, applicationProgress, daysAway } from '@/services/journey';
@@ -110,11 +110,10 @@ export function SentAndUpcoming({ applications, upcoming, openings }: { applicat
             <Heading id="meeting-title" title="นัดสัมภาษณ์ถัดไป" href="/teacher/interviews" more="ดูนัดทั้งหมด"/>
             {upcoming.length ? <ul className="meeting-list">{upcoming.slice(0, 2).map(i => {
                 const [day, month] = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(i.starts_at)).split(' ');
-                const time = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }).format(new Date(i.starts_at));
                 return <li key={i.id}><Link href={`/teacher/applications/${i.application_id}`}>
                     <span className="calendar-leaf" aria-hidden="true"><small>{month}</small><b>{day}</b></span>
                     <span className="meeting-text">
-                        <time dateTime={i.starts_at}><span className="sr-only">{date(i.starts_at)} </span>{daysAway(i.starts_at)} {time} เวลาไทย</time>
+                        <time dateTime={i.starts_at}><span className="sr-only">{date(i.starts_at)} </span>{daysAway(i.starts_at)} {time(i.starts_at)} เวลาไทย</time>
                         <b>{i.job_title}</b><span>{i.school_name}</span>
                         <span className="meeting-how">{i.mode === 'ONLINE' ? <><Video size={16} aria-hidden="true"/>ออนไลน์</> : <><MapPin size={16} aria-hidden="true"/>{i.location || 'ที่โรงเรียน'}</>}</span>
                         <Badge tone="cream">{interviewLabels[i.status]}</Badge>
