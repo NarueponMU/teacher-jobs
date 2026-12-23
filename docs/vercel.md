@@ -25,6 +25,7 @@
    ตรวจว่าเปิด **Automatically expose System Environment Variables** อยู่ เพราะแอปใช้ค่าเหล่านี้ตรวจ origin ของคำขอ
 2. ตั้ง **Settings → Functions → Function Region** เป็น **Singapore (`sin1`)** ให้อยู่ region เดียวกับฐานข้อมูล ถ้าอยู่คนละทวีป ทุก query จะช้าราว 200ms
 3. ใช้ Build Command จาก `vercel.json` คำสั่งจะรัน migration ก่อน build และเก็บประวัติไว้ในฐานข้อมูล การรันซ้ำจะข้าม migration ที่ทำแล้ว จากนั้นกด **Redeploy** ใน log ควรเห็นบรรทัด `Applied 001_initial.sql` ถึง `Applied 004_hosted_storage.sql`
+   หลัง build คำสั่ง `postbuild` ตรวจว่าทุก route ที่ใช้ฐานข้อมูลมี `pg` ส่งขึ้นไปด้วย ถ้าขาด build จะหยุดและเว็บเดิมยังทำงานต่อ
 4. ตรวจหน้าเว็บและ `/api/health` หลัง deploy ค่า `database` ควรเป็น `postgresql` ฐานข้อมูลใหม่มีกลุ่มสาระพร้อมใช้ และเริ่มโดยไม่มีบัญชีหรือประกาศสมมติ
 
 ### ข้อจำกัดของแผนฟรี
