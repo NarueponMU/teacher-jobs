@@ -1,15 +1,16 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ArrowRight } from 'lucide-react';
 import { requireUser } from '@/lib/session';
-import { getJob, getProfile, getFields, teacherApplications } from '@/repositories';
+import { getDocument, getFields, getJob, getProfile, teacherApplications } from '@/repositories';
 import { PublicLayout } from '@/components/layouts';
-import { PageHeading, ButtonLink } from '@/components/ui';
+import { ButtonLink, PageHeading } from '@/components/ui';
 import { ApplicationForm } from '@/components/application-form';
-import { applicationMissing, isJobOpen, validLicense, meetsDegree } from '@/services/rules';
-export default async function Apply({ params }: {
-    params: Promise<{
-        id: string;
-    }>;
-}) {
+import { LetterArt } from '@/components/paper-art';
+import { applicationNeeds, isJobOpen } from '@/services/rules';
+import { profileParts } from '@/lib/profile-form';
+
+export default async function Apply({ params }: { params: Promise<{ id: string }> }) {
     const user = await requireUser('TEACHER');
     const { id } = await params;
     const job = await getJob(id);
@@ -19,10 +20,17 @@ export default async function Apply({ params }: {
     if (applied)
         redirect(`/teacher/applications/${applied.id}`);
     const profile = await getProfile(user.id);
-    const missing = applicationMissing(profile);
-    const licenseMissing = !!job.requires_license && profile && !validLicense(profile);
-    if (profile && !meetsDegree(profile.degree, job.min_degree))
-        missing.push('คุณวุฒิขั้นต่ำ ' + job.min_degree);
+    const needs = applicationNeeds(profile, job);
     const open = isJobOpen(job, job.school_active, job.verification);
-    return <PublicLayout><div className="container" style={{ maxWidth: 850, paddingTop: 35, paddingBottom: 60 }}><PageHeading title="สมัครงาน" description={`${job.title} · ${job.school_name}`}/>{!open ? <div className="notice error"><p>ตำแหน่งนี้ปิดรับหรือหมดเขตแล้ว</p></div> : missing.length || licenseMissing ? <div className="panel"><h2>ตรวจสอบข้อมูลก่อนสมัคร</h2><p className="prose">{missing.length ? `กรุณากรอก${missing.join(', ')}ในโปรไฟล์ให้ครบ` : ''}{licenseMissing ? ' ตำแหน่งนี้ต้องมีใบอนุญาตประกอบวิชาชีพครูที่ยังไม่หมดอายุ' : ''}</p><ButtonLink href="/teacher/profile" className="small" variant="secondary">ไปที่โปรไฟล์</ButtonLink></div> : profile && <ApplicationForm job={job} user={user} profile={profile} fields={await getFields(job.form_version_id)}/>}</div></PublicLayout>;
+    return <PublicLayout><div className="container apply-page"><PageHeading title="สมัครงาน" description={`${job.title} ที่${job.school_name}`}/>
+        {!open ? <div className="step-form step-done"><h2>ตำแหน่งนี้ปิดรับหรือหมดเขตแล้ว</h2><p>ยังมีโรงเรียนอื่นที่กำลังมองหาคุณครูอยู่</p><div className="step-actions"><ButtonLink href="/jobs">ดูงานที่เปิดรับ</ButtonLink></div></div>
+            : needs.length || !profile ? <div className="step-layout">
+                <aside className="step-board"><div className="step-picture"><LetterArt written={0}/></div><div className="step-summary"><p className="step-figure">อีก {needs.length} อย่าง</p><p>ก็เขียนใบสมัครนี้ได้</p></div></aside>
+                <div className="step-form step-done"><h2>ก่อนสมัคร เติมข้อมูลอีกนิด</h2><p>โรงเรียนต้องใช้ข้อมูลเหล่านี้พิจารณา กรอกครั้งเดียว แล้วใช้สมัครได้ทุกงาน</p>
+                    <ul className="step-links">{needs.map(need => <li key={need.text}><Link href={`/teacher/profile?${new URLSearchParams({ part: need.part, next: `/jobs/${job.id}/apply` })}`}>
+                        <span>{need.text}<small>อยู่ในส่วน{profileParts.find(part => part.id === need.part)!.name}</small></span><ArrowRight size={17} aria-hidden="true"/></Link></li>)}</ul></div>
+            </div>
+            : <ApplicationForm job={{ id: job.id, title: job.title, school_name: job.school_name, form_version_id: job.form_version_id }} user={{ id: user.id, name: user.name, email: user.email }} profile={profile}
+                fields={await getFields(job.form_version_id)} resumeName={profile.resume_id ? (await getDocument(profile.resume_id))?.name : undefined}/>}
+    </div></PublicLayout>;
 }

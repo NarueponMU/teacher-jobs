@@ -1,7 +1,25 @@
-import { CheckCircle2, LockKeyhole } from 'lucide-react';
 import { requireUser } from '@/lib/session';
-import { getProfile, getSubjects } from '@/repositories';
-import { profileCompletion } from '@/services/rules';
+import { getDocument, getJob, getProfile, getSubjects, listJobs } from '@/repositories';
+import { isJobOpen } from '@/services/rules';
+import { commonSkills } from '@/lib/profile-form';
+import { localDateTime } from '@/lib/format';
 import { ProfileForm } from '@/components/profile-form';
+import type { ReturnTo } from '@/components/profile-form';
 import { PageHeading } from '@/components/ui';
-export default async function Profile() { const user = await requireUser('TEACHER'); const [profile, subjects] = await Promise.all([getProfile(user.id), getSubjects()]); const completion = profileCompletion(profile); return <><PageHeading title="โปรไฟล์ของฉัน" description="แสดงตัวตน ความเชี่ยวชาญ และเรื่องราวการสอนของคุณ"/><div className="split-layout"><ProfileForm user={user} profile={profile} subjects={subjects}/><aside className="panel profile-aside"><span className="avatar">{user.name.slice(0, 1)}</span><h2>{user.name}</h2><p>{profile?.headline || 'คุณครูผู้พร้อมสำหรับโอกาสใหม่'}</p><div className="match-bar"><span style={{ width: completion + '%' }}/></div><p>ความสมบูรณ์ของโปรไฟล์ <b>{completion}%</b></p>{[['ข้อมูลติดต่อ', !!profile?.phone], ['กลุ่มสาระและระดับชั้น', !!profile?.subject_id && !!profile?.level], ['ประวัติการศึกษา', !!profile?.university], ['ประสบการณ์และทักษะ', !!profile?.experience], ['Resume หรือ Portfolio', !!profile?.resume_id || !!profile?.portfolio_url]].map(([label, done]) => <div key={label as string} className="profile-check"><CheckCircle2 size={15} style={{ opacity: done ? 1 : .3 }}/>{label as string}</div>)}<div className="info-divider"/><p><LockKeyhole size={14}/> คุณเป็นผู้เลือกว่าจะแชร์ข้อมูลให้ใคร</p><p className="help-text">โรงเรียนเห็นข้อมูลใบสมัครเมื่อคุณส่งสมัครงาน และเห็นข้อมูลพื้นฐานในหน้าค้นหาเฉพาะเมื่อคุณอนุญาต</p></aside></div></>; }
+
+/** The job in `next`, when that is the application form of a job that still takes applications. */
+async function jobToReturnTo(next: string | string[] | undefined): Promise<ReturnTo | undefined> {
+    const id = typeof next === 'string' && /^\/jobs\/([\w-]+)\/apply$/.exec(next)?.[1];
+    const job = id ? await getJob(id) : null;
+    return job && isJobOpen(job, job.school_active, job.verification)
+        ? { href: `/jobs/${job.id}/apply`, title: job.title, school: job.school_name, min_degree: job.min_degree, requires_license: job.requires_license } : undefined;
+}
+export default async function Profile({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+    const user = await requireUser('TEACHER');
+    const [profile, subjects, jobs, returnTo] = await Promise.all([getProfile(user.id), getSubjects(), listJobs(), jobToReturnTo((await searchParams).next)]);
+    const resume = profile?.resume_id ? await getDocument(profile.resume_id) : null;
+    return <>
+        <PageHeading title="โปรไฟล์ของฉัน" description={returnTo ? `เตรียมข้อมูลเพื่อสมัครงาน ${returnTo.title} ที่${returnTo.school}` : 'กรอกครั้งเดียว ใช้สมัครได้ทุกงาน'}/>
+        <ProfileForm user={{ id: user.id, name: user.name, email: user.email }} profile={profile} subjects={subjects} skills={commonSkills(jobs, 8)} resumeName={resume?.name} today={localDateTime(new Date().toISOString()).slice(0, 10)} returnTo={returnTo}/>
+    </>;
+}

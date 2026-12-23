@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import type { ProfilePart } from '@/lib/profile-form';
+import { flightAt, flightKeyframes, flightTrail } from '@/lib/flight';
+import type { FlightLayout } from '@/lib/flight';
 
 /* Cut-paper pictures, drawn in code. Each one is flat shapes in layers: a layer casts a shadow in the subject's
    ink on whatever lies under it, so the same drawing sits right on every subject's paper. Colours are the
    `--art-*` papers in globals.css. The pictures only decorate: the subject's name is always written beside them. */
 
 const cream = 'var(--art-cream)', gold = 'var(--art-gold)', coral = 'var(--art-coral)', pink = 'var(--art-pink)', violet = 'var(--art-violet)';
+const skin = 'var(--art-skin)', shade = 'var(--art-shade)';
 const blue = 'var(--art-blue)', sky = 'var(--art-sky)', teal = 'var(--art-teal)', olive = 'var(--art-olive)', ink = 'currentColor';
 
 const disc = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
@@ -29,8 +33,8 @@ function Strip({ d, color, width, lift = 1.2 }: { d: string; color: string; widt
 }
 
 /** Marks printed on the paper: no shadow. */
-function Print({ d, color = ink, width = 2.4, dash, opacity }: { d: string; color?: string; width?: number; dash?: string; opacity?: number }) {
-    return <path d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dash} opacity={opacity}/>;
+function Print({ d, color = ink, width = 2.4, dash, opacity, className }: { d: string; color?: string; width?: number; dash?: string; opacity?: number; className?: string }) {
+    return <path d={d} className={className} pathLength={className ? 1 : undefined} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dash} opacity={opacity}/>;
 }
 
 /** `back` and `front` stand at different depths; `loose` is the small part that moves on its own.
@@ -180,18 +184,25 @@ export function SubjectArt({ id }: { id: string }) {
     </svg>;
 }
 
+/** The school a letter or a magnifying glass comes from or goes to. It stands on y 240, from x 136 to 380. */
+function PaperSchool() {
+    return <>
+        <Cut d={box(332, 180, 8, 54)} fill={gold}/><Cut d={disc(336, 172, 26)} fill={olive}/>
+        <Strip d="M268 22V72" color={cream} width={5}/><g className="school-flag"><Cut d="M270 22C282 16 290 30 306 23V44C290 50 282 36 270 42Z" fill={coral}/></g>
+        <Cut d={box(204, 122, 128, 112)} fill={cream} lift={2}/>
+        <Cut d="M192 126L268 66L344 126Z" fill={teal} lift={2}/>
+        <Cut d={disc(268, 104, 12)} fill={cream} lift={.8}/><Print d="M268 97v7l5 3" width={2.400}/>
+        {([[218, 142], [294, 142], [218, 184], [294, 184]] as const).map(([x, y]) => <path key={`${x}-${y}`} className="school-window" d={box(x, y, 24, 26, 3)} fill={sky}/>)}
+        <Cut d="M254 234V190A14 14 0 0 1 282 190V234Z" fill={coral} lift={.8}/>
+        <Cut d="M136 240C176 222 338 222 378 240Q378 244 372 244H142Q136 244 136 240Z" fill={olive}/>
+    </>;
+}
+
 /** A school's magnifying glass finds a teacher's profile. */
 export function FoundProfileArt() {
     return <svg className="paper-art" viewBox="0 0 380 260" aria-hidden="true" focusable="false">
         <g className="art-back">
-            <Cut d={box(332, 180, 8, 54)} fill={gold}/><Cut d={disc(336, 172, 26)} fill={olive}/>
-            <Strip d="M268 22V72" color={cream} width={5}/><Cut d="M270 22C282 16 290 30 306 23V44C290 50 282 36 270 42Z" fill={coral}/>
-            <Cut d={box(204, 122, 128, 112)} fill={cream} lift={2}/>
-            <Cut d="M192 126L268 66L344 126Z" fill={teal} lift={2}/>
-            <Cut d={disc(268, 104, 12)} fill={cream} lift={.8}/><Print d="M268 97v7l5 3" width={2.400}/>
-            <path d={box(218, 142, 24, 26, 3) + box(294, 142, 24, 26, 3) + box(218, 184, 24, 26, 3) + box(294, 184, 24, 26, 3)} fill={sky}/>
-            <Cut d="M254 234V190A14 14 0 0 1 282 190V234Z" fill={coral} lift={.8}/>
-            <Cut d="M136 240C176 222 338 222 378 240Q378 244 372 244H142Q136 244 136 240Z" fill={olive}/>
+            <PaperSchool/>
         </g>
         <g className="art-front"><g transform="rotate(-6 100 140)">
             <Cut d={box(28, 42, 146, 192, 8)} fill={cream} lift={3}/>
@@ -238,4 +249,127 @@ export function MissingNoteArt() {
             <Print d="M124 92A28 28 0 0 1 141 74" color={cream} width={4.5} opacity={.8}/>
         </g>
     </svg>;
+}
+
+/** For the subjects without a picture of their own: books and an apple. */
+const books = <>
+    <Cut d={box(40, 116, 150, 30, 5)} fill={coral}/><path d={box(56, 122, 134, 18, 2)} fill={cream}/>
+    <Cut d={box(58, 86, 140, 30, 5)} fill={blue}/><path d={box(58, 92, 126, 18, 2)} fill={cream}/>
+    <Cut d="M124 44C108 34 90 46 92 64C94 78 106 88 116 86Q124 83 132 86C142 88 154 78 156 64C158 46 140 34 124 44Z" fill={coral} lift={2}/>
+    <Strip d="M124 44Q124 34 130 28" color={olive} width={5}/>
+</>;
+
+/** The pieces a teacher gains, and the empty place each one leaves until then. */
+const pieces: [ProfilePart, ghost: string, (subject: string) => ReactNode][] = [
+    ['contact', 'M160 84A32 32 0 1 0 160 148A32 32 0 1 0 160 84ZM92 214C94 178 122 166 160 166S226 178 228 214', () => <>
+        <Cut d="M126 126C120 86 136 74 160 74S200 86 194 126C194 142 190 150 184 152H136C130 150 126 142 126 126Z" fill={ink}/>
+        <path d={box(149, 142, 22, 30, 8)} fill={shade}/>
+        <Cut d="M86 236C86 190 110 174 142 168L160 184L178 168C210 174 234 190 234 236Z" fill={teal}/>
+        <Cut d="M143 167L160 200L177 167L170 160L160 172L150 160Z" fill={cream} lift={.8}/>
+        <Cut d="M133 112Q133 92 160 92T187 112V124A27 28 0 0 1 133 124Z" fill={skin} lift={.8}/>
+        <path d="M130 118C130 90 142 80 160 80S190 90 190 118C182 116 174 110 170 100C160 110 144 116 130 118Z" fill={ink}/>
+        <path d={disc(149, 126, 2.8) + disc(171, 126, 2.8)} fill={ink}/><Print d="M152 137q8 6 16 0" width={2.6}/>
+    </>],
+    ['education', 'M160 44L214 66L160 88L106 66Z', () => <g transform="rotate(-5 160 74)">
+        <path d="M134 74V94C146 103 174 103 186 94V74Z" fill={violet}/><path d="M134 74V94C146 103 174 103 186 94V74Z" fill={ink} opacity=".28"/>
+        <Cut d="M160 44L214 66L160 88L106 66Z" fill={violet} lift={1.8}/>
+        <Strip d="M160 66L200 72V96" color={gold} width={3.4} lift={.8}/><Cut d={box(195, 94, 10, 16, 3)} fill={gold} lift={.8}/>
+    </g>],
+    ['teaching', 'M22 194Q22 186 30 186H102Q110 186 110 194V244H22Z', subject => {
+        const scene = scenes[subject];
+        return <g transform="translate(-8 166) scale(.56)">{scene ? <>{scene.back}{scene.front}{scene.loose}</> : books}</g>;
+    }],
+    ['story', 'M226 36H290Q302 36 302 48V82Q302 94 290 94H250L232 110V94H226Q214 94 214 82V48Q214 36 226 36Z', () => <>
+        <Cut d="M226 36H290Q302 36 302 48V82Q302 94 290 94H250L232 110V94H226Q214 94 214 82V48Q214 36 226 36Z" fill={cream} lift={2}/>
+        <path d="M239 74C228 66 225 62 225 57A7.500 7.500 0 0 1 239 53A7.500 7.500 0 0 1 253 57C253 62 250 66 239 74Z" fill={coral}/>
+        <Print d="M264 56h24M264 68h16M228 83h50" width={4} opacity={.4}/>
+    </>],
+    ['wishes', 'M218 190H246L254 200H304V246H218Z', () => <>
+        <Cut d="M216 182H246L254 192H304V248H216Z" fill={coral}/>
+        <g transform="rotate(4 262 200)"><Cut d={box(230, 166, 60, 70, 3)} fill={cream} lift={1}/><Print d="M242 180h22M242 192h36" width={4} opacity={.4}/></g>
+        <Cut d="M208 208H312L302 252H218Z" fill={gold} lift={2}/>
+        <path d={disc(260, 230, 9)} fill={cream}/><Print d="M256 230l3 3.500 6-7" color={teal} width={2.600}/>
+    </>],
+];
+/** Bits of paper for a moment worth celebrating: where each one ends up, and its turn. */
+const confetti = Array.from({ length: 22 }, (_, i) => {
+    const angle = i * 2.399, reach = 78 + (i * 37) % 62;
+    return { '--x': `${Math.round(Math.cos(angle) * reach * 1.15)}px`, '--y': `${Math.round(Math.sin(angle) * reach * .8 - 30)}px`, '--turn': `${(i * 97) % 360 + 180}deg`, '--i': i } as CSSProperties;
+});
+const paperBits = [gold, coral, sky, pink, teal, cream, violet];
+function Confetti({ x, y }: { x: number; y: number }) {
+    return <g className="confetti" transform={`translate(${x} ${y})`}>{confetti.map((style, i) => <path key={i} style={style} d={i % 3 ? 'M-5 -3H5V3H-5Z' : 'M-5 4L0 -5L5 4Z'} fill={paperBits[i % paperBits.length]}/>)}</g>;
+}
+
+/** The teacher whose profile this is, made of paper: one piece for each finished part, a dashed outline for the rest. The
+ *  ring is as long as the profile is complete, and the paper behind the teacher is their subject's own. `cheer` throws the
+ *  confetti. Decoration: the same is written beside it. */
+export function TeacherPortrait({ done, percent, subject, cheer = false }: { done: readonly ProfilePart[]; percent: number; subject: string; cheer?: boolean }) {
+    return <svg className="paper-art teacher-portrait" viewBox="0 0 320 262" data-subject={subject || undefined} data-percent={percent} data-cheer={cheer || undefined} aria-hidden="true" focusable="false">
+        <clipPath id="portrait-foot"><path d="M0 0H320V130H246A86 86 0 0 1 74 130H0Z"/></clipPath>
+        <circle className="portrait-disc" cx="160" cy="130" r="86"/>
+        <circle className="portrait-track" cx="160" cy="130" r="98"/>
+        <circle className="portrait-ring" cx="160" cy="130" r="98" pathLength={100} transform="rotate(-90 160 130)" style={{ strokeDashoffset: 100 - percent }}/>
+        {pieces.map(([id, ghost, draw]) => <g key={id} className={`portrait-piece piece-${id}`} data-on={done.includes(id) || undefined} clipPath={id === 'contact' ? 'url(#portrait-foot)' : undefined}>
+            <path className="portrait-ghost" d={ghost}/>
+            <g className="portrait-paper">{draw(subject)}</g>
+        </g>)}
+        {cheer && <Confetti x={160} y={120}/>}
+    </svg>;
+}
+
+/** The application as a letter: who it is from, then the answers, then the signature. `written` is how many of the three are there. */
+export function LetterArt({ written }: { written: number }) {
+    const lines = (all: string[], opacity = .45) => all.map((d, i) => <g key={d} style={{ '--i': i } as CSSProperties}><Print d={d} width={5} opacity={opacity} className="letter-line"/></g>);
+    return <svg className="paper-art letter-art" viewBox="0 0 320 262" data-written={written} aria-hidden="true" focusable="false">
+        <g transform="rotate(5 160 130)"><Cut d={box(78, 26, 168, 216, 5)} fill={shade} lift={2}/></g>
+        <g transform="rotate(-3 160 130)">
+            <Cut d={box(76, 22, 168, 216, 5)} fill={cream} lift={3}/>
+            <g className="letter-part" data-on={written > 0 || undefined}>
+                <path d={box(92, 40, 48, 54, 4)} fill={sky}/><path d="M97 94C98 80 106 76 116 76S134 80 135 94Z" fill={teal}/><path d={disc(116, 63, 11)} fill={skin}/><path d="M104 64C102 48 130 48 128 64C122 63 118 60 116 57C113 61 109 63 104 64Z" fill={ink}/>
+                {lines(['M154 50h66', 'M154 66h48', 'M154 82h58'])}
+            </g>
+            <g className="letter-part" data-on={written > 1 || undefined}>{lines(['M94 118h130', 'M94 134h120', 'M94 150h130', 'M94 166h76'])}</g>
+            <g className="letter-part" data-on={written > 2 || undefined}>
+                <g className="letter-seal"><Cut d={disc(112, 208, 16)} fill={coral} lift={1}/><Print d="M105 208l5 5.500 9-11" color={cream} width={3.600}/></g>
+                <Print d="M150 214C158 192 168 192 164 208S176 216 182 204S194 200 194 210S208 212 224 200" width={3.600} className="letter-line"/>
+            </g>
+        </g>
+        <g className="letter-pencil"><g transform="rotate(28)">
+            <Cut d="M0 0L-7 -18H7Z" fill={cream} lift={1}/><path d="M0 0L-2.800 -7H2.800Z" fill={ink}/>
+            <Cut d={box(-7, -86, 14, 68)} fill={gold} lift={1.600}/><path d={box(-7, -96, 14, 10, 3)} fill={pink}/>
+        </g></g>
+    </svg>;
+}
+
+/** Where things stand on the two boards: the school's corner and size, and the size of the letter. */
+const sendBoards: Record<FlightLayout, { size: [number, number]; school: string; letter: number; door: [number, number] }> = {
+    wide: { size: [720, 320], school: 'translate(336 40)', letter: 1, door: [604, 190] },
+    tall: { size: [320, 326], school: 'translate(76 156) scale(.62)', letter: .72, door: [242, 240] },
+};
+/** The letter folds into a plane, flies around once and lands at the school, whose windows light up. Drawn for a wide board
+ *  and for a phone's; the stylesheet shows one. The finished picture is what is left when nothing moves. */
+export function SendScene() {
+    return <div className="send-scene" aria-hidden="true">{(['wide', 'tall'] as const).map(layout => {
+        const { size: [width, height], school, letter, door } = sendBoards[layout], start = flightAt(0, layout), end = flightAt(1, layout);
+        const trail = flightTrail(layout);
+        return <svg key={layout} className={`paper-art send-board is-${layout}`} viewBox={`0 0 ${width} ${height}`} focusable="false">
+            <style>{flightKeyframes(layout)}</style>
+            <mask id={`trail-${layout}`} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}><path className="send-trail" style={{ animationName: `trail-${layout}` }} d={trail} pathLength={1} fill="none" stroke="#fff" strokeWidth="14"/></mask>
+            <path d={trail} mask={`url(#trail-${layout})`} fill="none" stroke="var(--gold-on-board)" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 10"/>
+            <g transform={school}><PaperSchool/></g>
+            <g transform={`translate(${start.x} ${start.y}) scale(${letter})`}><g className="send-letter" style={{ '--nose': `${start.angle + 90}deg` } as CSSProperties}>
+                <Cut d="M0 -58L46 -12V58H-46V-12Z" fill={cream} lift={2}/>
+                <g className="send-ink"><Print d="M-30 -4h60M-30 10h60M-30 24h44" width={4} opacity={.4}/><path d={disc(-22, 42, 7)} fill={coral}/></g>
+                <g className="send-flap is-left"><path d="M0 -58H-46V-12Z" fill={cream}/><path className="send-shade" d="M0 -58H-46V-12Z" fill={ink}/></g>
+                <g className="send-flap is-right"><path d="M0 -58H46V-12Z" fill={cream}/><path className="send-shade" d="M0 -58H46V-12Z" fill={ink}/></g>
+            </g></g>
+            <g className="send-plane" style={{ transform: `translate(${end.x}px,${end.y}px) rotate(${end.angle}deg)`, animationName: `fly-${layout}` }}><g transform={`scale(${letter})`}><g className="send-wings">
+                <Cut d="M52 0L-40 -30L-22 -4Z" fill={cream} lift={1.6}/>
+                <path d="M52 0L-22 -4L-28 18Z" fill={shade}/>
+                <Cut d="M52 0L-28 6L-46 26Z" fill={cream} lift={1.6}/>
+            </g></g></g>
+            <Confetti x={door[0]} y={door[1]}/>
+        </svg>;
+    })}</div>;
 }
