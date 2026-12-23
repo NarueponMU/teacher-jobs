@@ -3,8 +3,10 @@ import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useS
 import type { CSSProperties, ChangeEvent, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, ChevronDown, LoaderCircle, MapPin, Megaphone, Search, SearchX, X } from 'lucide-react';
+import { ArrowRight, LoaderCircle, MapPin, Megaphone, Search, SearchX, X } from 'lucide-react';
 import { clearedFilters } from '@/lib/job-search';
+import { provinceAliases } from '@/messages/th';
+import { Combobox } from './combobox';
 
 type Params = Record<string, string>;
 type Changes = Record<string, string | undefined>;
@@ -191,14 +193,11 @@ export function LiveSearchBar({ action, label, queryLabel, placeholder, province
                     : <kbd className="console-kbd" aria-hidden="true">/</kbd>}
             </div>
             <div className="console-field">
-                <select id="search-province" name="province" value={params.province ?? ''}
-                    onChange={event => update({ province: event.target.value || undefined })}>
-                    <option value="">ทุกจังหวัด</option>
-                    {provinces.map(province => <option key={province}>{province}</option>)}
-                </select>
+                <Combobox id="search-province" name="province" noun="จังหวัด" emptyOption="ทุกจังหวัด" placeholder="พิมพ์จังหวัด" flip
+                    options={provinces} aliases={provinceAliases} value={params.province ?? ''}
+                    onChange={province => update({ province: province || undefined })}/>
                 <label htmlFor="search-province">จังหวัด</label>
                 <MapPin className="console-icon" size={20} aria-hidden="true"/>
-                <ChevronDown className="console-chevron" size={18} aria-hidden="true"/>
             </div>
         </div>
         <div className="console-meta">
@@ -212,6 +211,8 @@ export function LiveSearchBar({ action, label, queryLabel, placeholder, province
             </div>}
             {children}
         </div>
+        {/* With two text fields, a browser submits on Enter only if the form has a submit button. */}
+        <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">{label}</button>
         <noscript><button type="submit" className="btn console-submit">{label}</button></noscript>
     </form>;
 }

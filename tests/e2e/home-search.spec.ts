@@ -8,7 +8,7 @@ test('the homepage search is the one from the jobs page, without a button', asyn
     await page.goto('/');
     const search = page.getByRole('search', { name: 'ค้นหางาน' });
     await expect(search.getByLabel('คำค้น')).toBeVisible();
-    await expect(search.getByLabel('จังหวัด')).toBeVisible();
+    await expect(search.getByRole('combobox', { name: 'จังหวัด' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'ค้นหางาน', exact: true })).toHaveCount(0);
 });
 
@@ -30,7 +30,8 @@ test('typing shows the matching openings on the laptop, as many as the jobs page
 test('Enter opens the jobs page with both fields, and Back keeps the search', async ({ page }) => {
     await page.goto('/');
     await expect(async () => {
-        await page.locator('#search-province').selectOption('กรุงเทพมหานคร');
+        await page.locator('#search-province').fill('กรุงเทพมหานคร');
+        await page.locator('#search-province').press('Enter');
         await expect(page).toHaveURL(/\/\?province=/, { timeout: 3000 });
     }).toPass();
     await page.locator('#search-q').fill('ครู');
