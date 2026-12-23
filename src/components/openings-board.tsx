@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight, Baby, BookOpen, Calculator, Compass, FlaskConical, Globe, Hammer, HandHeart, Heart, Languages, Monitor, Music, Palette } from 'lucide-react';
+import { FoundProfileArt, SubjectArt } from './paper-art';
 import { ButtonLink, JobCard, SectionHeading } from './ui';
 import type { JobView, Profile, Subject } from '@/lib/types';
 
@@ -20,9 +21,9 @@ const quickFilters = [
 ];
 const nth = (index: number) => ({ '--i': index }) as CSSProperties;
 
-function SubjectIcon({ id, size }: { id: string; size: number }) {
+function SubjectIcon({ id }: { id: string }) {
     const Icon = subjectIcons[id] ?? BookOpen;
-    return <Icon size={size} aria-hidden="true"/>;
+    return <Icon size={20} aria-hidden="true"/>;
 }
 
 /** The newest openings as notes on the chalkboard, each on its subject's coloured paper. */
@@ -50,7 +51,7 @@ export function OpeningsBoard({ jobs, profile = null, saved = [], loggedIn = fal
                 <ul className="board-notes">
                     {jobs.slice(0, 6).map((job, index) => <li key={job.id} className="note" data-subject={job.subject_id} style={nth(index)}>
                         <JobCard job={job} profile={profile} saved={saved.includes(job.id)} loggedIn={loggedIn}
-                            subjectLine={<p className="note-subject"><SubjectIcon id={job.subject_id} size={20}/>{shortSubjectName(job.subject_name)}</p>}/>
+                            subjectLine={<p className="note-subject"><SubjectIcon id={job.subject_id}/>{shortSubjectName(job.subject_name)}</p>}/>
                     </li>)}
                 </ul>
             </> : <OpenNote loggedIn={loggedIn}/>}
@@ -61,9 +62,7 @@ export function OpeningsBoard({ jobs, profile = null, saved = [], loggedIn = fal
 /** What the board says while nothing is open: the one thing a teacher can do today that a school will see. */
 function OpenNote({ loggedIn }: { loggedIn: boolean }) {
     return <div className="note open-note" style={nth(0)}>
-        <div className="open-note-art" aria-hidden="true">
-            {['science', 'art', 'math'].map((id, index) => <span key={id} data-subject={id} style={nth(index)}><SubjectIcon id={id} size={34}/></span>)}
-        </div>
+        <div className="open-note-art"><FoundProfileArt/></div>
         <div className="open-note-text">
             <h3>ให้โรงเรียนเป็นฝ่ายเจอคุณ</h3>
             <p>สร้างโปรไฟล์แล้วอนุญาตให้ค้นพบ โรงเรียนที่ผ่านการยืนยันจะเห็นความเชี่ยวชาญและจังหวัดของคุณ<span className="nowrap">ระหว่างรอประกาศใหม่</span></p>
@@ -75,6 +74,7 @@ function OpenNote({ loggedIn }: { loggedIn: boolean }) {
     </div>;
 }
 
+/** A paper pocket for each subject, with the things its teacher uses standing in it. */
 export function SubjectIndex({ subjects, jobs }: { subjects: Subject[]; jobs: JobView[] }): ReactNode {
     return <section className="container content-section home-subjects">
         <SectionHeading title="ค้นหาตามกลุ่มสาระ"/>
@@ -86,9 +86,11 @@ export function SubjectIndex({ subjects, jobs }: { subjects: Subject[]; jobs: Jo
                 const count = jobs.filter(job => job.subject_id === id).length;
                 return <li key={id} data-subject={id}>
                     <Link href={'/jobs?subject=' + id}>
-                        <span className="subject-index-icon"><SubjectIcon id={id} size={44}/></span>
-                        <span className="subject-index-name">{shortSubjectName(subject.name)}</span>
-                        {jobs.length > 0 && <span className="subject-index-count">{count ? `${count} ตำแหน่ง` : 'ยังไม่มีตำแหน่ง'}</span>}
+                        <span className="subject-index-art"><SubjectArt id={id}/></span>
+                        <span className="subject-index-pocket">
+                            <span className="subject-index-name">{shortSubjectName(subject.name)}</span>
+                            {jobs.length > 0 && <span className="subject-index-count">{count ? `${count} ตำแหน่ง` : 'ยังไม่มีตำแหน่ง'}</span>}
+                        </span>
                     </Link>
                 </li>;
             })}

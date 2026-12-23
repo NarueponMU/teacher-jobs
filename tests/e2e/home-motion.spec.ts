@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test('homepage heading reads as one sentence and its chalk tick is decorative', async ({ page }) => {
     await page.goto('/');
@@ -10,7 +10,7 @@ test('homepage heading reads as one sentence and its chalk tick is decorative', 
 });
 
 /** How much taller the hero is than its visible frame: the extra scroll the desktop dive adds. */
-async function heroExtraHeight(page: import('@playwright/test').Page) {
+async function heroExtraHeight(page: Page) {
     return page.evaluate(() => {
         const hero = document.querySelector('.home-hero')!.getBoundingClientRect().height;
         const frame = document.querySelector('.home-hero-inner')!.getBoundingClientRect().height;
@@ -68,7 +68,7 @@ test('the dive hands over to the job list in place', async ({ page }) => {
         await expect.poll(() => note.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
 });
 
-const opacityOf = (page: import('@playwright/test').Page, selector: string) =>
+const opacityOf = (page: Page, selector: string) =>
     page.evaluate(s => getComputedStyle(document.querySelector(s)!).opacity, selector);
 
 test('homepage cards wait below the fold until they scroll in', async ({ page }) => {
@@ -80,12 +80,18 @@ test('homepage cards wait below the fold until they scroll in', async ({ page })
     await expect.poll(() => opacityOf(page, lastCard)).toBe('1');
 });
 
+/** Subjects whose picture has not finished rising out of its pocket. */
+const sunkenPictures = (page: Page) => page.locator('.subject-index li').evaluateAll(tiles => tiles
+    .filter(tile => ![...tile.querySelectorAll('.paper-art > g')].length || [...tile.querySelectorAll('.paper-art > g')].some(part => !['none', '0px'].includes(getComputedStyle(part).translate)))
+    .map(tile => tile.getAttribute('data-subject')));
+
 test('reduced motion shows every homepage section without waiting', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    for (const selector of ['.home-jobs .note:last-child', '.home-subjects .subject-index-icon', '.schools-section .verified svg'])
+    for (const selector of ['.home-jobs .note:last-child', '.schools-section .verified svg'])
         expect(await opacityOf(page, selector), selector).toBe('1');
+    expect(await sunkenPictures(page)).toEqual([]);
 });
 
 test('every homepage section is fully visible once scrolled past', async ({ page }) => {
@@ -95,8 +101,16 @@ test('every homepage section is fully visible once scrolled past', async ({ page
         await page.evaluate(top => window.scrollTo(0, top), y);
         await page.waitForTimeout(30);
     }
-    for (const selector of ['.home-jobs .note', '.home-subjects .subject-index-icon', '.schools-section .verified svg', '.schools-section .school-card'])
+    for (const selector of ['.home-jobs .note', '.schools-section .verified svg', '.schools-section .school-card'])
         await expect.poll(() => opacityOf(page, selector), selector).toBe('1');
+    await expect.poll(() => sunkenPictures(page)).toEqual([]);
+});
+
+test('a subject picture is complete as soon as its whole tile is on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1100 });
+    await page.goto('/');
+    await page.locator('.subject-index').evaluate(el => window.scrollTo(0, el.getBoundingClientRect().bottom + scrollY - innerHeight + 1));
+    await expect.poll(() => sunkenPictures(page)).toEqual([]);
 });
 
 test('keyboard focus in the openings is never hidden behind the hero', async ({ page }) => {
@@ -104,13 +118,13 @@ test('keyboard focus in the openings is never hidden behind the hero', async ({ 
     await page.goto('/');
     await page.locator('.mb-more').focus();
     await page.keyboard.press('Tab');
-    const focused = await page.evaluate(() => {
+    const focused = () => page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
         const box = el.getBoundingClientRect();
         const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
         return { inJobs: !!el.closest('.home-jobs'), onTop: !!top && (top === el || el.contains(top)) };
     });
-    expect(focused.inJobs).toBe(true);
-    expect(focused.onTop).toBe(true);
+    // With nothing open the first link is further down, and the page takes a moment to scroll to it.
+    await expect.poll(focused).toEqual({ inJobs: true, onTop: true });
     expect(await opacityOf(page, '.home-jobs .note')).toBe('1');
 });
