@@ -3319,7 +3319,8 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 /* The search is the /jobs console. The line under it says what it found and is the way to the full results. */
 .home-hero .job-console-form { margin-top: 32px; }
 .home-hero .job-console { grid-template-columns: minmax(0, 1fr) minmax(170px, 34%); }
-.home-hero .console-field select { padding-inline-end: 40px; }
+.home-hero .console-field .combo input { padding-inline-end: 40px; }
+.home-hero .console-field .combo-toggle { width: 40px; }
 .home-hero .console-meta { margin-top: 8px; gap: 8px; }
 .search-handoff { order: -1; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 44px; color: var(--on-board-muted); font-size: 16px; }
 .search-handoff a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--gold-on-board); font-weight: 650; text-underline-offset: 5px; }
@@ -3923,7 +3924,7 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   width: 1px;
   background: var(--border);
 }
-.console-field :is(input, select) {
+.console-field input {
   display: block;
   width: 100%;
   min-width: 0;
@@ -3940,19 +3941,14 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   caret-color: var(--green);
   transition: background-color .15s ease, box-shadow .15s ease;
 }
-.console-field select {
-  appearance: none;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
 .console-field input::placeholder {
   color: var(--muted);
   font-weight: 400;
   opacity: 1;
 }
 .console-field input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
-.console-field :is(input, select):hover { background: #f2f6f3; }
-.console-field :is(input, select):focus {
+.console-field input:hover { background: #f2f6f3; }
+.console-field input:focus {
   outline: none;
   background: #f2f6f3;
   box-shadow: inset 0 0 0 2px var(--green);
@@ -3967,17 +3963,37 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   line-height: 1.3;
   pointer-events: none;
 }
-.console-field :is(input, select):focus ~ label { color: var(--green); }
-.console-icon,
-.console-chevron {
+.console-field :is(input:focus, .combo:focus-within) ~ label { color: var(--green); }
+.console-icon {
   position: absolute;
   top: 50%;
   translate: 0 -50%;
+  inset-inline-start: 18px;
   color: var(--green-mid);
   pointer-events: none;
 }
-.console-icon { inset-inline-start: 18px; }
-.console-chevron { inset-inline-end: 18px; }
+/* The province: "ทุกจังหวัด" is the choice in force, not a hint, so it reads like a chosen one. */
+.console-field .combo input {
+  padding-inline-end: 48px;
+  text-overflow: ellipsis;
+}
+.console-field .combo:not([data-open]) input::placeholder { color: var(--ink); font-weight: 500; }
+.console-field .combo-toggle {
+  width: 48px;
+  border-radius: 0 14px 14px 0;
+  color: var(--green-mid);
+}
+.console-field .combo-popup {
+  left: auto;
+  width: max(100%, 15rem);
+}
+/* The boards clip what leaves them. While the list is open it may hang below, over what follows. */
+:is(.job-search-hero, .home-hero):has(.combo[data-open]) {
+  position: relative;
+  z-index: 3;
+  overflow: clip visible;
+}
+.home-hero-copy:has(.combo[data-open]) { z-index: 1; }
 .console-clear {
   position: absolute;
   top: 50%;
@@ -4358,7 +4374,7 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
     width: auto;
     height: 1px;
   }
-  .console-field :is(input, select) {
+  .console-field input {
     height: 62px;
     padding-top: 26px;
     font-size: 16px;
@@ -5024,6 +5040,11 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   animation: combo-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   /* Room below when the page scrolls the list into view, measured mid-animation. */
   scroll-margin-bottom: 16px;
+}
+.combo-popup[data-above] {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom;
 }
 .combo-popup[hidden] { display: none; }
 .combo-popup ul {

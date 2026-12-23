@@ -10,11 +10,12 @@ import { getProfile, getJob, getFields, getApplication, listJobs, applicationNot
 import { demoPdf } from '../scripts/pdf-fixture.ts';
 import type { User } from '../src/lib/types.ts';
 import { profile as exampleProfile } from './fixtures.ts';
-process.env.DATABASE_DRIVER = 'sqlite';
-process.env.SQLITE_PATH = `.data/test-${process.pid}.sqlite`;
+import { testDatabase } from './test-database.ts';
+const database = testDatabase(process.env);
+Object.assign(process.env, database);
 process.env.PRIVATE_DOCUMENT_DIR = `.data/test-documents-${process.pid}`;
 const client = '203.0.113.10';
-test('database-backed end-to-end recruitment services', async (t) => {
+test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVER})`, async (t) => {
     try {
         for (const name of (await readdir('database/migrations')).filter(n => n.endsWith('.sql')).sort())
             for (const statement of (await readFile('database/migrations/' + name, 'utf8')).split(';').map(s => s.trim()).filter(Boolean))
@@ -41,6 +42,25 @@ test('database-backed end-to-end recruitment services', async (t) => {
         await t.test('registration, lowercased login, opaque session and suspended account checks', async () => { const result = await login({ email: 'TEACHER@EXAMPLE.TEST', password: 'TeacherPassword123' }, client); assert.equal(result.user?.id, teacher.id); assert.equal((await sessionUser(result.token))?.id, teacher.id); assert.equal(await sessionUser('invalid'), null); await assert.rejects(login({ email: teacher.email, password: 'incorrect' }, client), /ไม่ถูกต้อง/); await query('UPDATE users SET active=0 WHERE id=$1', [teacher.id]); assert.equal(await sessionUser(result.token), null); await query('UPDATE users SET active=1 WHERE id=$1', [teacher.id]); await assert.rejects(register({ name: 'Duplicate', email: teacher.email, password: 'TeacherPassword123', role: 'TEACHER', consent: true }, client), /ถูกใช้งานแล้ว/); });
         await t.test('unverified schools can draft but cannot publish', async () => { assert.equal((await getJob(jobId))?.status, 'DRAFT'); await assert.rejects(setJobStatus(schoolUser, jobId, 'PUBLISHED'), /ยืนยัน/); assert.equal((await listJobs()).length, 0); });
         await t.test('school verification PDF is private and approval enables publishing', async () => { const doc = await uploadDocument(schoolUser, new File([new Uint8Array(demoPdf())], 'evidence.pdf', { type: 'application/pdf' })); await assert.rejects(downloadDocument(teacher, doc.id), /ไม่พบเอกสาร/); await submitVerification(schoolUser, schoolId, doc.id, 'เอกสารสมมติสำหรับทดสอบ'); assert.ok((await downloadDocument(admin, doc.id)).bytes.length > 0); await adminAction(admin, { id: schoolId, action: 'verify' }); await setJobStatus(schoolUser, jobId, 'PUBLISHED'); assert.equal((await listJobs()).length, 1); });
+        await t.test('the search text finds a job by any words about it', async () => {
+            const found = async (q: string) => (await listJobs({ q })).length;
+            for (const q of ['คณิตศาสตร์', 'กรุงเทพมหานคร', 'กทม.', 'บางนา', 'ประถม', 'ครู คณิตศาสตร์', 'ครูคณิตกรุงเทพ', 'ทดสอบสมมติ คณิต', 'MATH'])
+                assert.equal(await found(q), 1, q);
+            for (const q of ['เชียงใหม่', 'คณิตศาสตร์ เชียงใหม่', 'ครูอังกฤษ', '%', '_', '!', "'"])
+                assert.equal(await found(q), 0, q);
+        });
+        await t.test('sorting by salary puts the best paid first and jobs without a stated salary last', async () => {
+            const posts = [['ไม่ระบุ', null, null], ['ถึง 30000', 20000, 30000], ['ถึง 50000', 20000, 50000]] as const;
+            const ids: string[] = [];
+            for (const [title, salary_min, salary_max] of posts) {
+                ids.push(await saveJob(schoolUser, { ...jobData, title, salary_min, salary_max }));
+                await setJobStatus(schoolUser, ids.at(-1)!, 'PUBLISHED');
+            }
+            const order = (await listJobs({ sort: 'salary' })).filter(job => ids.includes(job.id)).map(job => job.title);
+            for (const jobId of ids)
+                await setJobStatus(schoolUser, jobId, 'CLOSED');
+            assert.deepEqual(order, ['ถึง 50000', 'ถึง 30000', 'ไม่ระบุ']);
+        });
         await t.test('archiving an unpublished draft never gives it a public publication timestamp', async () => { const draftId = await saveJob(schoolUser, { ...jobData, title: 'Private draft' }); await setJobStatus(schoolUser, draftId, 'ARCHIVED'); assert.equal((await getJob(draftId))?.published_at, null); });
         await t.test('live job requirements and form versions are immutable', async () => { await assert.rejects(saveJob(schoolUser, { ...jobData, title: 'Changed' }, jobId), /ฉบับร่าง/); const job = await getJob(jobId); assert.equal((await getFields(job!.form_version_id))[0].label, 'ทำไมจึงสนใจ?'); });
         await t.test('required answers, current form version and minimum profile are validated', async () => { const job = (await getJob(jobId))!; await assert.rejects(applyToJob(teacher, { job_id: jobId, form_version_id: job.form_version_id, answers: {}, consent: true }), /กรุณาตอบ/); await assert.rejects(applyToJob(teacher, { job_id: jobId, form_version_id: 'stale-version', answers: { motivation: 'test' }, consent: true }), /แบบฟอร์ม/); await saveProfile(teacher, { ...profileInput, university: '' }); await assert.rejects(applyToJob(teacher, { job_id: jobId, form_version_id: job.form_version_id, answers: { motivation: 'test' }, consent: true }), /ประวัติการศึกษา/); await saveProfile(teacher, profileInput); });
@@ -91,8 +111,8 @@ test('database-backed end-to-end recruitment services', async (t) => {
     }
     finally {
         await closeDatabase();
-        for (const suffix of ['', '-wal', '-shm'])
-            await rm(process.env.SQLITE_PATH + suffix, { force: true });
+        for (const suffix of database.SQLITE_PATH ? ['', '-wal', '-shm'] : [])
+            await rm(database.SQLITE_PATH + suffix, { force: true });
         await rm(process.env.PRIVATE_DOCUMENT_DIR!, { force: true, recursive: true });
     }
 });

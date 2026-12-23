@@ -88,3 +88,10 @@ jobs:
             echo "::error::A second migration run applied files again."
             exit 1
           fi
+      # The other job runs these on SQLite, which sorts empty values and locks rows differently.
+      - name: Database tests on PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/teachmatch_test
+        run: |
+          psql "$DATABASE_URL" -c 'CREATE DATABASE teachmatch_test'
+          npm test

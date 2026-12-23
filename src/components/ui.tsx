@@ -3,6 +3,7 @@ import { ArrowRight, Check, GraduationCap, MapPin, ShieldCheck, BriefcaseBusines
 import type { ReactNode } from 'react';
 import type { JobView, School, Profile } from '@/lib/types';
 import { salary, daysLeft } from '@/lib/format';
+import { markedParts } from '@/lib/search-terms';
 import { matchJob } from '@/services/matching';
 import { SaveButton } from './actions';
 export function Brand({ inverse = false }: {
@@ -57,26 +58,14 @@ export function StatCard({ label, value, icon, detail }: {
     icon?: ReactNode;
     detail?: string;
 }) { return <div className="stat-card">{icon && <span className="stat-icon" aria-hidden="true">{icon}</span>}<strong>{value}</strong><span className="stat-label">{label}</span>{detail && <small className="muted">{detail}</small>}</div>; }
-/** Marks every case-insensitive occurrence of `query` in `text`, the same match the job search runs. */
+/** The text with the words a search matched marked. */
 export function Highlight({ text, query }: {
     text: string;
     query?: string;
 }) {
-    const needle = query?.trim().toLowerCase();
-    if (!needle)
+    if (!query?.trim())
         return text;
-    const haystack = text.toLowerCase();
-    const parts: ReactNode[] = [];
-    let start = 0;
-    for (let found = haystack.indexOf(needle); found !== -1; found = haystack.indexOf(needle, start)) {
-        if (found > start)
-            parts.push(text.slice(start, found));
-        parts.push(<mark key={found}>{text.slice(found, found + needle.length)}</mark>);
-        start = found + needle.length;
-    }
-    if (start < text.length)
-        parts.push(text.slice(start));
-    return parts;
+    return markedParts(text, query).map((part, index) => part.marked ? <mark key={index}>{part.text}</mark> : part.text);
 }
 export function JobCard({ job, profile = null, saved = false, loggedIn = false, highlight, subjectLine }: {
     job: JobView;
@@ -90,6 +79,8 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false, 
     const match = matchJob(profile, job);
     const remaining = daysLeft(job.closes_at);
     const pay = salary(job.salary_min, job.salary_max);
+    // The card leaves the level out, unless it is part of why a search found the job.
+    const foundByLevel = Boolean(highlight) && markedParts(job.level, highlight!).some(part => part.marked);
     return <article className="job-card">
         {subjectLine}
         <div className="job-card-top">
@@ -98,9 +89,10 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false, 
             <SaveButton id={job.id} saved={saved} loggedIn={loggedIn}/>
         </div>
         <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link"><Highlight text={job.title} query={highlight}/></Link></h3>
-        <p className="job-location"><MapPin size={15} aria-hidden="true"/>{job.district}, {job.province}</p>
+        <p className="job-location"><MapPin size={15} aria-hidden="true"/><span><Highlight text={job.district} query={highlight}/>, <Highlight text={job.province} query={highlight}/></span></p>
         <p className="job-salary">{pay}{job.salary_min !== null && <small> / เดือน</small>}</p>
         <div className="job-tags"><span>{job.job_type}</span>{!subjectLine && <span><Highlight text={job.subject_name} query={highlight}/></span>}
+            {foundByLevel && <span><Highlight text={job.level} query={highlight}/></span>}
             {job.min_years === 0 && <span className="new-teacher-tag">ยินดีรับครูจบใหม่</span>}
         </div>
         <div className="job-card-footer">

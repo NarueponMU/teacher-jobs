@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
@@ -13,12 +13,17 @@ type ComboboxProps = {
     /** What the list holds, e.g. "จังหวัด": names the toggle and the no-match message. */
     noun: string;
     placeholder?: string;
+    /** What choosing nothing means, e.g. "ทุกจังหวัด": shown until something is chosen, and first in the list. */
+    emptyOption?: string;
     required?: boolean;
     /** Other names people type for an option, e.g. กทม for กรุงเทพมหานคร. */
     aliases?: Readonly<Record<string, readonly string[]>>;
+    /** Where scrolling plays an animation: with no room below, open the list above the field instead of scrolling to it. */
+    flip?: boolean;
 };
 
-const fold = (text: string) => text.toLocaleLowerCase('th').replace(/\s+/g, '');
+/** Spaces and full stops do not count: "กทม." finds what "กทม" does. */
+const fold = (text: string) => text.toLocaleLowerCase('th').replace(/[\s.]+/g, '');
 
 /** Options matching what was typed: names that start with it first, then names that contain it. */
 function match(options: readonly string[], query: string, aliases: ComboboxProps['aliases']) {
@@ -46,7 +51,7 @@ function highlight(option: string, query: string): ReactNode {
  * A field you can type into or open as a list: typing narrows the list, and only an
  * option from it can be kept (WAI-ARIA combobox with list autocomplete).
  */
-export function Combobox({ id, name, options, value, onChange, noun, placeholder, required, aliases }: ComboboxProps) {
+export function Combobox({ id, name, options, value, onChange, noun, placeholder, emptyOption, required, aliases, flip }: ComboboxProps) {
     const listId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
@@ -58,7 +63,20 @@ export function Combobox({ id, name, options, value, onChange, noun, placeholder
     const [active, setActive] = useState(-1);
 
     const shown = text === null ? [...options] : match(options, text, aliases);
+    if (emptyOption && fold(emptyOption).startsWith(fold(text ?? ''))) shown.unshift(emptyOption);
+    const chosen = value || emptyOption;
     const activeOption = open ? shown[active] : undefined;
+
+    // Before the effect below, which scrolls only to a list that opens downwards.
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        const field = inputRef.current;
+        if (!open || !flip || !list?.parentElement || !field) return;
+        const { top, bottom } = field.getBoundingClientRect();
+        // The tallest the list gets, so it does not change sides while someone types.
+        const room = parseFloat(getComputedStyle(list).maxHeight) + 24;
+        list.parentElement.toggleAttribute('data-above', innerHeight - bottom < room && top > room);
+    }, [open, flip]);
 
     useEffect(() => {
         if (!open) return;
@@ -74,21 +92,25 @@ export function Combobox({ id, name, options, value, onChange, noun, placeholder
             else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 4;
         }
         // Bring the whole list on screen; on a phone it can open below the fold.
-        list.parentElement?.scrollIntoView({ block: 'nearest' });
+        if (!list.parentElement?.hasAttribute('data-above')) list.parentElement?.scrollIntoView({ block: 'nearest' });
     }, [open, active]);
 
     function show(start: 'chosen' | 'first' | 'last') {
-        const chosen = shown.indexOf(value);
+        const at = shown.findIndex(option => option === chosen);
         setOpen(true);
-        setActive(chosen >= 0 ? chosen : start === 'last' ? shown.length - 1 : start === 'first' ? 0 : -1);
+        setActive(at >= 0 ? at : start === 'last' ? shown.length - 1 : start === 'first' ? 0 : -1);
     }
     function close() {
         setOpen(false);
         setText(null);
         setActive(-1);
     }
+    function choose(option: string) {
+        const next = option === emptyOption ? '' : option;
+        if (next !== value) onChange(next);
+    }
     function commit(option: string) {
-        onChange(option);
+        choose(option);
         close();
     }
     /** On leaving the field, keep only an option: an exact name, the one match left, or nothing. */
@@ -133,7 +155,7 @@ export function Combobox({ id, name, options, value, onChange, noun, placeholder
             case 'Tab':
                 if (activeOption) {
                     committedByKey.current = true;
-                    onChange(activeOption);
+                    choose(activeOption);
                 }
         }
     }
@@ -152,7 +174,7 @@ export function Combobox({ id, name, options, value, onChange, noun, placeholder
             autoComplete="off"
             spellCheck={false}
             required={required}
-            placeholder={placeholder}
+            placeholder={open ? placeholder : emptyOption ?? placeholder}
             value={text ?? value}
             onChange={event => {
                 setText(event.target.value);
@@ -196,13 +218,13 @@ export function Combobox({ id, name, options, value, onChange, noun, placeholder
                     role="option"
                     data-index={index}
                     aria-selected={index === active}
-                    data-chosen={option === value || undefined}
+                    data-chosen={option === chosen || undefined}
                     onMouseDown={event => event.preventDefault()}
                     onMouseMove={() => { if (index !== active) setActive(index); }}
                     onClick={() => commit(option)}
                 >
                     <span>{highlight(option, text ?? '')}</span>
-                    {option === value && <Check size={16} aria-hidden="true"/>}
+                    {option === chosen && <Check size={16} aria-hidden="true"/>}
                 </li>)}
             </ul>
             {!shown.length && <p className="combo-empty">
