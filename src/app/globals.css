@@ -3446,6 +3446,10 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 [data-subject='special'] { --sub: #f0e1f2; --sub-ink: #5f2f6a; }
 [data-subject='guidance'] { --sub: #e2efd9; --sub-ink: #2f5420; }
 
+/* Cut-paper pictures (paper-art.tsx). Shadows and dark marks are the ink of whatever paper they stand on. */
+.paper-art { --art-cream: #fffaf0; --art-gold: #f4b942; --art-coral: #ee7a5c; --art-pink: #e679b6; --art-violet: #9478dc; --art-blue: #5593de; --art-sky: #56b6d6; --art-teal: #34ab92; --art-olive: #9ab23f; display: block; width: 100%; height: auto; overflow: visible; }
+.paper-art > g { transform-box: fill-box; transform-origin: 50% 100%; }
+
 /* The openings are notes pinned to the chalkboard. */
 .notice-board { overflow-x: clip; padding: clamp(18px, 3vw, 36px); border: 6px solid #b08d55; border-radius: var(--r-lg); background: radial-gradient(ellipse at 22% 0, #235646, transparent 60%), var(--board); color: #fff; box-shadow: inset 0 0 0 1px #0f332866, 0 24px 48px -28px #0f332899; }
 .notice-board > nav, .board-head { margin-bottom: 20px; }
@@ -3478,22 +3482,22 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 
 /* Nothing open: one wide note, with blank notes waiting for their subjects beside the text. */
 .open-note { --tilt: -.4deg; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: clamp(20px, 4vw, 56px); padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 56px); border-radius: 6px; background: #fbebb8; color: #4a3700; box-shadow: 0 16px 28px -18px #000000b3; }
-.open-note-art { display: flex; justify-content: center; }
-.open-note-art span { display: grid; place-items: center; width: clamp(88px, 11vw, 132px); aspect-ratio: .86; border-radius: 5px; background: var(--sub); color: var(--sub-ink); box-shadow: 0 10px 18px -10px #4a370080; rotate: calc((var(--i) - 1) * 7deg); translate: 0 calc((var(--i) - 1) * (var(--i) - 1) * 10px); }
-.open-note-art span + span { margin-inline-start: -14px; }
-.open-note-art span:nth-child(2) { z-index: 1; }
-.open-note-art svg { width: 38%; height: auto; }
+.open-note-art { width: 100%; max-width: 420px; margin-inline: auto; }
 .open-note h3 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.4; text-wrap: balance; }
 .open-note p { margin-top: 8px; max-width: 46ch; font-size: 16px; line-height: 1.7; }
 .open-note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 20px; }
 .open-note-actions .text-link { min-height: 44px; color: #4a3700; }
 
 .subject-index { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.subject-index a { display: grid; grid-template-rows: 1fr auto auto; height: 100%; padding: 0 20px 18px; border-radius: var(--r-md); background: var(--sub); color: var(--sub-ink); transition: translate .3s cubic-bezier(.16, 1, .3, 1), box-shadow .3s ease; }
+.subject-index a { display: grid; grid-template-rows: 1fr auto; height: 100%; overflow: clip; border-radius: var(--r-md); background: var(--sub); color: var(--sub-ink); transition: translate .3s cubic-bezier(.16, 1, .3, 1), box-shadow .3s ease; }
 .subject-index a:hover { translate: 0 -4px; box-shadow: 0 14px 24px -16px var(--sub-ink); }
-.subject-index-icon { display: grid; place-items: center; min-height: 116px; }
-.subject-index-icon svg { stroke-width: 1.6; transition: scale .35s cubic-bezier(.16, 1, .3, 1), rotate .35s cubic-bezier(.16, 1, .3, 1); }
-.subject-index a:hover svg { scale: 1.14; rotate: -6deg; }
+.subject-index-art { align-self: end; width: 100%; max-width: 292px; margin-inline: auto; padding: 14px 14px 0; }
+/* The pocket's front: a lighter sheet of the same paper, over the foot of the picture. */
+.subject-index-pocket { position: relative; display: grid; align-content: start; margin-top: -16px; padding: 12px 20px 16px; background: color-mix(in oklab, var(--sub) 45%, #fff); box-shadow: 0 -5px 12px -5px color-mix(in srgb, var(--sub-ink) 45%, transparent); }
+.subject-index .paper-art > g { transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
+.subject-index a:is(:hover, :focus-visible) .art-back { transform: translateY(-3px); }
+.subject-index a:is(:hover, :focus-visible) .art-front { transform: translateY(-7px); }
+.subject-index a:is(:hover, :focus-visible) .art-loose { transform: translate(3px, -12px) rotate(5deg); }
 .subject-index-name { font-size: 17px; font-weight: 650; }
 .subject-index-count { font-size: 14px; }
 
@@ -3623,10 +3627,16 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
     .note { animation-timeline: --home-hero; animation-range: contain calc(86% + var(--i) * 1.5%) exit calc(4% + var(--i) * 2%); }
     /* Focus can arrive before the hand-over does. */
     .home-jobs:focus-within .note { animation: none; }
+    .home-jobs .open-note-art .art-loose { animation-timeline: --home-hero; animation-range: contain 97% exit 16%; }
   }
-  /* A subject's icon pops as its tile comes in. The name and colour are there from the first pixel. */
+  /* A subject's things rise out of its pocket, the far ones first, and are all up once the whole tile is on screen. The name and colour are there from the first pixel. */
   .home-subjects .subject-index > li { view-timeline: --tile block; }
-  .home-subjects .subject-index-icon { animation: home-pop linear both; animation-timeline: --tile; animation-range: entry 10% entry 100%; }
+  .home-subjects .paper-art > g { animation: art-rise linear both; animation-timeline: --tile; animation-range: entry 10% entry 70%; }
+  .home-subjects .paper-art > .art-front { animation-range: entry 25% entry 85%; }
+  .home-subjects .paper-art > .art-loose { animation-range: entry 40% entry 100%; }
+  /* The school's glass travels to the teacher's profile. */
+  .open-note-art { view-timeline: --found block; }
+  .open-note-art .art-loose { animation: art-find linear both; animation-timeline: --found; animation-range: entry 60% cover 50%; }
 
   .schools-section .school-card .verified svg { animation: home-stamp linear both; animation-timeline: view(); animation-range: cover 20% cover 34%; }
 
@@ -3651,7 +3661,9 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   80% { rotate: calc(var(--tilt) - 1deg); }
 }
 @keyframes home-rise { from { opacity: 0; translate: 0 24px; } }
-@keyframes home-pop { from { opacity: 0; scale: .4; rotate: -12deg; } }
+/* In the picture's own units, so a small loose part starts as deep in the pocket as the big ones. */
+@keyframes art-rise { from { translate: 0 150px; } }
+@keyframes art-find { from { translate: 128px 34px; rotate: 16deg; } }
 @keyframes home-stamp { from { opacity: 0; scale: 2.2; rotate: -15deg; } }
 @keyframes home-sweep { from { translate: -100% 0; } to { translate: 100% 0; } }
 
@@ -3698,8 +3710,8 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   .home-hero .job-console-form { margin-top: 24px; }
   .home-hero .job-console { grid-template-columns: minmax(0, 1fr); }
   .subject-index { gap: 10px; }
-  .subject-index a { padding: 0 14px 14px; }
-  .subject-index-icon { min-height: 96px; }
+  .subject-index-art { padding: 10px 8px 0; }
+  .subject-index-pocket { margin-top: -11px; padding: 9px 14px 12px; }
   .subject-index-name { font-size: 15px; }
   .notice-board { padding: 18px 14px 20px; border-width: 4px; border-radius: var(--r-md); }
   .open-note { grid-template-columns: minmax(0, 1fr); padding: 32px 20px 24px; }
