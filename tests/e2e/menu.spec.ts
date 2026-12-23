@@ -157,6 +157,22 @@ test('a visitor on a phone has a full-screen menu', async ({ page }) => {
     await expect(mainMenu(page).first()).toBeVisible();
 });
 
+test('a page that arrives after the phone menu was opened stays behind it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/');
+    await page.getByRole('button', { name: 'เปิดเมนู' }).click();
+    // When the database is slow the page itself comes in under a menu opened over loading.tsx.
+    await page.evaluate(() => {
+        const late = document.createElement('main');
+        late.id = 'main-content';
+        late.className = 'late';
+        document.body.append(late);
+    });
+    await expect(page.locator('main.late')).toHaveJSProperty('inert', true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('main.late')).toHaveJSProperty('inert', false);
+});
+
 test('signed in on a phone, the dock holds the five entries and clears the page end', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page, 'teacher');
