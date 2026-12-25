@@ -10,12 +10,12 @@ export const stoodStill = (page: Page) => page.evaluate(() => new Promise<void>(
     const look = () => { frames = scrollY === last ? frames + 1 : 0; last = scrollY; if (frames < 12) requestAnimationFrame(look); else done(); };
     look();
 }));
-/** Scroll to a share (0 to 1) of the pinned story. */
-export async function scrollStory(page: Page, share: number) {
-    await page.evaluate(at => {
+/** Scroll to a share (0 to 1) of the pinned story, and so many pixels further. */
+export async function scrollStory(page: Page, share: number, further = 0) {
+    await page.evaluate(([at, further]) => {
         const box = document.querySelector('.fs-tour')!.getBoundingClientRect();
-        window.scrollTo({ top: window.scrollY + box.top + (box.height - window.innerHeight) * at, behavior: 'instant' });
-    }, share);
+        window.scrollTo({ top: window.scrollY + box.top + (box.height - window.innerHeight) * at + further, behavior: 'instant' });
+    }, [share, further]);
     await settled(page);
 }
 /** Put the middle of an element at a share of the window's height. */

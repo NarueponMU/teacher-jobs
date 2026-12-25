@@ -445,7 +445,8 @@ for (const [width, height] of small) test(`every scene is there when it is read 
         if (words === '5') expect(await opacityOf(total), 'total').toBe(1);
         expect(await opacityOf(morning), at).toBe(0);
     }
-    await scrollTo(page, page.locator('[data-words="6b"] h2'), .5);
+    // On a tablet the story is over, and its button gone, before this heading is halfway up.
+    await scrollTo(page, page.locator('[data-words="6b"] h2'), .72);
     expect(await opacityOf(morning)).toBe(1);
     expect(await contrast(page, morning)).toBeGreaterThanOrEqual(4.5);
 });
@@ -480,4 +481,39 @@ test('the opening ends without a seam', async ({ page }) => {
         }, strip);
         expect(step, `${width}x${height}`).toBeLessThanOrEqual(3);
     }
+});
+
+/* The end: the story's button leaves before the one of the closing section comes. */
+for (const [width, height, motion] of [[1470, 760], [1100, 600], [1920, 1000], [820, 1180], [844, 390], [390, 844], [360, 640], [1470, 760, 'reduce'], [390, 844, 'reduce']] as const) test(`one button at a time where the story ends, at ${width}x${height}${motion ? ' with reduced motion' : ''}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion ?? 'no-preference' });
+    await page.setViewportSize({ width, height });
+    await open(page, address);
+    await scrollStory(page, 1);
+    const end = await page.evaluate(() => scrollY), [story, closing] = [cta(page).first(), cta(page).last()];
+    expect(await opacityOf(story)).toBe(1);
+    const both: number[] = [], none: number[] = [];
+    for (let further = 0; further <= height; further += 20) {
+        await scrollStory(page, 1, further);
+        if (await page.evaluate(() => scrollY) < end + further - 1) break;
+        const seen = await Promise.all([story, closing].map(async button => await opacityOf(button) > .02 && await button.evaluate(el => { const box = el.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; })));
+        if (seen[0] && seen[1]) both.push(further);
+        if (!seen[0] && !seen[1] && await closing.evaluate(el => el.getBoundingClientRect().top >= innerHeight)) none.push(further);
+        // Gone for the eye is gone for the finger too.
+        if (!seen[0]) expect(await isClickable(story)).toBe(false);
+    }
+    expect(both, 'both on the screen').toEqual([]);
+    expect(none.length * 20, 'without any button').toBeLessThanOrEqual(120);
+});
+
+test('the story’s button comes back for a reader with a keyboard', async ({ page }) => {
+    await page.setViewportSize(wide);
+    await open(page, address);
+    await scrollStory(page, 1, 260);
+    expect(await opacityOf(cta(page).first())).toBe(0);
+    await cta(page).last().focus();
+    for (let presses = 0; presses < 8 && !await cta(page).first().evaluate(el => el === document.activeElement); presses++) {
+        await page.keyboard.press('Shift+Tab');
+        await expect.poll(() => opacityOf(page.locator(':focus'))).toBe(1);
+    }
+    await expect(cta(page).first()).toBeFocused();
 });
