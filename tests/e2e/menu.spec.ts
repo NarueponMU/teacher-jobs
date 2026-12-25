@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stoodStill } from './for-schools-tools';
 import { arrived, login, open, type Who } from './open';
 
 const entries: Record<Who, string[]> = {
@@ -106,6 +107,43 @@ test('the bar leaves on the way down, returns on the way up and for the keyboard
     await page.keyboard.press('Tab');
     await expect(mainMenu(page).getByRole('link').first()).toBeFocused();
     await expect.poll(() => barTop(page)).toBeGreaterThan(70);
+});
+
+for (const who of [null, 'teacher'] as const) for (const [width, height] of [[1470, 760], [390, 844]]) test(`the keyboard goes through the menu without moving the page: ${who ?? 'visitor'} at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    if (who)
+        await login(page, who);
+    // The dock is the same menu on a phone.
+    const stops = page.locator('.site-header, .dock').locator('a, button').filter({ visible: true });
+    for (const address of ['/', '/about', '/jobs']) {
+        await open(page, address);
+        await page.evaluate(() => window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) / 2, behavior: 'instant' }));
+        await expect(bar(page)).toHaveAttribute('data-bar', 'hidden');
+        await stoodStill(page);
+        const before = await page.evaluate(() => scrollY), moved: number[] = [];
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.skip-link')).toBeFocused();
+        for (const stop of await stops.all()) {
+            await page.keyboard.press('Tab');
+            await expect(stop).toBeFocused();
+            await stoodStill(page);
+            moved.push(Math.abs(await page.evaluate(() => scrollY) - before));
+        }
+        expect(moved.length).toBeGreaterThan(2);
+        expect(Math.max(...moved), `${address} after each entry: ${moved.map(Math.round)}`).toBeLessThanOrEqual(1);
+    }
+});
+
+test('a link to a heading stops below the bar', async ({ page }) => {
+    for (const size of [{ width: 1470, height: 760 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(size);
+        await open(page, '/');
+        await page.evaluate(() => { location.hash = 'steps-title'; });
+        const top = () => page.locator('#steps-title').evaluate(el => el.getBoundingClientRect().top);
+        await expect.poll(top).toBeLessThan(size.height / 2);
+        await stoodStill(page);
+        expect(await top(), `at ${size.width}`).toBeGreaterThanOrEqual(await bar(page).evaluate(el => (el as HTMLElement).offsetHeight));
+    }
 });
 
 test('reduced motion never takes the bar away', async ({ page }) => {

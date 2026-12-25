@@ -5074,10 +5074,6 @@ html:has(.demo-banner) .fs-tour { --fs-top: 96px; }
 .fs-cta-morning { position: absolute; inset: -1px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: inherit; background: var(--green); color: #fff; opacity: 0; }
 .fs-cta:hover .fs-cta-morning { background: #205440; }
 @media (max-width: 850px) { html:has(.dock) .fs-tour { --fs-dock: 76px; } }
-/* Someone who comes to that button with the keyboard passes the menu bar first. It stands there at once, and inside the
-   part of the window the browser scrolls clear of it, so that no press of Tab moves the story. */
-html:has(.fs-map):has(.site-header :focus-visible) { scroll-padding-top: 0; }
-html:has(.fs-map) .site-header:has(:focus-visible) { transition: none; }
 
 /* Scene 1. The headline stands behind the roof. The model takes the height that is left between it and the words; on a
    phone with less than that its lawn runs on below them, so that the picture never ends inside the screen. */
@@ -5576,6 +5572,10 @@ html:has(.fs-map) .site-header:has(:focus-visible) { transition: none; }
 @property --strip-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --strip-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 html:has(.site-header) { scroll-padding-top: var(--below-bar); }
+/* The browser scrolls whatever takes the focus clear of that padding, and the bar's own entries lie in it: every press of
+   Tab would carry the reader up the page. With the keyboard in the bar there is no padding, and the bar is there at once. */
+html:has(.site-header :focus-visible) { scroll-padding-top: 0; }
+.site-header:has(:focus-visible) { transition: none; }
 .site-header { --menu-ease: cubic-bezier(.16, 1, .3, 1); --capsule: max(10px, 50% - 616px); position: sticky; top: 0; z-index: 30; transition: translate .5s var(--menu-ease); }
 .site-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; height: 74px; }
 /* The bar's surface is cut down to the capsule once the page moves; the capsule's edge and shadow fade in with it. */
