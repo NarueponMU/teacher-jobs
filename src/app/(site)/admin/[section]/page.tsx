@@ -52,7 +52,7 @@ export default async function Section({ params }: {
             action: string;
             entity_id: string;
             detail: string;
-            name: string;
+            name: string | null;
             created_at: string;
         }>('SELECT a.*,u.name FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.created_at DESC LIMIT 200');
         return <><PageHeading title="ประวัติการทำรายการ" description="การเปลี่ยนแปลงล่าสุด 200 รายการ สำหรับตรวจสอบย้อนหลัง"/>{logs.length ? <div className="table-wrap"><table><thead><tr><th>วันที่และเวลา</th><th>ผู้ดำเนินการ</th><th>การทำรายการ</th><th>หมายเหตุ</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td style={{ whiteSpace: 'nowrap' }}>{date(log.created_at, true)}</td><td>{log.name || 'ระบบ'}</td><td style={{ overflowWrap: 'anywhere' }}>{log.action}<p className="help-text">{log.entity_id}</p></td><td>{log.detail || '—'}</td></tr>)}</tbody></table></div> : <EmptyState />}</>;

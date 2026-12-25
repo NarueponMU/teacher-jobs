@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "db:migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate.ts",
     "db:seed": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/seed.ts",
+    "admin:grant": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/grant-admin.ts",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "demo": "node scripts/demo.mjs"

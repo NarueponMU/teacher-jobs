@@ -4,7 +4,8 @@ import { getSchool, getSchoolMembership, getJob, getDocument } from '../reposito
 import { schoolSchema, profileSchema, jobSchema } from '../schemas/index.ts';
 import type { User, Membership } from '../lib/types.ts';
 import { isSchoolProfileComplete } from './rules.ts';
-export async function audit(userId: string, action: string, entityId: string, detail = '') { await query('INSERT INTO audit_logs(id,actor_id,action,entity_id,detail,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, action, entityId, detail, now()]); }
+/** `userId` is null for what was done outside the site, such as a command. */
+export async function audit(userId: string | null, action: string, entityId: string, detail = '') { await query('INSERT INTO audit_logs(id,actor_id,action,entity_id,detail,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, action, entityId, detail, now()]); }
 export async function notify(userId: string, title: string, body: string, href: string) { await query('INSERT INTO notifications(id,user_id,title,body,href,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, title, body, href, now()]); }
 export async function notifySchool(schoolId: string, title: string, body: string, href: string) {
     for (const member of await query<Membership>('SELECT * FROM school_members WHERE school_id=$1', [schoolId]))
