@@ -5025,6 +5025,7 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 /* For schools: one classroom without a teacher, told in six scenes with pictures of a 3D school (tools/school-model).
    Written first as finished scenes that follow each other; the parts at the end let the scroll play them.
    A picture's box has the picture's own ratio, and whatever lies on it is placed in shares of that box. */
+:root { --fs-start: clamp(56px, 9vw, 112px); }
 .fs-tour { --col: 20px; --fs-top: 66px; --fs-dock: 0px; --hold: max(400px, 100svh - var(--fs-top)); --under: 0px; position: relative; background: var(--board-deep); color: #fff; }
 .fs-stage { position: relative; display: flow-root; overflow: clip; }
 /* What stands above the story: the menu bar and, in the demo, its banner. */
@@ -5123,7 +5124,7 @@ html:has(.demo-banner) .fs-tour { --fs-top: 96px; }
 .fs-morning { padding-top: 34svh; padding-bottom: 150px; background: linear-gradient(var(--board-deep), #7fa7a5 26svh, #cfe3e4 33svh, #f7e6cb 78%, var(--paper)); color: var(--ink); }
 .fs-morning .fs-copy p { color: #2c4339; }
 
-.fs-start { padding-block: clamp(56px, 9vw, 112px); }
+.fs-start { padding-block: var(--fs-start); }
 .fs-note { display: flex; gap: 8px; margin-top: 28px; font-size: 14px; color: var(--muted); }
 .fs-note svg { flex-shrink: 0; margin-top: 3px; }
 
@@ -5236,6 +5237,17 @@ html:has(.demo-banner) .fs-tour { --fs-top: 96px; }
   .fs-open .fs-lean { transform: translate(calc(var(--lean-x, 0) * 9px), calc(var(--lean-y, 0) * 4px)); transition: transform .5s ease-out; }
 }
 
+/* The story ends, and the closing section comes with the same button of its own: the first one is gone, with the little
+   school beside it, before the second is there. A fade, not a movement, so it holds with reduced motion too, which is what
+   the !important is for: the site's rule for reduced motion takes every animation away with one. A reader who comes back
+   to the button with the keyboard sees it again. */
+@keyframes fs-leave { to { opacity: 0; pointer-events: none; } }
+@supports (animation-timeline: view()) {
+  .fs-tour { view-timeline: --fs-story block; /* without the page's scroll padding */ view-timeline-inset: 0px; }
+  .fs-bar > * { animation: fs-leave 1s linear both !important; animation-timeline: --fs-story !important; animation-range: exit calc(var(--fs-start) - 26px) exit calc(var(--fs-start) + 44px) !important; }
+  .fs-bar > :is(:focus-visible, :has(:focus-visible)) { animation: none !important; }
+}
+
 /* The scroll plays the story where there is room for it: one stage stays while six windows of scrolling pass. Times are
    shares of that way (`contain 0%` to `contain 100%`), and an old set of words is gone where the next one starts. Sizes
    are in --u: a hundredth of the window's width, or less where the window is low, so that a scene always fits below
@@ -5267,7 +5279,7 @@ html:has(.demo-banner) .fs-tour { --fs-top: 96px; }
 @keyframes fs-home { to { opacity: 0; translate: calc(12.5 * var(--u)) calc(-1 * var(--u)); scale: .14; } }
 @keyframes fs-school-in { from { opacity: 0; scale: 3; } 45% { opacity: 1; } }
 @supports (animation-timeline: view()) { @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .fs-tour { --u: min(1vw, (100svh - 74px) / 48); height: 700svh; view-timeline: --fs-story block; /* without the page's scroll padding */ view-timeline-inset: 0px; }
+  .fs-tour { --u: min(1vw, (100svh - 74px) / 48); height: 700svh; }
   .fs-stage { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100svh; background: radial-gradient(ellipse 58% 62% at 60% 58%, #2a6551, #19493a 48%, transparent 78%); }
   .fs-scene, .fs-inbox { position: absolute; inset: 0; display: grid; grid-template: none; min-height: 0; padding: 0; background: none; pointer-events: none; }
   .fs-scene { --left: calc(50vw + (var(--bx) - 50) * var(--u)); --top: calc(50svh + 37px + (var(--by) - 24) * var(--u)); --wide: calc(var(--bw) * var(--u)); --fs-in: calc(var(--in) * 1%); --fs-out: calc(var(--out) * 1%); }
