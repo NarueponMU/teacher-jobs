@@ -13,6 +13,9 @@ backups/
 .npm-cache/
 .preview/
 
+# raw renders of the 3D school; the finished pictures are in src/assets/for-schools
+tools/school-model/.out/
+
 .preview-render.mjs
 
 .agents/

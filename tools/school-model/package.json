@@ -1,0 +1,14 @@
+{
+  "name": "teachmatch-school-model",
+  "private": true,
+  "type": "module",
+  "description": "The 3D school on /for-schools: renders its pictures into src/assets/for-schools. Runs on a computer with a graphics card, never in CI or on Vercel.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0",
+    "three-gpu-pathtracer": "0.0.31",
+    "three-mesh-bvh": "0.10.1"
+  }
+}

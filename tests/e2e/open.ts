@@ -12,3 +12,19 @@ export async function open(page: Page, address: string) {
     await arrived(page);
     await expect(page.locator('next-route-announcer')).toBeAttached();
 }
+
+export type Who = 'teacher' | 'school' | 'admin';
+const samples: Record<Who, string> = { teacher: 'คุณครู', school: 'เจ้าของโรงเรียน', admin: 'ผู้ดูแลระบบ' };
+
+/** Signs in with one of the sample accounts and waits for its own first page. */
+export async function login(page: Page, who: Who) {
+    await page.goto('/login');
+    // The sample-account button works only once the form does; text typed before that would be lost.
+    await expect(async () => {
+        await page.getByRole('button', { name: samples[who], exact: true }).click();
+        await expect(page.locator('input[name=email]')).toHaveValue(`${who}@teachmatch.local`, { timeout: 500 });
+    }).toPass();
+    await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${who}$`));
+    await arrived(page);
+}
