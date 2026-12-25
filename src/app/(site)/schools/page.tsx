@@ -7,6 +7,8 @@ import { SchoolTypeChips } from '@/components/school-search';
 import { waysToTry } from '@/lib/job-search';
 import { correctedQuery } from '@/lib/search-terms';
 import { matchesSchool, openingsBySchool, schoolTexts } from '@/lib/schools';
+import { menuFor } from '@/lib/navigation';
+import { currentUser } from '@/lib/session';
 import { provinces, schoolTypes } from '@/messages/th';
 
 export const metadata = { title: 'ค้นหาโรงเรียน' };
@@ -18,7 +20,7 @@ export default async function Schools({ searchParams }: {
 }) {
     const raw = await searchParams;
     const params = Object.fromEntries(Object.entries(raw).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
-    const [all, jobs] = await Promise.all([listSchools(), listJobs()]);
+    const [user, all, jobs] = await Promise.all([currentUser(), listSchools(), listJobs()]);
     const query = params.q?.trim();
     const search = ({ q = '', province, type }: Record<string, string | undefined>) => all.filter(school => matchesSchool(school, q)
         && (!province || school.province === province)
@@ -62,7 +64,8 @@ export default async function Schools({ searchParams }: {
                         corrected={ways.some(way => way.changes.q === corrected) ? corrected : undefined}/>
                         : <EmptyResults art={<FoundProfileArt/>} title="ยังไม่มีโรงเรียนที่ผ่านการยืนยัน">
                             <p>โรงเรียนที่ทีมงานตรวจเอกสารแล้วจะแสดงที่นี่</p>
-                            <div className="job-empty-actions"><ButtonLink href="/for-schools" variant="secondary">สำหรับโรงเรียน</ButtonLink></div>
+                            {!user && <div className="job-empty-actions"><ButtonLink href="/for-schools" variant="secondary">สำหรับโรงเรียน</ButtonLink></div>}
+                            {user?.role === 'SCHOOL' && <div className="job-empty-actions"><ButtonLink href={menuFor(user.role).home} variant="secondary">{menuFor(user.role).homeLabel}</ButtonLink></div>}
                         </EmptyResults>}
                 </ResultsRegion>
             </div>

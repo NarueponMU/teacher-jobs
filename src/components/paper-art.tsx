@@ -184,17 +184,24 @@ export function SubjectArt({ id }: { id: string }) {
     </svg>;
 }
 
+const PaperFlag = () => <g className="school-flag"><Cut d="M270 22C282 16 290 30 306 23V44C290 50 282 36 270 42Z" fill={coral}/></g>;
 /** The school a letter or a magnifying glass comes from or goes to. It stands on y 240, from x 136 to 380. */
 function PaperSchool() {
     return <>
         <Cut d={box(332, 180, 8, 54)} fill={gold}/><Cut d={disc(336, 172, 26)} fill={olive}/>
-        <Strip d="M268 22V72" color={cream} width={5}/><g className="school-flag"><Cut d="M270 22C282 16 290 30 306 23V44C290 50 282 36 270 42Z" fill={coral}/></g>
+        <Schoolhouse/><PaperFlag/>
+        <Cut d="M136 240C176 222 338 222 378 240Q378 244 372 244H142Q136 244 136 240Z" fill={olive}/>
+    </>;
+}
+/** The building by itself, its pole still bare. */
+function Schoolhouse() {
+    return <>
+        <Strip d="M268 22V72" color={cream} width={5}/>
         <Cut d={box(204, 122, 128, 112)} fill={cream} lift={2}/>
         <Cut d="M192 126L268 66L344 126Z" fill={teal} lift={2}/>
         <Cut d={disc(268, 104, 12)} fill={cream} lift={.8}/><Print d="M268 97v7l5 3" width={2.400}/>
         {([[218, 142], [294, 142], [218, 184], [294, 184]] as const).map(([x, y]) => <path key={`${x}-${y}`} className="school-window" d={box(x, y, 24, 26, 3)} fill={sky}/>)}
         <Cut d="M254 234V190A14 14 0 0 1 282 190V234Z" fill={coral} lift={.8}/>
-        <Cut d="M136 240C176 222 338 222 378 240Q378 244 372 244H142Q136 244 136 240Z" fill={olive}/>
     </>;
 }
 
@@ -377,6 +384,15 @@ export function SendScene() {
 }
 
 const tree = (x: number, y: number, r: number, fill: string) => <g key={x}><Cut d={box(x - 3, y, 6, r + 14)} fill={gold} lift={.8}/><Cut d={disc(x, y, r)} fill={fill}/></g>;
+/** What lies behind both landscapes: the sun, two clouds and the far hills, which run on past the sides of the picture. */
+const Sky = ({ sun: [x, y] }: { sun: [number, number] }) => <>
+    <g className="journey-sun"><g><path d={disc(x, y, 72)} fill="var(--art-glow)"/><Cut d={disc(x, y, 50)} fill={gold}/></g></g>
+    <g className="journey-clouds"><g>
+        <Cut d="M566 34a16 16 0 0 1 4 -31a24 24 0 0 1 45 -6a19 19 0 0 1 17 37Z" fill={cream} lift={1}/>
+        <Cut d="M232 58a13 13 0 0 1 3 -25a19 19 0 0 1 36 -4a15 15 0 0 1 13 29Z" fill={cream} lift={1}/>
+    </g></g>
+    <g className="journey-far"><g><path d="M-1000 420V248C-820 200 -640 232 -470 218S-160 176 0 202S210 154 330 182S520 136 640 172S900 146 1100 200V420Z" fill="var(--art-mist)"/></g></g>
+</>;
 /** The land between a teacher and the school that will be theirs: the plane rests at the stop the teacher has reached, and the
  *  school lights up when there is an offer. The hills run on past both sides of the picture, under the words beside it. The
  *  teacher stands in front of it on the left (`TeacherPortrait`), and the nearest hill is the page's own. */
@@ -385,12 +401,7 @@ export function JourneyScene({ here, arrived }: { here: number; arrived: boolean
     return <svg className="paper-art journey-scene" viewBox="0 0 640 300" data-here={here} data-arrived={arrived || undefined} aria-hidden="true" focusable="false">
         <style>{flightKeyframes('overview', 32, until)}</style>
         <mask id="trail-overview" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="300"><path className="journey-trail" style={{ strokeDashoffset: 1 - until }} d={trail} pathLength={1} fill="none" stroke="#fff" strokeWidth="16"/></mask>
-        <g className="journey-sun"><g><path d={disc(384, 76, 72)} fill="var(--art-glow)"/><Cut d={disc(384, 76, 50)} fill={gold}/></g></g>
-        <g className="journey-clouds"><g>
-            <Cut d="M566 34a16 16 0 0 1 4 -31a24 24 0 0 1 45 -6a19 19 0 0 1 17 37Z" fill={cream} lift={1}/>
-            <Cut d="M232 58a13 13 0 0 1 3 -25a19 19 0 0 1 36 -4a15 15 0 0 1 13 29Z" fill={cream} lift={1}/>
-        </g></g>
-        <g className="journey-far"><g><path d="M-1000 420V248C-820 200 -640 232 -470 218S-160 176 0 202S210 154 330 182S520 136 640 172S900 146 1100 200V420Z" fill="var(--art-mist)"/></g></g>
+        <Sky sun={[384, 76]}/>
         <g className="journey-near"><g>
             <Cut d="M-1000 420V266C-700 242 -420 272 -120 250S180 214 330 228S560 204 700 222S960 214 1100 240V420Z" fill={olive}/>
             <path d="M120 320C190 262 300 290 372 264S464 246 526 240H574C572 262 480 266 430 284S300 306 250 330Z" fill={cream}/>
@@ -401,5 +412,64 @@ export function JourneyScene({ here, arrived }: { here: number; arrived: boolean
         <path d={trail} mask="url(#trail-overview)" fill="none" stroke="var(--journey-flown)" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 10"/>
         <g className="journey-plane" style={{ transform: `translate(${rest.x}px,${rest.y}px) rotate(${rest.angle}deg)` }}><g transform="scale(.78)"><PaperPlane/></g></g>
         {arrived && <Confetti x={530} y={150}/>}
+    </svg>;
+}
+
+/** One piece of the school's picture: its paper once the school has earned it, and a dashed outline until then. */
+const Piece = ({ on, ghost, children }: { on: boolean; ghost: string; children: ReactNode }) => <g className="portrait-piece" data-on={on || undefined}>
+    <path className="portrait-ghost" d={ghost}/><g className="portrait-paper">{children}</g>
+</g>;
+/** Where the applicants' letters are on their way to the school: one for the first, up to three. */
+const letters = [{ x: 206, y: 112, angle: 24, size: .74 }, { x: 118, y: 62, angle: 16, size: .6 }, { x: 66, y: 134, angle: 8, size: .5 }];
+
+/** The school of /school, put together out of paper as the school gets on: the building with its details, a flag and a rosette
+ *  once it is verified, a note on the board for an open post, letters flying in for the applicants, and the new teacher at the
+ *  gate. The windows light up when there is a teacher to welcome. Decoration: the five stops say the same in words. */
+export function SchoolScene({ here, arrived, built }: { here: number; arrived: boolean; built: { profile: boolean; verification: boolean; jobs: boolean; applicants: number; hired: boolean } }) {
+    const [, teacherGhost, drawTeacher] = pieces[0];
+    return <svg className="paper-art journey-scene school-scene" viewBox="0 0 640 300" data-here={here} data-arrived={arrived || undefined} aria-hidden="true" focusable="false">
+        <Sky sun={[546, 96]}/>
+        <g className="journey-near"><g>
+            <Cut d="M-1000 420V266C-700 242 -420 272 -120 250S180 214 330 228S560 204 700 222S960 214 1100 240V420Z" fill={olive}/>
+            <path d="M362 243H398C404 266 446 286 494 320H266C314 288 356 268 362 243Z" fill={cream}/>
+            {tree(112, 214, 14, teal)}{tree(136, 222, 10, olive)}{tree(596, 200, 16, teal)}
+        </g></g>
+        <g className="journey-school"><g transform="translate(112 10)">
+            <Piece on={built.profile} ghost="M204 124V234H332V124M192 126L268 66L344 126ZM254 234V190A14 14 0 0 1 282 190V234M218 142h24v26h-24ZM294 142h24v26h-24Z"><Schoolhouse/></Piece>
+            <Piece on={built.verification} ghost="M268 66V22C282 16 290 30 306 23V44C290 50 282 36 268 42M322 154A20 20 0 1 0 362 154A20 20 0 1 0 322 154Z">
+                <PaperFlag/>
+                <Cut d="M331 164L326 200L338 192L342 172ZM353 164L358 200L346 192L342 172Z" fill={coral} lift={1}/>
+                <Cut d={disc(342, 154, 21)} fill={gold} lift={1.6}/><path d={disc(342, 154, 14)} fill={cream}/><Print d="M335 154l5 5.500 9-11" color={teal} width={4}/>
+            </Piece>
+        </g></g>
+        <g className="school-board"><g>
+            <Strip d="M176 206V268M250 206V268" color={gold} width={7}/>
+            <Cut d={box(160, 150, 106, 78, 6)} fill={gold} lift={2}/><path d={box(167, 157, 92, 64, 3)} fill={ink} opacity=".82"/>
+            <Piece on={built.jobs} ghost="M188 166H238V212H188Z">
+                <g transform="rotate(-4 213 189)"><Cut d={box(186, 164, 54, 50, 3)} fill={cream} lift={1.4}/><Print d="M195 184h26" color={coral} width={5}/><Print d="M195 194h36M195 203h24" width={3} opacity={.4}/><Cut d={disc(213, 168, 4.500)} fill={coral} lift={.8}/></g>
+            </Piece>
+        </g></g>
+        <g className="school-letters"><g>
+            <Piece on={built.applicants > 0} ghost="M246 130L170 84L188 118L164 138Z">
+                {letters.slice(0, Math.max(1, built.applicants)).map(({ x, y, angle, size }) => <g key={x} transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`}>
+                    <Print d="M-64 0H-132" color="var(--journey-flown)" width={5} dash="1 13"/><PaperPlane/>
+                </g>)}
+            </Piece>
+        </g></g>
+        <g className="school-teacher"><g transform="translate(448 146) scale(.66)"><Piece on={built.hired} ghost={teacherGhost}>{drawTeacher('')}</Piece></g></g>
+        {arrived && <Confetti x={400} y={150}/>}
+    </svg>;
+}
+
+/** A school that wants this teacher: their place beside it is a dashed outline until they say yes. */
+export function OfferArt({ accepted }: { accepted: boolean }) {
+    const [, teacherGhost, drawTeacher] = pieces[0];
+    return <svg className="paper-art offer-art" viewBox="0 0 380 260" data-accepted={accepted || undefined} aria-hidden="true" focusable="false">
+        <g><PaperSchool/></g>
+        <g><g transform="translate(-26 74) scale(.74)"><g className="portrait-piece" data-on={accepted || undefined}>
+            <path className="portrait-ghost" d={teacherGhost}/><g className="portrait-paper">{drawTeacher('')}</g>
+        </g></g></g>
+        <g><Cut d="M2 236C70 214 180 240 250 238S350 232 378 236Q382 256 366 256H14Q-2 256 2 236Z" fill={olive}/></g>
+        {accepted && <Confetti x={92} y={150}/>}
     </svg>;
 }

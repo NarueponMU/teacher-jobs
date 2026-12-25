@@ -97,6 +97,6 @@ flowchart TD
 | School | `/school`, `/school/profile`, `/school/verification`, `/school/jobs`, `/school/jobs/new`, `/school/jobs/:id/edit`, `/school/applicants`, `/school/applicants/:id`, `/school/candidates`, `/school/interviews`, `/school/notifications` |
 | Admin | `/admin`, `/admin/schools`, `/admin/users`, `/admin/jobs`, `/admin/audit`, `/admin/notifications` |
 
-Every area except Authentication lives in the `(site)` route group, whose layout holds the menu bar. `/teacher/recommended` redirects to `/jobs?sort=recommended`.
+Every area except Authentication lives in the `(site)` route group, whose layout holds the menu bar. `/teacher/recommended` redirects to `/jobs?sort=recommended`. `/login` and `/register` are for visitors: whoever is signed in goes on to `next`, or to their own first page (`requireVisitor`). Every page of a school or a teacher, and the application form, checks the session itself and passes its address to `requireUser(role, from)`, so signing in leads back to it; the layouts above cannot know that address.
 
 All application pages are dynamic server-rendered pages; dashboard numbers are derived from database queries, not marketing constants. External services and public hosting were not provisioned.

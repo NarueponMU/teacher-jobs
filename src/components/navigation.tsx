@@ -218,7 +218,7 @@ export function SiteHeader({ user, unread }: {
 
     return <><header className="site-header" data-bar={bar} data-open={open ?? undefined} onKeyDown={onKeyDown}>
         <div className="container site-bar">
-            <Brand/>
+            <Brand href={menu.logo}/>
             <MainMenu {...entries}/>
             {user ? <div className="site-actions">
                 <Link href={notifications} className="notification-button" aria-current={pathname === notifications ? 'page' : undefined}

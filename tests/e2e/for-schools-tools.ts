@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-/** The one button of the story, then the one of the closing section. */
-export const cta = (page: Page) => page.getByRole('main').getByRole('link', { name: 'ลงทะเบียนโรงเรียน' });
+/** The one button of the story, then the one of the closing section. What they say depends on who is signed in. */
+export const cta = (page: Page) => page.getByRole('main').locator('.fs-cta, .fs-start .btn');
 /** Two frames: scroll-driven animations follow a scroll in the next one. */
 const settled = (page: Page) => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
 /** Until the page has stood still for a fifth of a second: a smooth scroll starts a frame or two after its cause. */

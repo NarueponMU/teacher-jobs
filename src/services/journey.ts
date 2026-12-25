@@ -7,8 +7,8 @@ import { profileCompletion } from './rules.ts';
    picture and the button of /teacher all come from here, so they cannot disagree. */
 
 export type StopId = 'profile' | 'jobs' | 'applications' | 'interview' | 'job';
-export interface Stop {
-    id: StopId;
+export interface Stop<Id extends string = StopId> {
+    id: Id;
     name: string;
     /** The number behind the stop, in words. */
     note: string;

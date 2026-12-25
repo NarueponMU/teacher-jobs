@@ -9,7 +9,7 @@ export default async function Section({ params }: {
     }>;
 }) {
     const { section } = await params;
-    const user = await requireUser('TEACHER');
+    const user = await requireUser('TEACHER', `/teacher/${section}`);
     if (section === 'notifications')
         return <NotificationsPage notifications={await getNotifications(user.id)}/>;
     if (section === 'interviews')
@@ -17,5 +17,5 @@ export default async function Section({ params }: {
     if (section !== 'saved')
         notFound();
     const [jobs, profile] = await Promise.all([listJobs({ savedBy: user.id }), getProfile(user.id)]);
-    return <><PageHeading title="งานที่บันทึกไว้" description="กลับมาสำรวจงานที่คุณสนใจ เฉพาะงานที่ยังเปิดรับ"/>{jobs.length ? <div className="jobs-grid">{jobs.map(job => <JobCard key={job.id} job={job} profile={profile} loggedIn saved/>)}</div> : <EmptyState title="ยังไม่มีงานที่บันทึกและเปิดรับ" description="สำรวจตำแหน่งงาน แล้วกดสัญลักษณ์บันทึกเพื่อเก็บไว้ดูภายหลัง" href="/jobs" label="ค้นหางาน"/>}</>;
+    return <><PageHeading title="งานที่บันทึกไว้" description="กลับมาสำรวจงานที่คุณสนใจ เฉพาะงานที่ยังเปิดรับ"/>{jobs.length ? <div className="jobs-grid">{jobs.map(job => <JobCard key={job.id} job={job} profile={profile} viewer="TEACHER" saved/>)}</div> : <EmptyState title="ยังไม่มีงานที่บันทึกและเปิดรับ" description="สำรวจตำแหน่งงาน แล้วกดสัญลักษณ์บันทึกเพื่อเก็บไว้ดูภายหลัง" href="/jobs" label="ค้นหางาน"/>}</>;
 }

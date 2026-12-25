@@ -53,9 +53,13 @@ test('a job saved before having an account is saved once the account is made', a
     await expectSaved(page, job);
 });
 
-test('a school that signs in there goes back to the results, with nothing saved', async ({ page }) => {
+test('a school that signs in there goes back to the results, where the card says why nothing is saved', async ({ page }) => {
     const job = await saveSignedOut(page);
     await signIn(page, 'school@teachmatch.local');
     await expect(page).toHaveURL(results);
-    await expect(bookmark(page, job)).toHaveAttribute('aria-pressed', 'false');
+    const reason = page.locator('.job-card').filter({ has: page.locator(`a[href="${job}"]`) }).getByRole('alert');
+    await expect(reason).toHaveText('บันทึกได้เฉพาะบัญชีคุณครู');
+    await expect(reason).toBeFocused();
+    await expect(reason).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'บันทึกงาน' })).toHaveCount(0);
 });

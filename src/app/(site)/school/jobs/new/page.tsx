@@ -5,7 +5,7 @@ import { SetupNotice } from '@/components/layouts';
 import { PageHeading } from '@/components/ui';
 import { JobForm } from '@/components/job-form';
 export default async function CreateJob() {
-    const user = await requireUser('SCHOOL');
+    const user = await requireUser('SCHOOL', '/school/jobs/new');
     const member = await getSchoolMembership(user.id);
     if (!member)
         return <SetupNotice />;

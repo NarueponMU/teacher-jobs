@@ -11,8 +11,8 @@ import { applicationNeeds, isJobOpen } from '@/services/rules';
 import { profileParts } from '@/lib/profile-form';
 
 export default async function Apply({ params }: { params: Promise<{ id: string }> }) {
-    const user = await requireUser('TEACHER');
     const { id } = await params;
+    const user = await requireUser('TEACHER', `/jobs/${id}/apply`);
     const job = await getJob(id);
     if (!job)
         notFound();

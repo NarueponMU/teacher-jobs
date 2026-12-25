@@ -118,3 +118,7 @@ export async function counts() {
         }>(`SELECT COUNT(*) AS count FROM ${table}`))[0].count);
     return result;
 }
+export const countHired = async (jobId: string) => Number((await query<{ count: number }>("SELECT COUNT(*) AS count FROM applications WHERE job_id=$1 AND status='HIRED'", [jobId]))[0].count);
+/** The title of the notification that is an invitation: a teacher has been invited to a job when they have one that leads to it. */
+export const INVITATION = 'โรงเรียนชวนคุณสมัครงาน';
+export const invitedTeachers = async (jobId: string) => (await query<Pick<Notification, 'user_id'>>('SELECT user_id FROM notifications WHERE title=$1 AND href=$2', [INVITATION, `/jobs/${jobId}`])).map(n => n.user_id);

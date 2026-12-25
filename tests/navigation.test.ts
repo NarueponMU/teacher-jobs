@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { currentItem, menuFor } from '../src/lib/navigation.ts';
+import { currentItem, footerFor, menuFor } from '../src/lib/navigation.ts';
 import type { Role } from '../src/lib/types.ts';
 
 const labels = (role?: Role) => menuFor(role).main.map(item => item.label);
@@ -36,4 +36,21 @@ test('a page without an entry lights none', () => {
     assert.equal(current('TEACHER', '/teacher/profile'), undefined);
     assert.equal(current(undefined, '/'), undefined);
     assert.equal(currentItem(menuFor('SCHOOL').account, '/school/verification')?.href, '/school/profile');
+});
+
+test('the logo leads to the homepage, which speaks to teachers, or to the first page of whoever else is signed in', () => {
+    assert.equal(menuFor().logo, '/');
+    assert.equal(menuFor('TEACHER').logo, '/');
+    assert.equal(menuFor('SCHOOL').logo, '/school');
+    assert.equal(menuFor('ADMIN').logo, '/admin');
+});
+
+test('the footer offers an account to visitors only', () => {
+    const addresses = (role?: Role) => footerFor(role).flatMap(column => column.links.map(link => link.href));
+    assert.ok(addresses().includes('/register?role=SCHOOL') && addresses().includes('/login'));
+    for (const role of ['TEACHER', 'SCHOOL', 'ADMIN'] as const) {
+        assert.deepEqual(addresses(role).filter(href => /^\/(register|login|for-schools)/.test(href)), [], role);
+        const { main, account } = menuFor(role);
+        assert.deepEqual(addresses(role).sort(), [...main, ...account].map(item => item.href).sort(), role);
+    }
 });

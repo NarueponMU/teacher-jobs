@@ -9,8 +9,9 @@ export default async function EditJob({ params }: {
         id: string;
     }>;
 }) {
-    const user = await requireUser('SCHOOL');
-    const job = await getJob((await params).id);
+    const { id } = await params;
+    const user = await requireUser('SCHOOL', `/school/jobs/${id}/edit`);
+    const job = await getJob(id);
     if (!job)
         notFound();
     await requireMembership(user, job.school_id, true);

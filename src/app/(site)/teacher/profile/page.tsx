@@ -14,9 +14,11 @@ async function jobToReturnTo(next: string | string[] | undefined): Promise<Retur
     return job && isJobOpen(job, job.school_active, job.verification)
         ? { href: `/jobs/${job.id}/apply`, title: job.title, school: job.school_name, min_degree: job.min_degree, requires_license: job.requires_license } : undefined;
 }
-export default async function Profile({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
-    const user = await requireUser('TEACHER');
-    const [profile, subjects, jobs, returnTo] = await Promise.all([getProfile(user.id), getSubjects(), listJobs(), jobToReturnTo((await searchParams).next)]);
+export default async function Profile({ searchParams }: { searchParams: Promise<{ next?: string | string[]; part?: string }> }) {
+    const { next, part } = await searchParams;
+    const search = new URLSearchParams({ ...(part && { part }), ...(typeof next === 'string' && { next }) }).toString();
+    const user = await requireUser('TEACHER', `/teacher/profile${search && '?' + search}`);
+    const [profile, subjects, jobs, returnTo] = await Promise.all([getProfile(user.id), getSubjects(), listJobs(), jobToReturnTo(next)]);
     const resume = profile?.resume_id ? await getDocument(profile.resume_id) : null;
     return <>
         <PageHeading title="โปรไฟล์ของฉัน" description={returnTo ? `เตรียมข้อมูลเพื่อสมัครงาน ${returnTo.title} ที่${returnTo.school}` : 'กรอกครั้งเดียว ใช้สมัครได้ทุกงาน'}/>

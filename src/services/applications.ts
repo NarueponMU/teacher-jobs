@@ -1,10 +1,10 @@
 import { query, transaction, id, now } from '../lib/db.ts';
 import { assert, isUniqueError, AppError } from '../lib/errors.ts';
-import { getJob, getProfile, getFields, getApplication, getSchoolMembership, getSchool } from '../repositories/index.ts';
+import { getJob, getProfile, getFields, getApplication, getSchoolMembership, getSchool, invitedTeachers, INVITATION, countHired } from '../repositories/index.ts';
 import type { User, ApplicationStatus, ApplicationView, Interview, Profile } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
 import { applySchema, interviewSchema } from '../schemas/index.ts';
-import { applicationMissing, isJobOpen, canTransition, validLicense, meetsDegree } from './rules.ts';
+import { applicationMissing, isJobOpen, canTransition, offerProblem, validLicense, meetsDegree } from './rules.ts';
 import { requireMembership, audit, notify, notifySchool, lockSchool } from './organizations.ts';
 import { applicationLabels, interviewLabels } from '../messages/th.ts';
 export async function authorizedApplication(user: User, applicationId: string) {
@@ -44,10 +44,8 @@ export async function applyToJob(user: User, input: unknown) {
                     assert(field.options?.includes(answer), 'คำตอบไม่อยู่ในตัวเลือก');
                 cleaned[field.id] = answer;
             }
-            const hired = Number((await query<{
-                count: number;
-            }>("SELECT COUNT(*) AS count FROM applications WHERE job_id=$1 AND status='HIRED'", [job.id]))[0].count);
-            assert(hired < job.vacancies, 'ตำแหน่งนี้รับครบจำนวนแล้ว', 409);
+            const problem = offerProblem(job, await countHired(job.id));
+            assert(!problem, problem ?? '', 409);
             const applicationId = id();
             const snapshot = { name: user.name, email: user.email, profile, job: { title: job.title, subject_id: job.subject_id, description: job.description, requirements: job.requirements, salary_min: job.salary_min, salary_max: job.salary_max, min_years: job.min_years, min_degree: job.min_degree, requires_license: job.requires_license }, fields, consent_at: now() };
             await query("INSERT INTO applications(id,job_id,teacher_id,school_id,status,snapshot,answers,form_version_id,created_at,updated_at) VALUES($1,$2,$3,$4,'SUBMITTED',$5,$6,$7,$8,$8)", [applicationId, job.id, user.id, job.school_id, JSON.stringify(snapshot), JSON.stringify(cleaned), job.form_version_id, now()]);
@@ -74,20 +72,19 @@ export async function setApplicationStatus(user: User, applicationId: string, st
         if (status === 'HIRED') {
             const job = await getJob(application.job_id);
             assert(job, 'ไม่พบงาน', 404);
-            const count = Number((await query<{
-                count: number;
-            }>("SELECT COUNT(*) AS count FROM applications WHERE job_id=$1 AND status='HIRED'", [job.id]))[0].count);
-            assert(count < job.vacancies, 'รับบุคลากรครบจำนวนแล้ว', 409);
-            if (count + 1 >= job.vacancies) {
+            const hired = await countHired(job.id), problem = offerProblem(job, hired);
+            assert(!problem, problem ?? '', 409);
+            if (hired + 1 >= job.vacancies) {
                 await query("UPDATE job_posts SET status='CLOSED',updated_at=$1 WHERE id=$2", [now(), job.id]);
                 await audit(user.id, 'JOB_FILLED', job.id);
             }
         }
-        await history(user, application, status);
+        const accepted = user.role === 'TEACHER' && status === 'HIRED';
+        await history(user, application, status, accepted ? 'คุณครูตอบรับข้อเสนอ' : '');
         if (status === 'WITHDRAWN' || status === 'REJECTED' || status === 'OFFER_DECLINED')
             await query("UPDATE interviews SET status='CANCELLED' WHERE application_id=$1 AND status IN ('SCHEDULED','ACCEPTED','RESCHEDULE_REQUESTED')", [applicationId]);
         if (user.role === 'TEACHER')
-            await notifySchool(application.school_id, applicationLabels[status], application.teacher_name, `/school/applicants/${applicationId}`);
+            await notifySchool(application.school_id, accepted ? 'คุณครูตอบรับข้อเสนอจ้างแล้ว' : applicationLabels[status], accepted ? `${application.teacher_name}: ${application.job_title}` : application.teacher_name, `/school/applicants/${applicationId}`);
         else
             await notify(application.teacher_id, 'สถานะใบสมัครเปลี่ยนแปลง', `${application.job_title}: ${applicationLabels[status]}`, `/teacher/applications/${applicationId}`);
     });
@@ -150,6 +147,25 @@ export async function discoverCandidates(user: User) {
         name: string;
         subject_name: string;
     }>("SELECT p.user_id,p.headline,p.subject_id,p.years,p.province,p.level,u.name,s.name AS subject_name FROM teacher_profiles p JOIN users u ON u.id=p.user_id LEFT JOIN subjects s ON s.id=p.subject_id WHERE p.discoverable=1 AND p.open_to_work=1 AND u.active=1 LIMIT 100");
+}
+/** Asks a teacher the school can find to apply for one of its open jobs. A teacher hears of a job only once. */
+export async function inviteToApply(user: User, jobId: string, teacherId: string) {
+    assert(user.role === 'SCHOOL', 'สำหรับโรงเรียนเท่านั้น', 403);
+    await transaction(async () => {
+        const initial = await getJob(jobId);
+        assert(initial, 'ไม่พบงาน', 404);
+        await lockSchool(initial.school_id);
+        await requireMembership(user, initial.school_id);
+        const job = (await getJob(jobId))!;
+        assert(isJobOpen(job, job.school_active, job.verification), 'ชวนได้เฉพาะตำแหน่งที่เปิดรับสมัครอยู่', 409);
+        const [applied] = await query('SELECT id FROM applications WHERE job_id=$1 AND teacher_id=$2', [jobId, teacherId]);
+        assert(!applied, 'คุณครูท่านนี้สมัครงานนี้แล้ว', 409);
+        const [found] = await query("SELECT p.user_id FROM teacher_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND p.discoverable=1 AND p.open_to_work=1 AND u.active=1", [teacherId]);
+        assert(found, 'ไม่พบคุณครูที่เปิดให้ค้นพบโปรไฟล์', 404);
+        assert(!(await invitedTeachers(jobId)).includes(teacherId), 'ชวนคุณครูท่านนี้แล้ว', 409);
+        await notify(teacherId, INVITATION, `${job.school_name}: ${job.title}`, `/jobs/${jobId}`);
+        await audit(user.id, 'TEACHER_INVITED', jobId, teacherId);
+    });
 }
 export async function snapshotProfile(application: ApplicationView) {
     return json<{

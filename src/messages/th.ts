@@ -1,4 +1,6 @@
 export const applicationLabels: Record<string, string> = { SUBMITTED: 'ส่งใบสมัครแล้ว', UNDER_REVIEW: 'กำลังพิจารณา', SHORTLISTED: 'ผ่านการคัดกรอง', INTERVIEW_SCHEDULED: 'นัดสัมภาษณ์', INTERVIEW_COMPLETED: 'สัมภาษณ์แล้ว', OFFERED: 'ได้รับข้อเสนอ', HIRED: 'ได้รับการจ้างงาน', REJECTED: 'ไม่ผ่านการคัดเลือก', WITHDRAWN: 'ถอนใบสมัคร', OFFER_DECLINED: 'ปฏิเสธข้อเสนอ' };
+/** What a school does to bring an application to each status, for the button that does it. */
+export const applicationActions: Record<string, string> = { UNDER_REVIEW: 'เริ่มพิจารณา', SHORTLISTED: 'ให้ผ่านการคัดกรอง', OFFERED: 'เสนอการจ้าง', HIRED: 'ยืนยันการจ้าง', REJECTED: 'ไม่ผ่านการคัดเลือก' };
 export const jobLabels: Record<string, string> = { DRAFT: 'ฉบับร่าง', PUBLISHED: 'เปิดรับสมัคร', PAUSED: 'พักประกาศ', CLOSED: 'ปิดรับสมัคร', EXPIRED: 'หมดเขต', ARCHIVED: 'เก็บถาวร' };
 export const verificationLabels: Record<string, string> = { DRAFT: 'ยังไม่ส่งตรวจสอบ', PENDING: 'รอตรวจสอบ', VERIFIED: 'ยืนยันแล้ว', NEEDS_INFO: 'ขอข้อมูลเพิ่มเติม' };
 export const interviewLabels: Record<string, string> = { SCHEDULED: 'รอตอบรับ', ACCEPTED: 'ตอบรับแล้ว', DECLINED: 'ปฏิเสธนัด', RESCHEDULE_REQUESTED: 'ขอเลื่อนนัด', COMPLETED: 'เสร็จสิ้น', CANCELLED: 'ยกเลิก' };

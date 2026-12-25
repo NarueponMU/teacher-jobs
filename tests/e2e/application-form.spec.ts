@@ -6,6 +6,8 @@ const JOB = '/jobs/job-5/apply';
 let made = 0;
 /** A new teacher, signed in. The sign-up form has its own tests. */
 async function newTeacher(page: Page) {
+    // Nobody who is signed in can make another account.
+    await page.context().clearCookies();
     const response = await page.request.post('/api/auth/register', {
         headers: { origin: 'http://localhost:3100' },
         data: { role: 'TEACHER', name: 'Peter ทดสอบฟอร์ม', email: `form-${Date.now()}-${made++}@example.test`, password: 'TeachMatch!2026', consent: true },

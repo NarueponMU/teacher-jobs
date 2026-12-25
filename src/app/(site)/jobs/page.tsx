@@ -74,7 +74,7 @@ export default async function Jobs({ searchParams }: {
                     </ResultsNote>}
                     {jobs.length ? <div className="jobs-grid">
                         {jobs.map((job, index) => <LiveItem key={job.id} index={index}>
-                            <JobCard job={job} profile={profile} loggedIn={user?.role === 'TEACHER'} saved={saved.includes(job.id)} highlight={query}/>
+                            <JobCard job={job} profile={profile} viewer={user?.role} saved={saved.includes(job.id)} highlight={query}/>
                         </LiveItem>)}
                     </div> : help?.total ? <NoMatches art={<MissingNoteArt/>} query={query} noun="งาน" unit="ตำแหน่ง" {...help}/>
                         : <EmptyResults art={<FoundProfileArt/>} title="ยังไม่มีประกาศที่เปิดรับในตอนนี้">

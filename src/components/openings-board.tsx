@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { FoundProfileArt, SubjectArt } from './paper-art';
 import { SubjectIcon } from './subject-icon';
 import { ButtonLink, JobCard, SectionHeading } from './ui';
-import type { JobView, Profile, Subject } from '@/lib/types';
+import type { JobView, Profile, Role, Subject } from '@/lib/types';
 
 const featuredSubjects = ['math', 'english', 'science', 'thai', 'coding', 'early', 'art', 'social'];
 const shortSubjectNames: Record<string, string> = { 'วิทยาศาสตร์และเทคโนโลยี': 'วิทยาศาสตร์ฯ', 'สังคมศึกษา ศาสนา และวัฒนธรรม': 'สังคมศึกษาฯ' };
@@ -18,11 +18,11 @@ const quickFilters = [
 const nth = (index: number) => ({ '--i': index }) as CSSProperties;
 
 /** The newest openings as notes on the chalkboard, each on its subject's coloured paper. */
-export function OpeningsBoard({ jobs, profile = null, saved = [], loggedIn = false }: {
+export function OpeningsBoard({ jobs, profile = null, saved = [], viewer }: {
     jobs: JobView[];
     profile?: Profile | null;
     saved?: string[];
-    loggedIn?: boolean;
+    viewer?: Role;
 }) {
     return <section className="container content-section home-jobs" aria-labelledby="board-title">
         <div className="notice-board">
@@ -41,25 +41,35 @@ export function OpeningsBoard({ jobs, profile = null, saved = [], loggedIn = fal
                 </nav>
                 <ul className="board-notes">
                     {jobs.slice(0, 6).map((job, index) => <li key={job.id} className="note" data-subject={job.subject_id} style={nth(index)}>
-                        <JobCard job={job} profile={profile} saved={saved.includes(job.id)} loggedIn={loggedIn}
+                        <JobCard job={job} profile={profile} saved={saved.includes(job.id)} viewer={viewer}
                             subjectLine={<p className="note-subject"><SubjectIcon id={job.subject_id}/>{shortSubjectName(job.subject_name)}</p>}/>
                     </li>)}
                 </ul>
-            </> : <OpenNote loggedIn={loggedIn}/>}
+            </> : <OpenNote viewer={viewer}/>}
         </div>
     </section>;
 }
 
-/** What the board says while nothing is open: the one thing a teacher can do today that a school will see. */
-function OpenNote({ loggedIn }: { loggedIn: boolean }) {
+/** What the board says while nothing is open: the one thing a teacher can do today that a school will see. A school is
+ *  asked for the first note instead. */
+function OpenNote({ viewer }: { viewer?: Role }) {
+    if (viewer && viewer !== 'TEACHER')
+        return <div className="note open-note" style={nth(0)}>
+            <div className="open-note-art"><FoundProfileArt/></div>
+            <div className="open-note-text">
+                <h3>{viewer === 'SCHOOL' ? <>ลงประกาศแรก<span className="nowrap">บนกระดานนี้</span></> : 'กระดานยังว่างอยู่'}</h3>
+                <p>ประกาศของโรงเรียนที่ผ่านการยืนยันจะแสดงให้คุณครูเห็นที่นี่</p>
+                {viewer === 'SCHOOL' && <div className="open-note-actions"><ButtonLink href="/school/jobs">ไปที่ประกาศงาน</ButtonLink></div>}
+            </div>
+        </div>;
     return <div className="note open-note" style={nth(0)}>
         <div className="open-note-art"><FoundProfileArt/></div>
         <div className="open-note-text">
             <h3>ให้โรงเรียนเป็นฝ่ายเจอคุณ</h3>
             <p>สร้างโปรไฟล์แล้วอนุญาตให้ค้นพบ โรงเรียนที่ผ่านการยืนยันจะเห็นความเชี่ยวชาญและจังหวัดของคุณ<span className="nowrap">ระหว่างรอประกาศใหม่</span></p>
             <div className="open-note-actions">
-                {loggedIn ? <ButtonLink href="/teacher/profile">ไปที่โปรไฟล์ของฉัน</ButtonLink> : <ButtonLink href="/register">สร้างโปรไฟล์ครู</ButtonLink>}
-                <Link href="/for-schools" className="text-link">ลงประกาศสำหรับโรงเรียน<ArrowRight size={16} aria-hidden="true"/></Link>
+                {viewer ? <ButtonLink href="/teacher/profile">ไปที่โปรไฟล์ของฉัน</ButtonLink> : <ButtonLink href="/register">สร้างโปรไฟล์ครู</ButtonLink>}
+                {!viewer && <Link href="/for-schools" className="text-link">ลงประกาศสำหรับโรงเรียน<ArrowRight size={16} aria-hidden="true"/></Link>}
             </div>
         </div>
     </div>;

@@ -34,7 +34,7 @@ stateDiagram-v2
   OFFERED --> OFFER_DECLINED
 ```
 
-A school may reject a non-terminal application. A teacher may withdraw any non-terminal application before HIRED and may decline an OFFERED application. HIRED, REJECTED, WITHDRAWN and OFFER_DECLINED are terminal. Scheduling/completion transitions must use interview services, not arbitrary status updates. Transitions are verified server-side against the latest record.
+A school may reject a non-terminal application. A teacher may withdraw any non-terminal application before HIRED and may accept or decline an OFFERED application. Accepting is the hire itself (OFFERED → HIRED): the school has already said yes by offering, so nobody confirms twice, and the school is notified. The school may also record the hire when the two agreed elsewhere. Either way the job must have a place left and the school must not be suspended (`offerProblem`); the school's row is locked, so two teachers answering for the last place get one hire and one refusal, and the job closes when it is full. An offer that can no longer be accepted can still be declined. HIRED, REJECTED, WITHDRAWN and OFFER_DECLINED are terminal. Scheduling/completion transitions must use interview services, not arbitrary status updates. Transitions are verified server-side against the latest record.
 
 Teacher-visible timeline contains status and public messages only. Internal notes have a separate table and school-only retrieval/rendering. Rejected/withdrawn/declined applications cancel active interviews.
 
@@ -46,6 +46,12 @@ Teacher-visible timeline contains status and public messages only. Internal note
 - Changing a verified school's name, province or school type sets NEEDS_INFO. Jobs cease public visibility until the new evidence is approved.
 - Approval and re-verification decisions are audited and notify the organization.
 - Government school applications display a disclaimer that official application/examination processes are still required.
+
+## Inviting teachers
+
+- Any member of a verified, active school can invite a teacher to one of its open jobs. The teacher must be discoverable, open to work and active, and must not have applied for that job.
+- A teacher is invited to a job once. The check runs under the school lock, so two members pressing at the same time send one invitation.
+- The invitation is a notification that links to the job (`INVITATION` in `src/repositories/index.ts`); there is no table of its own. It gives the school no contact details or documents: those still open only with an application.
 
 ## Interview rules
 
