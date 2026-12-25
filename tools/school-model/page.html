@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face { font-family: NotoThai; src: url(/font.woff2); font-weight: 100 900; }
+body { margin: 0; background: #0f3328; } canvas { display: block; }
+</style>
+<span style="font: 700 20px NotoThai">กขค</span>
+<script type="importmap">{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/webgpu": "/node_modules/three/build/three.webgpu.js",
+  "three/tsl": "/node_modules/three/build/three.tsl.js",
+  "three/examples/jsm/": "/node_modules/three/examples/jsm/",
+  "three/addons/": "/node_modules/three/examples/jsm/",
+  "three-mesh-bvh": "/node_modules/three-mesh-bvh/src/index.js",
+  "three-mesh-bvh/webgpu": "/node_modules/three-mesh-bvh/src/webgpu/index.js",
+  "three-gpu-pathtracer/webgpu": "/node_modules/three-gpu-pathtracer/src/webgpu/index.js"
+} }</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
+import { buildSchool, openings, project, camera } from './school.js';
+import { layerEdges, LEAF } from './parts.js';
+
+let renderer, tracer;
+async function start() {
+  await document.fonts.load('700 40px NotoThai', 'กข');
+  renderer = new THREE.WebGPURenderer({ alpha: true, antialias: false });
+  renderer.setPixelRatio(1); renderer.setClearColor(0, 0); renderer.toneMapping = THREE.AgXToneMapping;
+  document.body.append(renderer.domElement);
+  await renderer.init();
+  tracer = new WebGPUPathTracer(renderer);
+  Object.assign(tracer, { maxBounces: 6, renderDelay: 0, fadeDuration: 0, dynamicLowRes: false, targetFrameTime: 60, clampIndirect: 4 });
+}
+/** Renders one shot and returns it as a PNG data URL. */
+window.shoot = async ({ w, h, samples, scene, cam, exposure }) => {
+  if (!renderer) await start();
+  renderer.toneMappingExposure = exposure; renderer.setSize(w, h); tracer.maxSamples = samples;
+  await tracer.setScene(buildSchool(scene), camera(w / h, cam));
+  let on = true;
+  tracer.addEventListener('complete', function done() { tracer.removeEventListener('complete', done); on = false; });
+  while (on) { tracer.renderSample(); await new Promise(requestAnimationFrame); }
+  tracer.renderSample();
+  return renderer.domElement.toDataURL('image/png');
+};
+Object.assign(window, { openings, project, layerEdges, LEAF, ready: true });
+</script>

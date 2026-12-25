@@ -1,29 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
-import { arrived, open } from './open';
+import { arrived, login, open, type Who } from './open';
 
-type Who = 'teacher' | 'school' | 'admin';
 const entries: Record<Who, string[]> = {
     teacher: ['ภาพรวม', 'ค้นหางาน', 'ค้นหาโรงเรียน', 'งานที่บันทึก', 'ใบสมัคร'],
     school: ['ภาพรวม', 'ประกาศงาน', 'ผู้สมัคร', 'นัดสัมภาษณ์', 'ค้นหาครู'],
     admin: ['ภาพรวม', 'โรงเรียน', 'ผู้ใช้งาน', 'ประกาศงาน', 'ประวัติ'],
 };
-const samples: Record<Who, string> = { teacher: 'คุณครู', school: 'เจ้าของโรงเรียน', admin: 'ผู้ดูแลระบบ' };
 const mainMenu = (page: Page) => page.getByRole('banner').getByRole('navigation', { name: 'เมนูหลัก' });
 const dock = (page: Page) => page.locator('.dock');
 const bar = (page: Page) => page.locator('.site-header');
 const barTop = (page: Page) => bar(page).evaluate(el => el.getBoundingClientRect().bottom);
-
-async function login(page: Page, who: Who) {
-    await page.goto('/login');
-    // The sample-account button works only once the form does; text typed before that would be lost.
-    await expect(async () => {
-        await page.getByRole('button', { name: samples[who], exact: true }).click();
-        await expect(page.locator('input[name=email]')).toHaveValue(`${who}@teachmatch.local`, { timeout: 500 });
-    }).toPass();
-    await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/${who}$`));
-    await arrived(page);
-}
 
 for (const who of ['teacher', 'school', 'admin'] as const) {
     test(`a ${who} has the same menu on their own pages and on public ones`, async ({ page }) => {
