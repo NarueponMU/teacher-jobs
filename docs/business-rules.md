@@ -7,7 +7,7 @@
 - New school accounts create an organization before posting. Owner/administrator can edit identity, submit evidence, create/edit/publish jobs. Recruiters can read applicants, record internal notes and operate recruitment/interviews.
 - School access is checked against the target object's school membership on every protected operation. Removing membership takes effect on the next request. Suspended schools lose internal recruitment and document access.
 - Teacher application and document access is checked by owner. Platform admins can review school evidence, but do not receive blanket access to teacher resumes.
-- Public registration cannot create admin users. Seed requires explicit opt-in and refuses production or a non-empty user table.
+- Public registration cannot create admin users, and neither can an administrator. `npm run admin:grant` does it for an account that has signed up, and needs the database's own address. It asks for what it needs without showing secrets, shows the database and the account, and changes nothing without a yes; it refuses a suspended account, one that belongs to a school and one with applications; it signs the account out everywhere and leaves `ADMIN_GRANTED` in the audit log. Seed requires explicit opt-in and refuses production or a non-empty user table.
 
 ## Applications
 

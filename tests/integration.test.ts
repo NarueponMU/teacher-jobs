@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { readFile, readdir, rm } from 'node:fs/promises';
 import { query, closeDatabase, now, id } from '../src/lib/db.ts';
 import { register, login, sessionUser, hashPassword, rateLimit } from '../src/services/auth.ts';
@@ -16,6 +17,31 @@ const database = testDatabase(process.env);
 Object.assign(process.env, database);
 process.env.PRIVATE_DOCUMENT_DIR = `.data/test-documents-${process.pid}`;
 const client = '203.0.113.10';
+/** Runs `npm run admin:grant` in a process of its own and types `typed` as its answers. */
+const grantAdmin = (args: string[], typed = '', env = process.env) => new Promise<{ code: number; text: string }>(done => execFile(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'scripts/grant-admin.ts', ...args], { env }, (error, out, err) => done({ code: Number(error?.code ?? 0), text: out + err })).stdin!.end(typed));
+test('the administrator command never shows the password of a database it cannot use', async () => {
+    const good = 'postgresql://someone:not-to-be-shown@127.0.0.1:1/live', template = 'postgresql://someone:[YOUR-DATABASE-PASSWORD]@127.0.0.1:1/live';
+    const attempts: [typed: string, says: RegExp][] = [
+        [`${good}\n`, /127\.0\.0\.1:1\/live[^]*เชื่อมต่อฐานข้อมูลไม่ได้/],
+        // Supabase hands out the address with a gap for the password, which is asked for by itself.
+        [`${template}\nnot-to-be-shown\n`, /127\.0\.0\.1:1\/live[^]*เชื่อมต่อฐานข้อมูลไม่ได้/],
+        [`${good}${good}\n`, /วางซ้ำ/],
+        [`${template}${template}\n`, /วางซ้ำ/],
+        ['postgresql://someone:12#not-to-be-shown@127.0.0.1:1/live\n', /อ่าน connection string ไม่ได้/],
+        ['not-to-be-shown\n', /อ่าน connection string ไม่ได้/],
+        ['', /อ่าน connection string ไม่ได้/],
+    ];
+    for (const [typed, says] of attempts) {
+        const asked = await grantAdmin(['keeper@example.test'], typed, { ...process.env, DATABASE_DRIVER: 'postgres', DATABASE_URL: '' });
+        // The same address may also come from the environment.
+        const set = await grantAdmin(['keeper@example.test'], 'not-to-be-shown\n', { ...process.env, DATABASE_DRIVER: 'postgres', DATABASE_URL: typed.split('\n')[0] });
+        for (const { code, text } of [asked, set]) {
+            assert.equal(code, 1);
+            assert.match(text, says);
+            assert.doesNotMatch(text, /not-to-be-shown/);
+        }
+    }
+});
 test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVER})`, async (t) => {
     try {
         for (const name of (await readdir('database/migrations')).filter(n => n.endsWith('.sql')).sort())
@@ -169,6 +195,41 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
             await query('DELETE FROM notifications WHERE user_id=$1', [findable.id]);
             await assert.rejects(invite(), /สมัครงานนี้แล้ว/);
             await setJobStatus(schoolUser, invited, 'CLOSED');
+        });
+        await t.test('the command makes an account of its own an administrator, and only after a yes', async () => {
+            const [{ user, token }, { user: bare }] = [await register({ name: 'ผู้ดูแลคนใหม่', email: 'keeper@example.test', password: 'KeeperPassword123', role: 'TEACHER', consent: true }, '203.0.113.20'), await register({ name: 'Suspended Teacher', email: 'suspended@example.test', password: 'KeeperPassword123', role: 'TEACHER', consent: true }, '203.0.113.20')];
+            const role = async (userId: string) => (await query<{ role: string }>('SELECT role FROM users WHERE id=$1', [userId]))[0].role;
+            const refused = async (args: string[], reason: RegExp) => { const { code, text } = await grantAdmin(args, 'y\n'); assert.match(text, reason); assert.equal(code, 1); };
+
+            await refused(['nobody@example.test'], /ไม่พบบัญชี/);
+            await refused(['keeper@example.test', '--yes'], /npm run admin:grant/);
+            // Whoever runs a school or has applied for a job would lose the way to them.
+            await refused([schoolUser.email], /โรงเรียน/);
+            await refused([teacher.email], /ใบสมัคร/);
+            await query('UPDATE users SET active=0 WHERE id=$1', [bare!.id]);
+            await refused(['suspended@example.test'], /ระงับ/);
+            assert.deepEqual([await role(schoolUser.id), await role(teacher.id), await role(bare!.id)], ['SCHOOL', 'TEACHER', 'TEACHER']);
+
+            // It says whose account this is before it asks, and anything but a yes changes nothing.
+            for (const answer of ['n\n', '\n', '', 'yy\n']) {
+                const shown = await grantAdmin(['keeper@example.test'], answer);
+                assert.equal(shown.code, 0);
+                assert.match(shown.text, /ผู้ดูแลคนใหม่[^]*ไม่ได้เปลี่ยนอะไร/);
+                assert.equal(await role(user!.id), 'TEACHER');
+            }
+
+            await query('UPDATE teacher_profiles SET discoverable=1 WHERE user_id=$1', [user!.id]);
+            assert.equal((await grantAdmin([], ' Keeper@Example.test \ny\n')).code, 0);
+            assert.equal(await role(user!.id), 'ADMIN');
+            assert.equal((await getProfile(user!.id))!.discoverable, 0, 'schools no longer find the account among teachers');
+            assert.equal(await sessionUser(token), null, 'whoever was signed in signs in again');
+            const keeper = (await login({ email: 'keeper@example.test', password: 'KeeperPassword123' }, '203.0.113.20')).user!;
+            await adminAction(keeper, { action: 'restore-user', id: bare!.id });
+
+            // Doing it again is no mistake and leaves no second trace.
+            const again = await grantAdmin(['keeper@example.test'], 'y\n');
+            assert.deepEqual([again.code, /อยู่แล้ว/.test(again.text)], [0, true]);
+            assert.deepEqual((await query<{ actor_id: string | null }>("SELECT actor_id FROM audit_logs WHERE action='ADMIN_GRANTED' AND entity_id=$1", [user!.id])).map(row => row.actor_id), [null]);
         });
         await t.test('recruiters can screen but cannot change organization or publish jobs', async () => { const recruiter = (await register({ name: 'Recruiter', email: 'hr@example.test', password: 'RecruiterPassword123', role: 'SCHOOL', consent: true }, client)).user!; await query("INSERT INTO school_members(school_id,user_id,role) VALUES($1,$2,'RECRUITER')", [schoolId, recruiter.id]); assert.equal((await authorizedApplication(recruiter, applicationId)).id, applicationId); await assert.rejects(saveSchool(recruiter, schoolData, schoolId), /ผู้ดูแลโรงเรียน/); await assert.rejects(setJobStatus(recruiter, jobId, 'CLOSED'), /ผู้ดูแลโรงเรียน/); await query('DELETE FROM school_members WHERE user_id=$1', [recruiter.id]); await assert.rejects(authorizedApplication(recruiter, applicationId), /ไม่พบข้อมูล/); });
         await t.test('suspended schools disappear from public search and lose internal access', async () => { await adminAction(admin, { action: 'suspend-school', id: schoolId }); assert.equal((await listJobs()).length, 0); await assert.rejects(authorizedApplication(schoolUser, applicationId), /ระงับ/); await assert.rejects(downloadDocument(schoolUser, resumeId), /ไม่พบเอกสาร/); await adminAction(admin, { action: 'restore-school', id: schoolId }); });

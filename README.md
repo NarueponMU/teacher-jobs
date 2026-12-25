@@ -26,6 +26,8 @@ npm run demo
 
 ดู [การตั้งค่า Vercel, Supabase และ deploy อัตโนมัติจาก GitHub](docs/vercel.md) แอปฝัง CA ของ Supabase ไว้แล้วและตรวจ certificate ให้อัตโนมัติ บน Vercel แอปจะไม่ยอมเชื่อมต่อฐานข้อมูลแบบไม่เข้ารหัส
 
+หลัง deploy ครั้งแรก ต้อง[ตั้งบัญชีแอดมิน](docs/vercel.md#ตั้งบัญชีแอดมิน)ด้วย `npm run admin:grant` ก่อน ไม่อย่างนั้นจะไม่มีใครอนุมัติโรงเรียนได้
+
 ตั้ง `TRUST_PROXY=true` ใน Environment Variables ของ Vercel ด้วย เพื่อให้การจำกัดจำนวนครั้งสมัครสมาชิกและเข้าสู่ระบบแยกตาม IP ของผู้ใช้ (ดูหัวข้อถัดไป)
 
 ## จำกัดจำนวนคำขอและ `TRUST_PROXY`
