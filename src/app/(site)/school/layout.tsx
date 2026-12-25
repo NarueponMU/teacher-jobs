@@ -1,5 +1,5 @@
-import { requireUser } from '@/lib/session';
 import { PortalLayout } from '@/components/layouts';
-export default async function Layout({ children }: {
+/** Every page below asks for a school account itself (`requireUser`), because only the page knows where to come back to. */
+export default function Layout({ children }: {
     children: React.ReactNode;
-}) { await requireUser('SCHOOL'); return <PortalLayout>{children}</PortalLayout>; }
+}) { return <PortalLayout>{children}</PortalLayout>; }

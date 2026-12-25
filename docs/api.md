@@ -8,17 +8,18 @@ Every mutation requires an `Origin` matching `APP_URL` (plus `http://127.0.0.1:3
 |---|---|---|
 | GET | `/health` | Public; checks database readiness, returns 503 on failure |
 | GET | `/me` | Authenticated; sanitized current user |
-| POST | `/auth/register` | Public; name/email/password, role TEACHER or SCHOOL, consent=true, per-client rate limit |
+| POST | `/auth/register` | Public; name/email/password, role TEACHER or SCHOOL, consent=true, per-client rate limit; 409 while signed in |
 | POST | `/auth/login` | Public; email/password, persistent per-client and per-email rate limits |
 | POST | `/auth/logout` | Authenticated; deletes session and clears cookie |
 | POST | `/profile` | Teacher; validated profile fields and own resume reference |
-| POST | `/schools` | School; create organization, or update own school via `id`; owner/administrator only |
+| POST | `/schools` | School; create organization, or update own school via `id`; owner/administrator only. `redirect` leads to verification while evidence is still to be sent |
 | POST | `/schools/verification` | Owner/administrator; `school_id`, own `evidence_id`, `note` |
 | POST | `/jobs` | Owner/administrator; create draft or edit draft via `id`; data per Zod schema |
 | POST | `/jobs/status` | Owner/administrator; `id`, `status`, validated transition |
 | POST | `/applications` | Teacher; `job_id`, current `form_version_id`, answer map, consent=true |
-| POST | `/applications/status` | Teacher owner or authorized school; `id`, allowed `status` |
+| POST | `/applications/status` | Teacher owner or authorized school; `id`, allowed `status`. A teacher may send `HIRED` (accept) or `OFFER_DECLINED` for an offer, or `WITHDRAWN`; `HIRED` answers 409 when the job is full or the school is suspended |
 | POST | `/applications/notes` | School member of application's school; `id`, `body`; never public |
+| POST | `/candidates/invite` | School member; `job_id` of an own open job, `teacher_id` of a discoverable teacher; notifies the teacher once per job, 409 if already invited or applied |
 | POST | `/interviews` | School member; application_id, starts_at (UTC), mode, location, details |
 | POST | `/interviews/respond` | Teacher owner / school member; `id`, permitted status |
 | POST | `/saved` | Teacher; toggles own saved job by `id`; with `saved: true` it only saves |

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matchJob } from '../src/services/matching.ts';
-import { canTransition, isJobOpen, profileCompletion, applicationMissing, validLicense, isSchoolProfileComplete } from '../src/services/rules.ts';
+import { canTransition, isJobOpen, profileCompletion, applicationMissing, validLicense, isSchoolProfileComplete, offerProblem } from '../src/services/rules.ts';
 import { jobSchema, registerSchema, profileSchema } from '../src/schemas/index.ts';
 import { hashPassword, verifyPassword } from '../src/services/auth.ts';
 import { profile, job } from './fixtures.ts';
@@ -23,6 +23,16 @@ test('skills are compared case insensitively', () => assert.equal(matchJob({ ...
 test('teacher cannot hire or review themselves', () => { assert.equal(canTransition('SUBMITTED', 'HIRED', 'TEACHER'), false); assert.equal(canTransition('SUBMITTED', 'UNDER_REVIEW', 'TEACHER'), false); });
 test('school cannot skip the recruitment pipeline', () => { assert.equal(canTransition('SUBMITTED', 'HIRED', 'SCHOOL'), false); assert.equal(canTransition('OFFERED', 'HIRED', 'SCHOOL'), true); });
 test('withdrawal and offer decline are role specific and terminal', () => { assert.equal(canTransition('SHORTLISTED', 'WITHDRAWN', 'TEACHER'), true); assert.equal(canTransition('OFFERED', 'OFFER_DECLINED', 'TEACHER'), true); assert.equal(canTransition('HIRED', 'WITHDRAWN', 'TEACHER'), false); assert.equal(canTransition('WITHDRAWN', 'SUBMITTED', 'SCHOOL'), false); });
+test('only an offer can be taken up by the teacher', () => {
+    assert.equal(canTransition('OFFERED', 'HIRED', 'TEACHER'), true);
+    for (const status of ['UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW_COMPLETED', 'REJECTED', 'WITHDRAWN', 'OFFER_DECLINED', 'HIRED'] as const)
+        assert.equal(canTransition(status, 'HIRED', 'TEACHER'), false, status);
+});
+test('an offer cannot be taken up once the places are filled or the school is suspended', () => {
+    assert.equal(offerProblem({ vacancies: 2, school_active: 1 }, 1), undefined);
+    assert.match(offerProblem({ vacancies: 2, school_active: 1 }, 2)!, /ครบจำนวน/);
+    assert.match(offerProblem({ vacancies: 2, school_active: 0 }, 0)!, /ระงับ/);
+});
 test('deadline equality is closed, future opening is closed', () => { assert.equal(isJobOpen({ ...job, closes_at: '2026-12-20T00:00:00.000Z' }, 1, 'VERIFIED', new Date('2026-12-20T00:00:00.000Z')), false); assert.equal(isJobOpen({ ...job, opens_at: '2099-01-01T00:00:00.000Z' }), false); });
 test('paused, suspended and unverified schools cannot receive applications', () => { assert.equal(isJobOpen({ ...job, status: 'PAUSED' }), false); assert.equal(isJobOpen(job, 0), false); assert.equal(isJobOpen(job, 1, 'PENDING'), false); });
 test('completion and minimum application requirements are distinct', () => { assert.equal(profileCompletion(null), 0); assert.equal(profileCompletion(profile), 100); assert.deepEqual(applicationMissing(profile), []); assert.ok(applicationMissing({ ...profile, phone: '' }).includes('เบอร์โทรศัพท์')); });

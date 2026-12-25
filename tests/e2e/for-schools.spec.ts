@@ -15,6 +15,7 @@ test('registering is one click away on every first screen', async ({ page }) => 
         const button = cta(page).first(), at = `${width}x${height}`;
         await expect(button, at).toBeInViewport({ ratio: 1 });
         await expect(button).toHaveAttribute('href', '/register?role=SCHOOL');
+        await expect(button).toHaveAccessibleName('ลงทะเบียนโรงเรียน');
         expect(await isClickable(button), at).toBe(true);
         await expect(page.getByRole('heading', { level: 1 }), at).toBeInViewport({ ratio: 1 });
     }

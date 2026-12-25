@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Bookmark, LoaderCircle, CheckCircle2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { signInHref } from '@/lib/sign-in';
+import type { Role } from '@/lib/types';
 export const CONNECTION_ERROR = 'เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
 export async function api(url: string, data: unknown) {
     const response = await fetch('/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
@@ -78,24 +79,30 @@ export async function saveAfterSignIn(id: string, role: string | undefined) {
     const error = role === 'TEACHER' ? await api('saved', { id, saved: true }).then(() => '', () => 'ยังไม่ได้บันทึก กดบันทึกอีกครั้ง') : 'บันทึกได้เฉพาะบัญชีคุณครู';
     returningTo = { id, error };
 }
-export function SaveButton({ id, saved, loggedIn }: {
+/** For teachers, and for visitors, who are asked to sign in first. Another account that comes back from there is told why
+ *  the job is not saved; otherwise it sees nothing here. */
+export function SaveButton({ id, saved, viewer }: {
     id: string;
     saved: boolean;
-    loggedIn: boolean;
+    viewer?: Role;
 }) {
     const router = useRouter();
     const [pending, setPending] = useState(false);
     const [error, setError] = useState(() => returningTo?.id === id && !saved ? returningTo.error : '');
     const button = useRef<HTMLButtonElement>(null);
+    const reason = useRef<HTMLElement>(null);
     useEffect(() => {
         if (returningTo?.id !== id)
             return;
         returningTo = undefined;
-        button.current?.scrollIntoView({ block: 'center' });
-        button.current?.focus({ preventScroll: true });
+        const target = button.current ?? reason.current;
+        target?.scrollIntoView({ block: 'center' });
+        target?.focus({ preventScroll: true });
     }, [id]);
+    if (viewer && viewer !== 'TEACHER')
+        return error && <span className="save-wrapper"><small ref={reason} role="alert" tabIndex={-1} className="inline-error">{error}</small></span>;
     return <span className="save-wrapper"><button ref={button} className={`icon-button bookmark ${saved ? 'is-saved' : ''}`} aria-label={saved ? 'เลิกบันทึกงาน' : 'บันทึกงาน'} aria-pressed={saved} disabled={pending} onClick={async () => {
-            if (!loggedIn) {
+            if (!viewer) {
                 router.push(signInHref('/login', window.location.pathname + window.location.search, id));
                 return;
             }

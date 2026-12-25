@@ -6,10 +6,11 @@ import { currentUser } from '@/lib/session';
 import { clientKey } from '@/lib/client-ip';
 import { login, register, tokenHash, rateLimit } from '@/services/auth';
 import { saveProfile, saveSchool, submitVerification, saveJob, setJobStatus, adminAction } from '@/services/organizations';
-import { applyToJob, setApplicationStatus, scheduleInterview, respondInterview, addNote } from '@/services/applications';
+import { applyToJob, setApplicationStatus, scheduleInterview, respondInterview, addNote, inviteToApply } from '@/services/applications';
 import { uploadDocument, downloadDocument } from '@/services/documents';
 import { MAX_PDF_BYTES } from '@/lib/document-limits';
-import { getJob } from '@/repositories';
+import { getJob, getSchool } from '@/repositories';
+import { asksForPapers } from '@/services/rules';
 import type { ApplicationStatus } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -111,6 +112,8 @@ export async function POST(request: NextRequest, context: Context) {
             throw new AppError('ข้อมูลไม่ถูกต้อง');
         }
         if (route === 'auth/login' || route === 'auth/register') {
+            // The page turns signed-in people away, but a form left open in another tab still arrives here.
+            assert(route === 'auth/login' || !await currentUser(), 'คุณเข้าสู่ระบบอยู่แล้ว ออกจากระบบก่อน จึงจะสร้างบัญชีใหม่ได้', 409);
             const client = clientKey(request.headers);
             const result = route === 'auth/login' ? await login(body, client) : await register(body, client);
             const response = NextResponse.json({ user: result.user, redirect: result.user?.role === 'TEACHER' ? '/teacher' : result.user?.role === 'SCHOOL' ? '/school' : '/admin' });
@@ -137,7 +140,8 @@ export async function POST(request: NextRequest, context: Context) {
         }
         if (route === 'schools') {
             const schoolId = await saveSchool(user, data, typeof data.id === 'string' ? data.id : undefined);
-            return NextResponse.json({ id: schoolId, redirect: '/school/profile', message: 'บันทึกข้อมูลโรงเรียนแล้ว' });
+            const school = await getSchool(schoolId);
+            return NextResponse.json({ id: schoolId, redirect: school && asksForPapers(school) ? '/school/verification' : undefined, message: 'บันทึกข้อมูลโรงเรียนแล้ว' });
         }
         if (route === 'schools/verification') {
             await submitVerification(user, string('school_id'), string('evidence_id'), typeof data.note === 'string' ? data.note : '');
@@ -162,6 +166,10 @@ export async function POST(request: NextRequest, context: Context) {
         if (route === 'applications/notes') {
             await addNote(user, string('id'), string('body'));
             return NextResponse.json({ message: 'เพิ่มบันทึกภายในแล้ว' });
+        }
+        if (route === 'candidates/invite') {
+            await inviteToApply(user, string('job_id'), string('teacher_id'));
+            return NextResponse.json({ message: 'ส่งคำชวนแล้ว' });
         }
         if (route === 'interviews') {
             await scheduleInterview(user, data);

@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { ArrowRight, Check, GraduationCap, MapPin, ShieldCheck, BriefcaseBusiness, Sparkles, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { JobView, School, Profile } from '@/lib/types';
+import type { JobView, School, Profile, Role } from '@/lib/types';
 import { salary, daysLeft } from '@/lib/format';
 import { markedParts } from '@/lib/search-terms';
 import { matchJob } from '@/services/matching';
 import { SaveButton } from './actions';
-export function Brand({ inverse = false }: {
+export function Brand({ inverse = false, href = '/' }: {
     inverse?: boolean;
-}) { return <Link href="/" className={`brand ${inverse ? 'inverse' : ''}`} aria-label="TeachMatch หน้าหลัก"><span className="brand-mark"><GraduationCap size={25}/></span><span>Teach<span className="brand-light">Match</span><small>พื้นที่ของครูและโอกาสใหม่</small></span></Link>; }
+    href?: string;
+}) { return <Link href={href} className={`brand ${inverse ? 'inverse' : ''}`} aria-label="TeachMatch หน้าหลัก"><span className="brand-mark"><GraduationCap size={25}/></span><span>Teach<span className="brand-light">Match</span><small>พื้นที่ของครูและโอกาสใหม่</small></span></Link>; }
 export function ButtonLink({ href, children, variant = '', className = '' }: {
     href: string;
     children: ReactNode;
@@ -68,11 +69,12 @@ export function Highlight({ text, query }: {
         return text;
     return markedParts(text, query).map((part, index) => part.marked ? <mark key={index}>{part.text}</mark> : part.text);
 }
-export function JobCard({ job, profile = null, saved = false, loggedIn = false, highlight, subjectLine }: {
+export function JobCard({ job, profile = null, saved = false, viewer, highlight, subjectLine }: {
     job: JobView;
     profile?: Profile | null;
     saved?: boolean;
-    loggedIn?: boolean;
+    /** Who is signed in, if anyone. */
+    viewer?: Role;
     highlight?: string;
     /** Names the subject at the top of the card, in place of the subject tag. */
     subjectLine?: ReactNode;
@@ -87,7 +89,7 @@ export function JobCard({ job, profile = null, saved = false, loggedIn = false, 
         <div className="job-card-top">
             <SchoolLogo school={job}/>
             <span className="school-name"><span><Highlight text={job.school_name} query={highlight}/></span><Verified label={false}/></span>
-            <SaveButton id={job.id} saved={saved} loggedIn={loggedIn}/>
+            <SaveButton id={job.id} saved={saved} viewer={viewer}/>
         </div>
         <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link"><Highlight text={job.title} query={highlight}/></Link></h3>
         <p className="job-location"><MapPin size={15} aria-hidden="true"/><span><Highlight text={job.district} query={highlight}/>, <Highlight text={job.province} query={highlight}/></span></p>

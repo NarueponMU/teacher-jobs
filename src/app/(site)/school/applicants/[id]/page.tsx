@@ -4,4 +4,7 @@ export default async function Detail({ params }: {
     params: Promise<{
         id: string;
     }>;
-}) { return <ApplicationDetail user={await requireUser('SCHOOL')} id={(await params).id}/>; }
+}) {
+    const { id } = await params;
+    return <ApplicationDetail user={await requireUser('SCHOOL', `/school/applicants/${id}`)} id={id}/>;
+}

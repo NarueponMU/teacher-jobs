@@ -1,4 +1,4 @@
-import type { ApplicationStatus, Job, Profile, School } from '../lib/types.ts';
+import type { ApplicationStatus, Job, JobView, Profile, School } from '../lib/types.ts';
 import { profileSections } from '../lib/profile-form.ts';
 import type { ProfilePart } from '../lib/profile-form.ts';
 export { profileSections };
@@ -8,12 +8,24 @@ export const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
 };
 export function canTransition(from: ApplicationStatus, to: ApplicationStatus, actor: 'TEACHER' | 'SCHOOL') {
     if (actor === 'TEACHER')
-        return to === 'OFFER_DECLINED' ? from === 'OFFERED' : to === 'WITHDRAWN' && !['HIRED', 'REJECTED', 'WITHDRAWN', 'OFFER_DECLINED'].includes(from);
+        return ['HIRED', 'OFFER_DECLINED'].includes(to) ? from === 'OFFERED' : to === 'WITHDRAWN' && !['HIRED', 'REJECTED', 'WITHDRAWN', 'OFFER_DECLINED'].includes(from);
     return transitions[from]?.includes(to) ?? false;
 }
 export function isJobOpen(job: Pick<Job, 'status' | 'opens_at' | 'closes_at'>, schoolActive = 1, verified = 'VERIFIED', at = new Date()) { return job.status === 'PUBLISHED' && schoolActive === 1 && verified === 'VERIFIED' && new Date(job.opens_at) <= at && new Date(job.closes_at) > at; }
-/** A school needs a district and its own description (as the profile form requires) before it can ask for verification. */
-export function isSchoolProfileComplete(school: Pick<School, 'district' | 'about'>) { return school.district.trim() !== '' && school.about.trim().length >= 20; }
+/** Why nobody can be hired for this job now, if so: an offer stays open while its places fill up with others. */
+export function offerProblem(job: Pick<JobView, 'vacancies' | 'school_active'>, hired: number) {
+    if (!job.school_active)
+        return 'โรงเรียนนี้ถูกระงับการใช้งานอยู่';
+    if (hired >= job.vacancies)
+        return 'ตำแหน่งนี้รับครบจำนวนแล้ว';
+}
+/** What a school has yet to say about itself (as the form for it requires) before it can ask for verification. */
+export function schoolDetailsMissing(school: Pick<School, 'district' | 'about'>) {
+    return [...(school.district.trim() ? [] : ['อำเภอ']), ...(school.about.trim().length >= 20 ? [] : ['คำแนะนำโรงเรียน'])];
+}
+export const isSchoolProfileComplete = (school: Pick<School, 'district' | 'about'>) => !schoolDetailsMissing(school).length;
+/** The papers are the school's to send: none have been yet, or more were asked for. */
+export const asksForPapers = (school: Pick<School, 'verification'>) => ['DRAFT', 'NEEDS_INFO'].includes(school.verification);
 export function profileCompletion(p: Parameters<typeof profileSections>[0]) {
     const sections = profileSections(p);
     const sum = (of: 'filled' | 'total') => sections.reduce((all, section) => all + section[of], 0);

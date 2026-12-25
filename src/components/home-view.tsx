@@ -3,9 +3,10 @@ import { ArrowRight, Megaphone, SearchX } from 'lucide-react';
 import { LivePreview, LiveSearchBar, LiveSearchProvider, SearchHandoff } from './live-search';
 import { OpeningsBoard, SubjectIndex } from './openings-board';
 import { ButtonLink, SchoolCard, SectionHeading } from './ui';
-import type { JobView, School, Subject, Profile } from '@/lib/types';
+import type { JobView, School, Subject, Profile, Role } from '@/lib/types';
 import { provinces } from '@/messages/th';
 import { daysLeft, money } from '@/lib/format';
+import { menuFor } from '@/lib/navigation';
 import { openingsBySchool } from '@/lib/schools';
 
 const steps = [
@@ -76,7 +77,7 @@ function LatestJobsLaptop({ jobs, searching }: { jobs: JobView[]; searching: boo
     </aside>;
 }
 
-export function HomeView({ jobs, found = jobs, search = {}, popular = [], schools, subjects, profile = null, saved = [], loggedIn = false }: {
+export function HomeView({ jobs, found = jobs, search = {}, popular = [], schools, subjects, profile = null, saved = [], viewer }: {
     /** Everything open. */
     jobs: JobView[];
     /** The openings `search` matches. */
@@ -88,7 +89,8 @@ export function HomeView({ jobs, found = jobs, search = {}, popular = [], school
     subjects: Subject[];
     profile?: Profile | null;
     saved?: string[];
-    loggedIn?: boolean;
+    /** Who is signed in, if anyone. */
+    viewer?: Role;
 }) {
     const openings = openingsBySchool(jobs);
     // With nothing open at all, a search has nothing to answer: the laptop keeps saying so.
@@ -115,7 +117,7 @@ export function HomeView({ jobs, found = jobs, search = {}, popular = [], school
         </section>
         </LiveSearchProvider>
 
-        <OpeningsBoard jobs={jobs} profile={profile} saved={saved} loggedIn={loggedIn}/>
+        <OpeningsBoard jobs={jobs} profile={profile} saved={saved} viewer={viewer}/>
         <SubjectIndex subjects={subjects} jobs={jobs}/>
 
         <section className="schools-section">
@@ -132,9 +134,8 @@ export function HomeView({ jobs, found = jobs, search = {}, popular = [], school
             <div className="steps-intro">
                 <h2 id="steps-title">สมัครงานใน 3 ขั้นตอน</h2>
                 <p className="muted">ไม่ต้องกรอกข้อมูลซ้ำทุกครั้งที่สมัคร</p>
-                {loggedIn
-                    ? <ButtonLink href="/teacher/profile" variant="secondary">ไปที่โปรไฟล์ของฉัน</ButtonLink>
-                    : <ButtonLink href="/register">สร้างโปรไฟล์ครู</ButtonLink>}
+                {viewer === 'TEACHER' && <ButtonLink href="/teacher/profile" variant="secondary">ไปที่โปรไฟล์ของฉัน</ButtonLink>}
+                {!viewer && <ButtonLink href="/register">สร้างโปรไฟล์ครู</ButtonLink>}
             </div>
             <ol className="steps">
                 {steps.map((step, index) => <li key={step.title}>
@@ -145,14 +146,15 @@ export function HomeView({ jobs, found = jobs, search = {}, popular = [], school
             </ol>
         </section>
 
-        <div className="container">
+        {(!viewer || viewer === 'SCHOOL') && <div className="container">
             <section className="recruit-banner">
                 <div>
                     <h2>กำลังหาครูให้โรงเรียนของคุณ?</h2>
                     <p>ลงประกาศ คัดกรองผู้สมัคร และนัดสัมภาษณ์ได้ในที่เดียว</p>
                 </div>
-                <ButtonLink href="/for-schools" variant="gold">เริ่มต้นสำหรับโรงเรียน</ButtonLink>
+                {viewer ? <ButtonLink href={menuFor(viewer).home} variant="gold">{menuFor(viewer).homeLabel}</ButtonLink>
+                    : <ButtonLink href="/for-schools" variant="gold">เริ่มต้นสำหรับโรงเรียน</ButtonLink>}
             </section>
-        </div>
+        </div>}
     </>;
 }

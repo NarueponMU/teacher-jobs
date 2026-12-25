@@ -7,7 +7,7 @@ import { teacherJourney } from '@/services/journey';
 import { courtesyName } from '@/lib/format';
 
 export default async function TeacherDashboard() {
-    const user = await requireUser('TEACHER');
+    const user = await requireUser('TEACHER', '/teacher');
     const [profile, applications, saved, openings, interviews] = await Promise.all([getProfile(user.id), teacherApplications(user.id), getSavedIds(user.id), listJobs(), listInterviews(user)]);
     // Before the teacher has said what they teach, a score would be made of nothing: the newest jobs come first, without one.
     const matched = profile?.subject_id ? profile : null;
