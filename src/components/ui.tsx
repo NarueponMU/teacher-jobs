@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { JobView, School, Profile, Role } from '@/lib/types';
 import { salary, payRange, daysLeft } from '@/lib/format';
 import { searchName } from '@/lib/job-search';
+import { monogram } from '@/lib/schools';
 import { markedParts } from '@/lib/search-terms';
 import { matchJob } from '@/services/matching';
 import { SaveButton } from './actions';
@@ -23,9 +24,9 @@ export function Badge({ children, tone = 'green' }: {
     tone?: string;
 }) { return <span className={`badge badge-${tone}`}>{children}</span>; }
 export function SchoolLogo({ school, size = '' }: {
-    school: Pick<School, 'initials' | 'color'>;
+    school: Pick<School, 'initials' | 'color'> & ({ name: string } | { school_name: string });
     size?: string;
-}) { return <div className={`school-logo logo-${school.color} ${size}`} aria-hidden="true"><b>{school.initials}</b></div>; }
+}) { return <div className={`school-logo logo-${school.color} ${size}`} aria-hidden="true"><b>{monogram({ name: 'school_name' in school ? school.school_name : school.name, initials: school.initials })}</b></div>; }
 export function Verified({ label = true }: {
     label?: boolean;
 }) { return <span className="verified" title="โรงเรียนผ่านการตรวจสอบข้อมูล"><ShieldCheck size={14}/>{label ? 'ยืนยันโรงเรียนแล้ว' : <span className="sr-only">ยืนยันโรงเรียนแล้ว</span>}</span>; }

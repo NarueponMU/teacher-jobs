@@ -130,12 +130,12 @@ test('quick searches come from what is open, so each one finds jobs', async ({ p
 
 test('schools are found by area too, and a misspelled one is corrected', async ({ page }) => {
     await open(page, '/schools?q=' + encodeURIComponent('สาธิต นครปฐม'));
-    await expect(page.locator('.school-card').first()).toContainText('สาธิต');
-    await expect(page.locator('.school-card').first().locator('mark').filter({ hasText: 'นครปฐม' })).toBeVisible();
+    await expect(page.locator('.house').first()).toContainText('สาธิต');
+    await expect(page.locator('.house').first().locator('mark').filter({ hasText: 'นครปฐม' })).toBeVisible();
     await open(page, '/schools?q=' + encodeURIComponent('เชียงไหม่'));
     await ways(page).first().click();
     await expect(page).toHaveURL('/schools?q=' + encodeURIComponent('เชียงใหม่'));
-    await expect(page.locator('.school-card').first()).toBeVisible();
+    await expect(page.locator('.house').first()).toBeVisible();
 });
 
 test.describe('without JavaScript', () => {

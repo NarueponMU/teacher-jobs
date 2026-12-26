@@ -1,6 +1,7 @@
 import { query } from '../lib/db.ts';
 import type { User, Profile, School, Subject, JobView, ApplicationView, Membership, FormField, Interview, Notification, Timeline, Document } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
+import type { Opening } from '../lib/schools.ts';
 import { searchTerms } from '../lib/search-terms.ts';
 import { listOf } from '../lib/job-search.ts';
 export const getUser = async (id: string) => (await query<User>('SELECT id,name,email,role,active,created_at FROM users WHERE id=$1', [id]))[0] ?? null;
@@ -88,6 +89,11 @@ export async function openSubjects(limit = 100) {
     const { values, param } = parameters();
     const rows = await query<{ id: string; name: string }>(`SELECT sub.id,sub.name,COUNT(*) AS openings FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')} GROUP BY sub.id,sub.name ORDER BY openings DESC,sub.name LIMIT ${param(limit)}`, values);
     return rows.map(({ id, name }) => ({ id, name }));
+}
+/** Every open position, as much of it as a school's card shows. */
+export function listOpenings() {
+    const { values, param } = parameters();
+    return query<Opening>(`SELECT j.id,j.school_id,j.subject_id,sub.name AS subject_name,j.level,j.salary_min,j.closes_at FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')} ORDER BY j.closes_at,j.id`, values);
 }
 export const getJob = async (id: string) => (await query<JobView>(`${jobJoin} WHERE j.id=$1`, [id]))[0] ?? null;
 export const schoolJobs = (schoolId: string) => query<JobView>(`${jobJoin} WHERE j.school_id=$1 ORDER BY j.created_at DESC`, [schoolId]);

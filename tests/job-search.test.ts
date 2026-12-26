@@ -9,6 +9,7 @@ test('the ways on give up the least first: spelling, pay that may be enough, one
     assert.deepEqual(labels({ q: 'ปฐมวัน' }, 'ปฐมวัย'), ['ค้นหา “ปฐมวัย”']);
     assert.deepEqual(labels({ q: 'ปฐมวัย', province: 'ภูเก็ต', salary: '50000' }),
         ['รวมงานที่อาจได้ถึง 50,000 บาท', 'ไม่จำกัดเงินเดือน', 'ดูทุกจังหวัด', 'ค้นหา “ปฐมวัย” โดยไม่ใช้ตัวกรอง', 'ใช้ตัวกรองเดิม โดยไม่ใช้คำว่า “ปฐมวัย”']);
+    assert.deepEqual(labels({ hiring: 'now', province: 'ภูเก็ต' }), ['รวมโรงเรียนที่ยังไม่เปิดรับ', 'ดูทุกจังหวัด']);
     assert.ok(!labels({ salary: '50000', mayPay: '1' }).includes('รวมงานที่อาจได้ถึง 50,000 บาท'));
 });
 

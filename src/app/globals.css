@@ -3676,10 +3676,12 @@ fieldset, .detail-main, .search-results, .school-card { min-width: 0; }
 .console-submit { margin-top: 12px; background: var(--gold); border-color: var(--gold); color: var(--green-deep); }
 .console-submit:hover { background: var(--gold-on-board); }
 
-/* The jobs page: the title beside the console, and the subjects as a binder's dividers on the foot of the board. */
+/* The jobs page and the school directory: the title beside the console, and tabs on the foot of the board, subjects as a binder's dividers. */
 .job-search-hero.has-tabs { position: relative; z-index: 3; padding-block: 24px 0; }
 /* With nothing open there are no tabs to stand on the foot of the board. */
 .job-search-hero.has-tabs:not(:has(.subject-rail)) { padding-bottom: 24px; }
+/* Before the first school is verified there is no line of filters to hold the results off the board. */
+.job-search-hero + .job-search-results { padding-top: 28px; }
 .has-tabs h1 { font-size: 34px; white-space: nowrap; }
 .hero-search { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 32px; }
 .hero-search .job-console-form { margin: 0; }
@@ -3757,6 +3759,11 @@ html:has(.site-header):has(.filter-bar :focus-visible) { scroll-padding-top: 0; 
 .filter-facet[open] > .filter-pill > svg { rotate: 180deg; }
 .filter-panel { position: absolute; z-index: 1; top: calc(100% + 8px); left: 0; width: 330px; max-height: calc(100dvh - 190px); padding: 8px; overflow-y: auto; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px #103c3014, 0 4px 10px #0f33280f, 0 24px 48px -12px #0f332840; animation: panel-in .18s cubic-bezier(.16, 1, .3, 1); }
 .filter-panel[data-end] { left: auto; right: 0; }
+/* Twelve subjects at a glance. */
+@media (min-width: 1024px) {
+  .filter-panel[data-wide] { width: 540px; }
+  .filter-panel[data-wide] .filter-options { display: grid; grid-template-columns: 1fr 1fr; }
+}
 @keyframes panel-in { from { opacity: 0; translate: 0 -6px; } }
 .filter-group { min-width: 0; margin: 0; padding: 0; border: 0; }
 .filter-panel legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -3765,6 +3772,8 @@ html:has(.site-header):has(.filter-bar :focus-visible) { scroll-padding-top: 0; 
 .filter-option input { appearance: none; flex-shrink: 0; width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--line-strong); border-radius: 7px; background: var(--surface) center / 16px no-repeat; cursor: pointer; }
 .filter-option input:checked { border-color: var(--green); background-color: var(--green); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 .filter-option:has(:checked) { color: var(--green); font-weight: 650; }
+.filter-option-icon { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--sub); color: var(--sub-ink); }
+.filter-option-icon svg { width: 17px; height: 17px; }
 .filter-option b { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .filter-option:has([aria-disabled]) { background: none; color: #61736a; cursor: default; }
 .filter-option [aria-disabled] { border-color: var(--border); cursor: default; }
@@ -3809,6 +3818,7 @@ html:has(.filter-sheet[open]) { overflow: hidden; }
 .filter-sheet .filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter-sheet .filter-option { gap: 8px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 12px; transition: background-color .15s, border-color .15s, color .15s; }
 .filter-sheet .filter-option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.filter-sheet .filter-option:has(.filter-option-icon) { padding-left: 8px; }
 .filter-sheet .filter-option b { margin: 0; font-size: 13px; }
 .filter-sheet .filter-option b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .filter-sheet .filter-option:has(:checked) { border-color: var(--green); background: var(--green); color: #fff; }
@@ -3873,21 +3883,6 @@ html:has(.filter-sheet[open]) { overflow: hidden; }
   .jobs-grid { gap: 18px; }
 }
 
-.school-results .results-toolbar {
-  align-items: flex-end;
-  gap: 12px 16px;
-  margin-bottom: 16px;
-}
-.school-results .results-toolbar h2 {
-  margin: 0;
-  font-size: 24px;
-  line-height: 1.35;
-}
-.school-results .results-subtitle {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-}
 .live-count {
   display: inline-block;
   font-variant-numeric: tabular-nums;
@@ -3896,14 +3891,14 @@ html:has(.filter-sheet[open]) { overflow: hidden; }
 @keyframes count-tick {
   from { opacity: 0; translate: 0 .4em; }
 }
-.job-results :is(.jobs-grid, .schools-grid, .job-empty, .pagination) { transition: opacity .2s ease; }
-.job-results[data-pending] :is(.jobs-grid, .schools-grid, .job-empty, .pagination) {
+.job-results :is(.jobs-grid, .house-grid, .job-empty, .pagination) { transition: opacity .2s ease; }
+.job-results[data-pending] :is(.jobs-grid, .house-grid, .job-empty, .pagination) {
   opacity: .5;
   transition-delay: .12s;
 }
 /* The wrapper only marks results that arrived from a search; the card stays the grid item. */
 .live-item { display: contents; }
-.live-item[data-enter] > :is(.job-card, .school-card) {
+.live-item[data-enter] > :is(.job-card, .house) {
   animation: result-in .36s cubic-bezier(.22, 1, .36, 1) both;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
@@ -4049,8 +4044,6 @@ html:has(.filter-sheet[open]) { overflow: hidden; }
   .console-popular span { flex-shrink: 0; }
   .console-popular ul { flex-wrap: nowrap; }
   .console-popular li { flex-shrink: 0; }
-  .school-results .results-toolbar { gap: 8px 12px; }
-  .school-results .results-toolbar h2 { font-size: 20px; }
   .results-note { flex-wrap: wrap; }
 }
 
@@ -4088,23 +4081,120 @@ html:has(.filter-sheet[open]) { overflow: hidden; }
 .offline-notice svg { flex-shrink: 0; color: var(--gold-on-board); }
 @media (max-width: 850px) { body:has(.dock) .offline-notice { bottom: calc(88px + env(safe-area-inset-bottom)); } }
 
-/* School directory (/schools) shares the job search header, console and live results. */
-.search-hero-lede {
-  max-width: 60ch;
-  margin: 4px 0 0;
-  color: var(--on-board-muted);
-  font-size: 16px;
+/* School directory (/schools): the job search's board, filters and results, with a school as a building.
+   The roof's colour is the kind of school, on its tab and on its card. */
+[data-kind] { --roof: #a9b8b0; --roof-ink: #17261f; }
+[data-kind='เอกชน'] { --roof: #ee7a5c; --roof-ink: #3d1207; }
+[data-kind='รัฐบาล'] { --roof: #f4b942; --roof-ink: #3c2a00; }
+[data-kind='นานาชาติ'] { --roof: #5b9ae4; --roof-ink: #06203f; }
+[data-kind='สองภาษา'] { --roof: #a48bea; --roof-ink: #1c0f42; }
+[data-kind='สาธิต'] { --roof: #38b398; --roof-ink: #042a22; }
+[data-kind='อาชีวศึกษา'] { --roof: #a3bb47; --roof-ink: #232c04; }
+[data-kind] { --eave: color-mix(in oklab, var(--roof) 74%, #1b1206); --tiles: repeating-linear-gradient(90deg, #0000 0 11px, #00000012 11px 12px); }
+.active-filters li[data-kind] { --sub: color-mix(in oklab, var(--roof) 34%, #fff); --sub-ink: var(--roof-ink); }
+
+/* The kinds of school: a street of roofs on the foot of the board, with room above them for the flag. */
+.subject-rail:has(.type-tabs) { margin-top: 0; }
+.type-tabs { gap: 8px; height: 98px; padding-top: 22px; }
+.type-tabs li { position: relative; isolation: isolate; }
+.type-tabs li:not([data-kind]) { --roof: #dbe7df; --eave: #b7cabf; --tiles: none; }
+.type-tab.subject-tab { --wall: #fffaf0; grid-template: 44px / 1fr auto; gap: 0 10px; min-width: 116px; padding: 20px 18px 12px; border-radius: 0; background: none; color: #23372f; }
+.type-tab.is-all { --wall: var(--paper); }
+.type-tab::before { content: ''; position: absolute; z-index: -1; inset: 18px 7px 0; background: var(--wall); transition: background-color .2s; }
+.type-tab::after { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 21px; background: linear-gradient(#0000 17px, var(--eave) 17px), var(--tiles), var(--roof); clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 100%, 0 100%); }
+.type-tab.subject-tab > span { grid-area: 1 / 1; font-size: 15px; }
+.type-tab.subject-tab b { grid-area: 1 / 2; font-size: 14px; }
+.type-tab.subject-tab:is(:has(:checked), [aria-current]) > :is(span, b) { translate: 0 5px; }
+/* The flag goes up on what is chosen. */
+.type-tabs .flag { position: absolute; z-index: -2; left: 28px; top: 10px; width: 24px; height: 28px; opacity: 0; translate: 0 14px; transition: translate .35s cubic-bezier(.16, 1, .3, 1), opacity .1s; }
+.type-tabs li:has(:checked, [aria-current]) .flag { opacity: 1; translate: 0 -26px; }
+/* The others step back into the board. */
+.type-tabs[data-chosen] .type-tab:not(:has(:checked)) { --wall: #245c49; background: none; }
+.type-tabs[data-chosen] .type-tab:not(:has(:checked)):hover { --wall: #2c6a55; background: none; }
+.type-tabs[data-chosen] li:not(:has(:checked)) { --eave: color-mix(in oklab, var(--roof) 40%, #0f3328); }
+.type-tabs[data-chosen] li:not(:has(:checked)) .type-tab::after { background: linear-gradient(#0000 17px, var(--eave) 17px), var(--tiles), color-mix(in oklab, var(--roof) 62%, #19493a); }
+.type-tabs li .type-tab.subject-tab:has([aria-disabled]):not(:has(:checked)):is(*, :hover) { --wall: #1a4a3a; background: none; }
+.type-tabs li:has([aria-disabled]):not(:has(:checked)) { --roof: #3d6a5a; }
+.job-search-hero .type-tab:is(:focus-visible, :has(:focus-visible)) { outline-color: #a38343; outline-offset: -4px; }
+
+.house-grid { isolation: isolate; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); gap: 30px 18px; padding-top: 8px; }
+.house { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; }
+.house-top { position: relative; z-index: 1; height: 62px; }
+.house-roof { position: absolute; inset: 22px 0 0; background: linear-gradient(#0000 35px, var(--eave) 35px), var(--tiles), var(--roof); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }
+.house-kind { position: absolute; right: 26px; top: 28px; color: var(--roof-ink); font-size: 14px; font-weight: 650; line-height: 24px; }
+.house-porch { position: absolute; left: 14px; top: -8px; width: 88px; height: 78px; overflow: visible; }
+.house-porch .flag { transform-origin: 44px 16px; }
+.house-porch text { font-size: 14px; font-weight: 700; letter-spacing: .3px; text-anchor: middle; fill: var(--green); }
+.house-wall { flex: 1; display: flex; flex-direction: column; margin-inline: 8px; padding: 18px 10px 0; border-radius: 0 0 12px 12px; background: var(--surface); box-shadow: inset 0 9px 0 -3px #103c300f, 0 0 0 1px #103c3012, 0 2px 4px #103c300a; transition: box-shadow .25s; }
+.house:hover .house-wall { box-shadow: inset 0 9px 0 -3px #103c300f, 0 0 0 1px #103c301f, 0 18px 28px -18px #103c3059; }
+/* The name's link covers the card; the rooms lie over it. */
+.house h3 { margin: 0 4px; font-size: 18px; font-weight: 700; line-height: 1.45; text-wrap: balance; overflow-wrap: anywhere; }
+.house h3 a { color: var(--ink); }
+.house h3 a::after { content: ''; position: absolute; inset: 0; }
+.house h3 a:is(:hover, :focus-visible) { outline: none; text-decoration: underline; text-underline-offset: 3px; }
+.house:has(h3 a:focus-visible) { outline: 3px solid #a38343; outline-offset: 5px; border-radius: 10px; }
+/* Moves to a line of its own in one piece, and breaks only when it does not fit there either. */
+.house-held { display: inline-block; max-width: 100%; text-decoration: inherit; }
+.house h3 svg { display: inline; margin-left: 6px; vertical-align: -2px; color: var(--green-mid); }
+.house-where { display: flex; align-items: center; gap: 5px; margin: 2px 4px 12px; color: var(--muted); font-size: 13.5px; }
+.house-where svg { flex-shrink: 0; color: var(--green-mid); }
+.house-rooms { --between: 5px; container-type: inline-size; }
+.house-rooms ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--between); margin: 0; padding: 0; list-style: none; }
+.room { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-radius: 8px; background: var(--sub); color: var(--sub-ink); font-size: 14px; font-weight: 650; line-height: 1.4; transition: background-color .2s, box-shadow .15s; }
+.room svg { flex-shrink: 0; width: 18px; height: 18px; }
+.room > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* How many openings the subject has. */
+.room em { flex-shrink: 0; min-width: 20px; margin-left: -2px; padding: 0 6px; border-radius: 6px; background: var(--sub-ink); color: #fff; font-size: 12px; font-style: normal; font-weight: 650; line-height: 20px; text-align: center; }
+.room b { margin-left: auto; font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.room:hover { box-shadow: inset 0 0 0 1.5px var(--sub-ink); }
+.room:focus-visible, .more-rooms:focus-visible { outline: 3px solid #a38343; outline-offset: 2px; }
+/* Rooms that are not what was asked for turn their light down. */
+.room[data-dim] { background: #f1f4f2; color: #51645a; }
+.room[data-dim] em { background: #51645a; }
+.room .unit { display: none; }
+@container (min-width: 290px) { .room .unit { display: inline; } }
+.more-rooms { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; margin-top: var(--between); padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--green); font-size: 14px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.more-rooms:hover { border-color: var(--green); background: var(--green-soft); }
+.more-rooms > svg { margin-left: auto; transition: rotate .2s; }
+.more-rooms[aria-expanded=true] > svg { rotate: 180deg; }
+.swatches { display: flex; gap: 3px; }
+.swatches i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--sub); color: var(--sub-ink); }
+.swatches svg { width: 15px; height: 15px; }
+@container (max-width: 236px) {
+  .room, .more-rooms { gap: 6px; padding-inline: 8px; font-size: 13.5px; }
+  .room svg { width: 16px; height: 16px; }
+  .room b { font-size: 12.5px; }
+  .swatches i:nth-child(n + 5) { display: none; }
 }
-.school-search-layout {
-  padding-top: 32px;
-  padding-bottom: 72px;
+.house[data-folded] li:nth-child(n + 4) { display: none; }
+.house:not([data-folded]):has(.more-rooms) li:nth-child(n + 4) { animation: panel-in .24s cubic-bezier(.16, 1, .3, 1); }
+@media (scripting: none) {
+  .house[data-folded] li:nth-child(n + 4) { display: block; }
+  .more-rooms { display: none; }
 }
-.school-results .schools-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 16px;
+/* Opened beside other cards it grows over the row below. */
+.house[data-over] { z-index: 1; }
+.house[data-over] .house-wall { position: absolute; inset: 62px 0 auto; box-shadow: 0 0 0 1px #103c301f, 0 24px 48px -12px #0f332859; }
+.house-about { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; margin: 0 4px; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+.house-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: auto 4px 0; padding-block: 10px 8px; color: var(--muted); font-size: 13px; }
+.house-foot b { color: var(--green); font-weight: 650; }
+.house-foot .soon { color: #8a3b12; font-weight: 650; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .house:hover .house-porch .flag { animation: flag-wave .7s cubic-bezier(.16, 1, .3, 1); }
+}
+@keyframes flag-wave { 35% { transform: skewY(-9deg) scaleX(.93); } 70% { transform: skewY(5deg); } }
+@media (max-width: 1023px) {
+  .house-rooms { --between: 6px; }
+  .room, .more-rooms { min-height: 44px; }
+}
+@media (max-width: 650px) {
+  .type-tabs { height: 92px; padding-top: 24px; }
+  .type-tab.subject-tab { grid-template-rows: 40px; min-width: 104px; padding: 18px 16px 10px; }
+  .house-grid { gap: 26px; }
+  .house h3 { font-size: 19px; }
 }
 
-/* School card: who the school is, then what it is hiring for. The name link covers the card. */
+/* School card on the homepage: who the school is, then what it is hiring for. The name link covers the card. */
 .school-card {
   position: relative;
   display: flex;
@@ -4192,8 +4282,6 @@ html:has(.filter-sheet[open]) { overflow: hidden; }
 }
 .school-card-closed { color: var(--muted); font-size: 14px; }
 @media (max-width: 650px) {
-  .search-hero-lede { font-size: 15px; }
-  .school-search-layout { padding-top: 24px; padding-bottom: 56px; }
   .school-card { padding: 18px; }
 }
 
