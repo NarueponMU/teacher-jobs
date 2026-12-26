@@ -74,6 +74,31 @@ test('a new teacher fills the required parts and goes back to the job they were 
     await expect(page.getByRole('heading', { name: 'นี่คือข้อมูลที่โรงเรียนจะเห็น' })).toBeVisible();
 });
 
+test('a slow answer from the server after saving neither holds the next part back nor takes an answer away', async ({ page }) => {
+    await newTeacher(page);
+    await open(page, `/teacher/profile?part=contact&next=${encodeURIComponent(JOB)}`);
+    await fillRequired(page);
+    // From here on the page asks the server again in vain: only saving itself gets through.
+    let answer = () => {};
+    const answered = new Promise<void>(done => { answer = done; });
+    await page.route('**/teacher/profile**', async route => {
+        if (route.request().headers().rsc)
+            await answered;
+        await route.continue();
+    });
+    await page.getByRole('button', { name: 'บันทึกและไปต่อ' }).click();
+    await expect(heading(page, 'เล่าเรื่องของคุณ')).toBeFocused();
+    await page.getByRole('button', { name: 'ไปเพิ่ม' }).click();
+    await choose(page, 'มีและยังใช้ได้');
+    answer();
+    await page.unrouteAll({ behavior: 'wait' });
+    await page.getByRole('button', { name: 'บันทึกและไปต่อ' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'สมัครงานได้แล้ว' })).toBeVisible();
+    // The page they came from is renewed on the way back to it.
+    await page.getByRole('link', { name: /กลับไปสมัคร/ }).click();
+    await expect(page.getByRole('heading', { name: 'นี่คือข้อมูลที่โรงเรียนจะเห็น' })).toBeVisible();
+});
+
 test('nothing typed is lost when saving fails, on the way back, or on another page', async ({ page }) => {
     await newTeacher(page);
     await open(page, '/teacher/profile');

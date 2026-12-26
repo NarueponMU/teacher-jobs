@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FocusEvent, FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -54,6 +54,14 @@ export function ProfileForm({ user, profile, subjects, skills, resumeName = '', 
     const [failure, setFailure] = useState('');
     const [news, setNews] = useState<'saved' | 'ready' | ''>('');
     const [restored, setRestored] = useState(found && changed);
+    // Other pages show the profile too, and the browser's back button would bring them back as they were. They are renewed on
+    // the way out. A refresh right after saving holds the next part back until the server has answered, and opening a part
+    // meanwhile makes Next load the whole page again, without what was just filled in.
+    const outdated = useRef(false);
+    useEffect(() => () => {
+        if (outdated.current)
+            router.refresh();
+    }, [router]);
 
     const errors = profileErrors(values);
     const wrong = Object.keys(errors) as (keyof ProfileValues)[];
@@ -123,9 +131,8 @@ export function ProfileForm({ user, profile, subjects, skills, resumeName = '', 
         setNews(wasReady && !returnTo ? 'saved' : 'ready');
         if (last)
             setFinished(true);
+        outdated.current = true;
         go(last ? 'done' : profileParts[at + 1].id);
-        // After the address has changed: a refresh that is still under way when it does is thrown away.
-        router.refresh();
     }
 
     const back = returnTo && !needs.length && <Link href={returnTo.href} className="btn">กลับไปสมัคร{returnTo.title}<ArrowRight size={17}/></Link>;
