@@ -2,10 +2,12 @@ import Link from 'next/link';
 import { ArrowRight, Check, GraduationCap, MapPin, ShieldCheck, BriefcaseBusiness, Sparkles, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { JobView, School, Profile, Role } from '@/lib/types';
-import { salary, daysLeft } from '@/lib/format';
+import { salary, payRange, daysLeft } from '@/lib/format';
+import { searchName } from '@/lib/job-search';
 import { markedParts } from '@/lib/search-terms';
 import { matchJob } from '@/services/matching';
 import { SaveButton } from './actions';
+import { SubjectIcon } from './subject-icon';
 export function Brand({ inverse = false, href = '/' }: {
     inverse?: boolean;
     href?: string;
@@ -69,38 +71,70 @@ export function Highlight({ text, query }: {
         return text;
     return markedParts(text, query).map((part, index) => part.marked ? <mark key={index}>{part.text}</mark> : part.text);
 }
-export function JobCard({ job, profile = null, saved = false, viewer, highlight, subjectLine }: {
+type JobCardProps = {
     job: JobView;
     profile?: Profile | null;
     saved?: boolean;
     /** Who is signed in, if anyone. */
     viewer?: Role;
-    highlight?: string;
-    /** Names the subject at the top of the card, in place of the subject tag. */
-    subjectLine?: ReactNode;
-}) {
+};
+function JobTitle({ job, highlight }: { job: JobView; highlight?: string }) {
+    return <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link"><Highlight text={job.title} query={highlight}/></Link></h3>;
+}
+function MatchScore({ profile, job }: { profile: Profile | null; job: JobView }) {
     const match = matchJob(profile, job);
+    return match && <span className="match-score"><Sparkles size={15} aria-hidden="true"/>{match.score}% ตรงกับคุณ</span>;
+}
+function Closing({ job }: { job: JobView }) {
     const remaining = daysLeft(job.closes_at);
-    const pay = salary(job.salary_min, job.salary_max);
-    // The card leaves the level out, unless it is part of why a search found the job.
-    const foundByLevel = Boolean(highlight) && markedParts(job.level, highlight!).some(part => part.marked);
-    return <article className="job-card">
-        {subjectLine}
-        <div className="job-card-top">
-            <SchoolLogo school={job}/>
-            <span className="school-name"><span><Highlight text={job.school_name} query={highlight}/></span><Verified label={false}/></span>
+    return <span className={remaining <= 14 ? 'closing-soon' : 'muted'}>{remaining === 0 ? 'ปิดรับวันนี้' : `ปิดรับใน ${remaining} วัน`}</span>;
+}
+/** An opening as a folder in its subject's colour: the subject on the tab, the title on the cover, the rest on the page inside. */
+export function JobCard({ job, profile = null, saved = false, viewer, highlight }: JobCardProps & { highlight?: string }) {
+    const short = searchName(job.subject_name);
+    const marked = (text: string) => Boolean(highlight) && markedParts(text, highlight!).some(part => part.marked);
+    // The tab has room for the short name, unless a search found the job by the rest of it.
+    const subject = marked(job.subject_name) && !marked(short) ? job.subject_name : short;
+    return <article className="job-card" data-subject={job.subject_id}>
+        <div className="job-card-head">
+            <p className="job-card-tab"><SubjectIcon id={job.subject_id}/><span><Highlight text={subject} query={highlight}/></span></p>
             <SaveButton id={job.id} saved={saved} viewer={viewer}/>
         </div>
-        <h3 className="job-title"><Link href={`/jobs/${job.id}`} className="job-title-link"><Highlight text={job.title} query={highlight}/></Link></h3>
-        <p className="job-location"><MapPin size={15} aria-hidden="true"/><span><Highlight text={job.district} query={highlight}/>, <Highlight text={job.province} query={highlight}/></span></p>
-        <p className="job-salary">{pay}{job.salary_min !== null && <small> / เดือน</small>}</p>
-        <div className="job-tags"><span>{job.job_type}</span>{!subjectLine && <span><Highlight text={job.subject_name} query={highlight}/></span>}
-            {foundByLevel && <span><Highlight text={job.level} query={highlight}/></span>}
-            {job.min_years === 0 && <span className="new-teacher-tag">ยินดีรับครูจบใหม่</span>}
+        <div className="job-card-cover">
+            <JobTitle job={job} highlight={highlight}/>
+            {profile && <MatchScore profile={profile} job={job}/>}
+            <div className="job-card-page">
+                <p className="job-salary">{job.salary_min === null ? 'เงินเดือนตามตกลง' : <>{payRange(job.salary_min, job.salary_max)} <small>บาท/เดือน</small></>}</p>
+                <div className="job-tags">
+                    <span><Highlight text={job.level} query={highlight}/></span>
+                    {job.min_years === 0 && <span className="new-teacher-tag">รับครูจบใหม่</span>}
+                </div>
+                <p className="school-name"><span><Highlight text={job.school_name} query={highlight}/></span><Verified label={false}/></p>
+                <p className="job-location"><MapPin size={15} aria-hidden="true"/><span><Highlight text={job.district} query={highlight}/>, <Highlight text={job.province} query={highlight}/></span></p>
+                <p className="job-card-footer"><span>{job.job_type} {job.vacancies} อัตรา</span><Closing job={job}/></p>
+            </div>
         </div>
-        <div className="job-card-footer">
-            {match ? <span className="match-score"><Sparkles size={15}/>{match.score}% ตรงกับคุณ</span> : <span className="muted"><BriefcaseBusiness size={15}/>{job.vacancies} อัตรา</span>}
-            <span className={remaining <= 14 ? 'closing-soon' : 'muted'}>{remaining === 0 ? 'ปิดรับวันนี้' : `ปิดรับใน ${remaining} วัน`}</span>
+    </article>;
+}
+/** An opening as the note pinned to a board. The list item around it, a `.note`, gives it its subject's paper. */
+export function JobNote({ job, profile = null, saved = false, viewer, subject }: JobCardProps & {
+    /** The subject as this board names it. */
+    subject: string;
+}) {
+    return <article className="job-note">
+        <p className="note-subject"><SubjectIcon id={job.subject_id}/>{subject}</p>
+        <div className="job-note-top">
+            <SchoolLogo school={job}/>
+            <span className="school-name"><span>{job.school_name}</span><Verified label={false}/></span>
+            <SaveButton id={job.id} saved={saved} viewer={viewer}/>
+        </div>
+        <JobTitle job={job}/>
+        <p className="job-location"><MapPin size={15} aria-hidden="true"/><span>{job.district}, {job.province}</span></p>
+        <p className="job-salary">{salary(job.salary_min, job.salary_max)}{job.salary_min !== null && <small> / เดือน</small>}</p>
+        <div className="job-tags"><span>{job.job_type}</span>{job.min_years === 0 && <span className="new-teacher-tag">ยินดีรับครูจบใหม่</span>}</div>
+        <div className="job-note-footer">
+            {profile ? <MatchScore profile={profile} job={job}/> : <span className="muted"><BriefcaseBusiness size={15} aria-hidden="true"/>{job.vacancies} อัตรา</span>}
+            <Closing job={job}/>
         </div>
     </article>;
 }

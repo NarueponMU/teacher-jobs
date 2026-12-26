@@ -92,15 +92,17 @@ function searchHref(page: string, params: Params) {
  * A change to the search as a link: it works without JavaScript and, with it, applies in place. The link is often gone
  * from the results it leads to, so the focus moves to their heading.
  */
-export function SearchLink({ changes, className, label, children }: {
+export function SearchLink({ changes, className, label, current, children }: {
     changes: Changes;
     className?: string;
     label?: string;
+    /** Whether the page already shows what this leads to. */
+    current?: boolean;
     children: ReactNode;
 }) {
     const { params, update } = useLiveSearch();
     const pathname = usePathname();
-    return <Link href={searchHref(pathname, { ...params, page: '', ...changes })} className={className} aria-label={label} onClick={event => {
+    return <Link href={searchHref(pathname, { ...params, page: '', ...changes })} className={className} aria-label={label} aria-current={current || undefined} onClick={event => {
         if (!isPlainClick(event))
             return;
         event.preventDefault();

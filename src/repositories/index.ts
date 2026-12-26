@@ -2,6 +2,7 @@ import { query } from '../lib/db.ts';
 import type { User, Profile, School, Subject, JobView, ApplicationView, Membership, FormField, Interview, Notification, Timeline, Document } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
 import { searchTerms } from '../lib/search-terms.ts';
+import { listOf } from '../lib/job-search.ts';
 export const getUser = async (id: string) => (await query<User>('SELECT id,name,email,role,active,created_at FROM users WHERE id=$1', [id]))[0] ?? null;
 export const getProfile = async (id: string) => (await query<Profile>('SELECT * FROM teacher_profiles WHERE user_id=$1', [id]))[0] ?? null;
 export const getSubjects = () => query<Subject>('SELECT * FROM subjects ORDER BY category,name');
@@ -15,6 +16,7 @@ const jobJoin = `SELECT j.*,s.name AS school_name,s.province,s.district,s.school
 export interface JobFilters {
     q?: string;
     province?: string;
+    /** The subject, type, school type and level may each hold several values, separated by commas; any of them will do. */
     subject?: string;
     type?: string;
     schoolType?: string;
@@ -47,9 +49,14 @@ function filterConditions(f: JobFilters, param: Param) {
         const patterns = names.map(name => param(`%${name.replace(/[%_!]/g, '!$&')}%`));
         where.push(`(${searchedColumns.flatMap(column => patterns.map(p => `LOWER(${column}) LIKE ${p} ESCAPE '!'`)).join(' OR ')})`);
     }
-    for (const [value, column] of [[f.province, 's.province'], [f.subject, 'j.subject_id'], [f.type, 'j.job_type'], [f.schoolType, 's.school_type'], [f.level, 'j.level'], [f.schoolId, 'j.school_id']] as const)
+    for (const [value, column] of [[f.province, 's.province'], [f.schoolId, 'j.school_id']] as const)
         if (value)
             where.push(`${column}=${param(value)}`);
+    for (const [value, column] of [[f.subject, 'j.subject_id'], [f.type, 'j.job_type'], [f.schoolType, 's.school_type'], [f.level, 'j.level']] as const) {
+        const values = listOf(value);
+        if (values.length)
+            where.push(`${column} IN (${values.map(param).join(',')})`);
+    }
     if (f.salary && Number.isFinite(Number(f.salary)))
         where.push(f.mayPay ? `(j.salary_max>=${param(Number(f.salary))} OR j.salary_max IS NULL)` : `j.salary_min>=${param(Number(f.salary))}`);
     if (f.experience === 'new')
@@ -76,11 +83,11 @@ export async function countJobs(searches: readonly JobFilters[]) {
     const [row] = await query<Record<string, number | string>>(`SELECT ${counts.join(',')} FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')}`, values);
     return searches.map((_, index) => Number(row[`n${index}`]));
 }
-/** The subjects with the most openings, most first. */
-export async function openSubjects(limit: number) {
+/** The subjects with openings, the most openings first. */
+export async function openSubjects(limit = 100) {
     const { values, param } = parameters();
-    const rows = await query<{ name: string }>(`SELECT sub.name,COUNT(*) AS openings FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')} GROUP BY sub.name ORDER BY openings DESC,sub.name LIMIT ${param(limit)}`, values);
-    return rows.map(row => row.name);
+    const rows = await query<{ id: string; name: string }>(`SELECT sub.id,sub.name,COUNT(*) AS openings FROM ${jobTables} WHERE ${openConditions(param).join(' AND ')} GROUP BY sub.id,sub.name ORDER BY openings DESC,sub.name LIMIT ${param(limit)}`, values);
+    return rows.map(({ id, name }) => ({ id, name }));
 }
 export const getJob = async (id: string) => (await query<JobView>(`${jobJoin} WHERE j.id=$1`, [id]))[0] ?? null;
 export const schoolJobs = (schoolId: string) => query<JobView>(`${jobJoin} WHERE j.school_id=$1 ORDER BY j.created_at DESC`, [schoolId]);

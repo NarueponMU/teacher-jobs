@@ -6,36 +6,43 @@ import type { JobFilters } from '@/repositories';
 import { PublicLayout } from '@/components/layouts';
 import { ButtonLink, JobCard } from '@/components/ui';
 import { FoundProfileArt, MissingNoteArt } from '@/components/paper-art';
-import { SearchFilters, ActiveJobFilters, SortSelect } from '@/components/search-filters';
+import { ActiveJobFilters, JobFilterBar, SubjectTabs } from '@/components/search-filters';
 import { EmptyResults, LiveSearchProvider, LiveCount, LiveItem, LiveSearchBar, NoMatches, ResultsNote, ResultsRegion, SearchLink } from '@/components/live-search';
-import { searchName } from '@/lib/job-search';
+import { listOf, searchParamsOf } from '@/lib/job-search';
 import { signInHref } from '@/lib/sign-in';
 import { money } from '@/lib/format';
 import { matchJob } from '@/services/matching';
+import { jobFacets } from '@/services/job-facets';
 import { searchHelp } from '@/services/search-help';
 import { provinces } from '@/messages/th';
 
 export const metadata = { title: 'ค้นหางานครู' };
 
+/** Fills whole rows of four, three, two and one. */
+const PAGE_SIZE = 12;
+
 export default async function Jobs({ searchParams }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const raw = await searchParams;
-    const params = Object.fromEntries(Object.entries(raw).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
-    const filters = params as JobFilters;
+    const params = searchParamsOf(await searchParams);
+    // Finds what one teacher saved, which only their own page may ask.
+    delete params.savedBy;
+    const filters: JobFilters = params;
     const user = await currentUser();
-    const [all, subjects, popular, profile, saved] = await Promise.all([
+    const [subjects, hiring] = await Promise.all([getSubjects(), openSubjects()]);
+    // A chosen subject keeps its tab when nothing in it is open, so it can be let go.
+    const tabs = [...hiring, ...subjects.filter(({ id }) => listOf(filters.subject).includes(id) && !hiring.some(subject => subject.id === id))];
+    const [all, facets, profile, saved] = await Promise.all([
         listJobs(filters),
-        getSubjects(),
-        openSubjects(4),
+        jobFacets(filters, tabs.map(subject => subject.id)),
         user?.role === 'TEACHER' ? getProfile(user.id) : null,
         user?.role === 'TEACHER' ? getSavedIds(user.id) : [] as string[],
     ]);
     if (filters.sort === 'recommended' && profile)
         all.sort((a, b) => (matchJob(profile, b)?.score ?? 0) - (matchJob(profile, a)?.score ?? 0));
-    const pages = Math.max(1, Math.ceil(all.length / 8));
+    const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
     const page = Math.min(Math.max(Number(params.page) || 1, 1), pages);
-    const jobs = all.slice((page - 1) * 8, page * 8);
+    const jobs = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const query = filters.q?.trim();
     const help = all.length ? null : await searchHelp(filters);
     // A job that starts lower or states no salary may still pay enough, so say how many the salary filter leaves out.
@@ -43,25 +50,24 @@ export default async function Jobs({ searchParams }: {
 
     return <PublicLayout>
         <LiveSearchProvider params={params}>
-            <section className="job-search-hero">
+            <section className="job-search-hero has-tabs">
                 <div className="container">
-                    <h1>ค้นหางานครู</h1>
-                    <LiveSearchBar action="/jobs" label="ค้นหางาน" queryLabel="คำค้น" placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน"
-                        provinces={provinces} popular={popular.map(searchName)}/>
+                    <div className="hero-search">
+                        <h1>ค้นหางานครู</h1>
+                        <LiveSearchBar action="/jobs" label="ค้นหางาน" queryLabel="คำค้น" placeholder="ตำแหน่ง กลุ่มสาระ หรือชื่อโรงเรียน" provinces={provinces}/>
+                    </div>
+                    {tabs.length > 0 && <SubjectTabs subjects={tabs} facets={facets}/>}
                 </div>
             </section>
-            <div className="container search-layout job-search-layout">
-                <SearchFilters subjects={subjects} total={all.length}/>
+            <JobFilterBar facets={facets} total={all.length}/>
+            <div className="container job-search-results">
                 <ResultsRegion labelledBy="job-results-title">
                     <div className="results-toolbar">
-                        <div>
-                            <h2 id="job-results-title" tabIndex={-1}>พบ <LiveCount value={all.length}/> ตำแหน่งงาน</h2>
-                            {query && <p className="results-subtitle">สำหรับ “<mark>{query}</mark>”</p>}
-                        </div>
-                        <SortSelect/>
+                        <h2 id="job-results-title" tabIndex={-1}>พบ <LiveCount value={all.length}/> ตำแหน่งงาน</h2>
+                        {query && <p className="results-subtitle">สำหรับ “<mark>{query}</mark>”</p>}
+                        <ActiveJobFilters subjects={subjects}/>
                     </div>
                     <p className="sr-only" role="status">{`พบ ${all.length} ตำแหน่งงาน${query ? ` สำหรับ ${query}` : ''}`}</p>
-                    <ActiveJobFilters subjects={subjects}/>
                     {reaching > starting && <ResultsNote icon={<CircleDollarSign size={20} aria-hidden="true"/>}
                         action={<SearchLink changes={{ mayPay: '1' }} className="btn btn-secondary small">แสดงด้วย</SearchLink>}>
                         อีก <b>{(reaching - starting).toLocaleString('th-TH')} ตำแหน่ง</b> <span className="nowrap">อาจได้ถึง {money(Number(filters.salary))} บาท</span> <span className="nowrap">แต่เริ่มต่ำกว่านั้น</span><wbr/><span className="nowrap">หรือตามตกลง</span>

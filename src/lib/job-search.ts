@@ -1,11 +1,25 @@
 import { money } from './format.ts';
 
-/** Every job search parameter "ล้างตัวกรอง" removes. The search text and the sort order stay. */
+/** Every job search parameter "ล้างทั้งหมด" above the results removes. The search text and the sort order stay. */
 export const filterKeys = ['province', 'subject', 'level', 'type', 'schoolType', 'salary', 'mayPay', 'experience', 'license'] as const;
 type FilterKey = typeof filterKeys[number];
 /** New values for search parameters. An empty one removes the parameter: `undefined` is lost on the way from the server to the browser. */
 export type Changes = Record<string, string>;
 export const clearedFilters: Changes = Object.fromEntries(filterKeys.map(key => [key, '']));
+
+/** A filter's values: several share one parameter, separated by commas ("math,science"). */
+export const listOf = (value?: string) => [...new Set((value ?? '').split(',').map(part => part.trim()).filter(Boolean))].slice(0, 20);
+/** The filter with this option put in, or taken out if it was there. */
+export function toggled(value: string | undefined, option: string) {
+    const chosen = listOf(value);
+    return (chosen.includes(option) ? chosen.filter(other => other !== option) : [...chosen, option]).join(',');
+}
+/** A page's search parameters as one text each. A form sent without JavaScript repeats a parameter for each value. */
+export const searchParamsOf = (raw: Record<string, string | string[] | undefined>): Record<string, string> =>
+    Object.fromEntries(Object.entries(raw).flatMap(([key, value]) => value === undefined ? [] : [[key, Array.isArray(value) ? value.join(',') : value]]));
+
+/** Where the salary filter stops, in baht a month. */
+export const salarySteps = [20000, 25000, 30000, 35000, 40000, 45000, 50000] as const;
 
 /** One change to a search that found nothing. */
 export type Way = { label: string; changes: Changes };

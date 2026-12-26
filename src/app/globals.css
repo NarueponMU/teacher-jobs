@@ -442,31 +442,6 @@ img {
   font-weight: 400;
   margin-left: 10px;
 }
-
-.jobs-grid {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 19px;
-}
-.job-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: white;
-  padding: 23px 22px 0;
-  position: relative;
-  transition: box-shadow .2s,border-color .2s;
-}
-.job-card:hover {
-  box-shadow: 0 7px 20px #133c300b;
-  border-color: #b8c8b8;
-}
-.job-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 17px;
-  gap: 8px;
-}
 .school-logo {
   width: 48px;
   height: 48px;
@@ -512,14 +487,6 @@ img {
   color: #5d6a4f;
   background: #f0f2e7;
   border-color: #e4e7d7;
-}
-.job-card-flags {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.job-card-flags .badge {
-  font-size: 9px;
 }
 .bookmark {
   width: 28px;
@@ -594,20 +561,6 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.job-card-footer {
-  border-top: 1px solid #edf0e9;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 44px;
-  font-size: 9px;
-  gap: 5px;
-}
-.job-card-footer>span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 .closing-soon {
   color: #9b7740;
@@ -738,61 +691,6 @@ img {
   padding: 17px 22px;
   box-shadow: none;
 }
-.search-layout {
-  display: grid;
-  grid-template-columns: 235px minmax(0,1fr);
-  gap: 27px;
-  padding-top: 30px;
-  padding-bottom: 65px;
-}
-.filter-panel {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  height: fit-content;
-  position: sticky;
-  top: var(--below-bar);
-}
-.filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.filter-header h2 {
-  font-size: 14px;
-}
-.filter-header a {
-  font-size: 10px;
-  color: var(--muted);
-  text-decoration: underline;
-}
-.filter-panel .field {
-  margin-bottom: 18px;
-}
-.filter-panel .field label {
-  font-size: 11px;
-}
-.filter-panel select,.filter-panel input {
-  font-size: 11px;
-  padding: 8px 10px;
-  min-height: 38px;
-}
-.filter-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  margin: 12px 0;
-}
-.filter-check input {
-  min-height: auto;
-  accent-color: var(--green);
-}
-.search-results .jobs-grid {
-  grid-template-columns: repeat(2,minmax(0,1fr));
-}
 .results-toolbar {
   display: flex;
   justify-content: space-between;
@@ -803,20 +701,10 @@ img {
 .results-toolbar h2 {
   font-size: 15px;
 }
-.results-toolbar select {
-  font-size: 11px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 7px;
-}
 .results-subtitle {
   font-size: 10px;
   color: var(--muted);
   margin-top: 2px;
-}
-.filter-mobile {
-  display: none;
 }
 .pagination {
   display: flex;
@@ -1353,13 +1241,6 @@ img {
 }
 .panel-heading a {
   font-size: 10px;
-}
-.portal-content .jobs-grid {
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  margin-bottom: 25px;
-}
-.portal-content .job-card {
-  padding: 20px 19px 0;
 }
 .application-mini {
   display: flex;
@@ -2115,15 +1996,6 @@ td .btn {
   .hero h1 {
     font-size: 42px;
   }
-
-  .job-card {
-    padding: 20px 17px 0;
-  }
-  .job-card-flags .badge {
-    max-width: 110px;
-    font-size: 8px;
-    overflow: hidden;
-  }
   .job-title-link h3 {
     font-size: 15px;
   }
@@ -2168,10 +2040,6 @@ td .btn {
   .footer-grid {
     gap: 30px;
   }
-  .search-layout {
-    grid-template-columns: 210px minmax(0,1fr);
-    gap: 20px;
-  }
   .job-tags span {
     font-size: 8px;
   }
@@ -2196,26 +2064,11 @@ td .btn {
   .search-box>.btn {
     padding-inline: 20px;
   }
-  .jobs-grid {
-    gap: 14px;
-  }
-  .job-card-flags .badge {
-    display: none;
-  }
-  .job-card-top {
-    margin-bottom: 14px;
-  }
-  .job-card h3 {
-    font-size: 14px;
-  }
   .job-location {
     font-size: 10px;
   }
   .job-salary {
     font-size: 12px;
-  }
-  .job-card-footer {
-    font-size: 8px;
   }
   .school-name {
     font-size: 10px;
@@ -2309,19 +2162,6 @@ td .btn {
   }
   .wizard-step:after {
     display: none;
-  }
-  .search-layout {
-    grid-template-columns: 190px minmax(0,1fr);
-    gap: 18px;
-  }
-  .filter-panel {
-    padding: 16px;
-  }
-  .search-results .jobs-grid {
-    gap: 12px;
-  }
-  .search-results .job-card {
-    padding-inline: 15px;
   }
   .results-toolbar h2 {
     font-size: 13px;
@@ -2429,21 +2269,6 @@ td .btn {
     font-size: 10px;
     margin-left: 5px;
   }
-
-  .jobs-grid {
-    grid-template-columns: 1fr;
-    gap: 13px;
-  }
-  .job-card {
-    padding: 20px 21px 0;
-  }
-  .job-card-top {
-    margin-bottom: 14px;
-  }
-  .job-card-flags .badge {
-    display: inline-flex;
-    font-size: 9px;
-  }
   .job-title-link h3 {
     font-size: 16px;
   }
@@ -2465,10 +2290,6 @@ td .btn {
   }
   .job-tags span {
     font-size: 9px;
-  }
-  .job-card-footer {
-    font-size: 9px;
-    min-height: 43px;
   }
 
   .subject-icon {
@@ -2558,70 +2379,11 @@ td .btn {
     padding: 16px;
     margin-top: 20px;
   }
-  .search-layout {
-    display: block;
-    padding-top: 20px;
-    padding-bottom: 35px;
-  }
-  .filter-panel {
-    position: static;
-    margin-bottom: 20px;
-  }
-  .filter-mobile {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 15px;
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 15px;
-    cursor: pointer;
-  }
-  .filter-details>.filter-panel {
-    display: none;
-  }
-  .filter-details[open]>.filter-panel {
-    display: block;
-  }
-  .filter-details>.filter-mobile {
-    list-style: none;
-  }
-  .filter-details .filter-header {
-    display: none;
-  }
-  .filter-details form {
-    display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 10px;
-  }
-  .filter-details form>.field {
-    margin: 0 0 10px;
-  }
-  .filter-details .filter-check {
-    grid-column: 1/-1;
-  }
-  .filter-details form>.btn {
-    grid-column: 1/-1;
-  }
   .results-toolbar {
     margin-bottom: 15px;
   }
   .results-toolbar h2 {
     font-size: 14px;
-  }
-  .results-toolbar select {
-    font-size: 10px;
-    padding: 6px;
-  }
-  .search-results .jobs-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .search-results .job-card {
-    padding: 20px 21px 0;
   }
   .job-tags span {
     font-size: 9px;
@@ -2820,13 +2582,6 @@ td .btn {
   }
   .portal-content .section-heading h2 {
     font-size: 21px;
-  }
-  .portal-content .jobs-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .portal-content .job-card {
-    padding: 20px 21px 0;
   }
   .summary-grid {
     gap: 17px 14px;
@@ -3034,23 +2789,6 @@ td .btn {
     background: white;
   }
 }
-.filter-dialog {
-  width: min(440px,calc(100% - 30px));
-  max-height: 85vh;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 23px;
-  background: white;
-}
-.filter-dialog::backdrop {
-  background: #102d2177;
-}
-.filter-dialog .field {
-  margin-bottom: 15px;
-}
-.filter-dialog .filter-header h2 {
-  font-size: 17px;
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3061,11 +2799,6 @@ td .btn {
   clip: rect(0,0,0,0);
   white-space: nowrap;
   border: 0;
-}
-@media(max-width:650px) {
-  .desktop-filters {
-    display: none;
-  }
 }
 .confirm-dialog {
   position: fixed;
@@ -3094,7 +2827,7 @@ h1, h2, h3 { letter-spacing: normal; }
 .badge-cream, .closing-soon { color: var(--gold-ink); }
 .badge-gray, .verified, .school-name, .portal-footer, .footer-bottom, .notification-item small, .summary-note, .interview-mini p, .interview-card .interview-detail { color: var(--muted); }
 .eyebrow { color: var(--gold-ink); }
-fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0; }
+fieldset, .detail-main, .search-results, .school-card { min-width: 0; }
 :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 
 /* Homepage */
@@ -3122,7 +2855,6 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .section-heading .text-link { min-height: 44px; white-space: normal; }
 
 .schools-section { background: var(--green-soft); }
-.job-card:hover { border-color: #a2b9ab; }
 .recruit-banner p, .footer-grid p, .footer-grid > div > a:not(.brand), .footer-grid h4 { font-size: 14px; }
 .footer-grid > div:last-child { display: block; }
 .footer-bottom { font-size: 12px; }
@@ -3290,16 +3022,22 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .note:is(:hover, :focus-within) { rotate: 0deg; translate: 0 -4px; }
 /* The pin. */
 .note::before { content: ''; position: absolute; z-index: 2; top: -7px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3e0b6, #c4a367 45%, #8a6b38); box-shadow: 0 3px 4px #0000004d; pointer-events: none; }
-.note .job-card { height: 100%; padding-top: 18px; border-color: transparent; border-radius: 6px; background: var(--sub); box-shadow: 0 10px 20px -12px #00000099; }
-.note .job-card:hover { border-color: transparent; }
+.job-note { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; padding: 18px 20px 0; border: 1px solid transparent; border-radius: 6px; background: var(--sub); box-shadow: 0 10px 20px -12px #00000099; }
+.job-note-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.job-note .school-logo { width: 44px; height: 44px; border-radius: var(--r-sm); }
+.job-note-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; min-height: 44px; margin-top: auto; padding-block: 6px; border-top: 1px solid; font-size: 12px; }
+.job-note-footer > span { display: inline-flex; align-items: center; gap: 5px; }
 .note-subject { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--sub-ink); font-size: 14px; font-weight: 650; }
 .note .job-title { color: var(--sub-ink); }
 .note .match-score { color: var(--green-mid); }
 .note :is(.job-tags span, .bookmark) { background: #ffffffa6; }
-.note .bookmark { border-color: transparent; color: var(--sub-ink); }
+.note .bookmark { border: 1px solid var(--border); color: var(--green-mid); }
+.note .bookmark.is-saved { color: var(--gold-ink); }
 .note .job-tags span, .note .muted, .note .school-name, .note .job-location, .note .job-salary small { color: #45574e; }
 .note .job-tags .new-teacher-tag { color: var(--gold-ink); }
-.note .job-card-footer { border-top-color: color-mix(in srgb, var(--sub-ink) 22%, transparent); }
+.portal-content .job-note { padding-top: 20px; border-radius: var(--radius); }
+@media (max-width: 850px) { .note .job-title { font-size: 14px; } }
+.note .job-note-footer { border-top-color: color-mix(in srgb, var(--sub-ink) 22%, transparent); }
 
 /* Nothing open: one wide note, with blank notes waiting for their subjects beside the text. */
 .open-note { --tilt: -.4deg; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: clamp(20px, 4vw, 56px); padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 56px); border-radius: 6px; background: #fbebb8; color: #4a3700; box-shadow: 0 16px 28px -18px #000000b3; }
@@ -3550,42 +3288,15 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .page-hero p { font-size: 16px; }
 .directory-results { padding-block: 36px 64px; }
 .directory-results > h2 { font-size: 21px; margin-bottom: 20px; }
-.search-layout { grid-template-columns: minmax(215px, 250px) minmax(0, 1fr); }
-.filter-panel { position: static; }
-.filter-header h2 { display: flex; align-items: center; gap: 8px; color: var(--green); font-size: 17px; }
-.filter-dialog { position: fixed; inset: 0; margin: auto; max-height: 88dvh; box-shadow: var(--shadow-soft); color: var(--ink); overscroll-behavior: contain; }
-.filter-dialog[open] { display: flex; flex-direction: column; }
-.filter-dialog .filter-header { margin-bottom: 8px; }
-.filter-dialog form { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.filter-dialog .filter-fields { overflow-y: auto; padding: 4px; margin-inline: -4px; }
-.filter-dialog form > .btn { flex-shrink: 0; }
 .results-toolbar { align-items: end; flex-wrap: wrap; }
 .results-toolbar h2 { font-size: 22px; }
 .results-subtitle { font-size: 14px; }
-.sort-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.sort-form label { font-size: 13px; color: var(--muted); }
-.results-toolbar select { font-size: 14px; min-height: 44px; max-width: 100%; background: var(--surface); border-color: var(--line-strong); }
-.active-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; list-style: none; padding: 0; }
-.active-filters a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-radius: 8px; font-size: 13px; background: var(--green-soft); color: var(--green); overflow-wrap: anywhere; }
-.active-filters a:hover { background: #dcece2; }
-.active-filters .clear-filters { background: transparent; text-decoration: underline; }
 .pagination a { min-width: 44px; }
 .pagination { flex-wrap: wrap; }
-.job-card, .portal-content .job-card { display: flex; flex-direction: column; padding: 20px 20px 0; border-radius: var(--radius); }
-.job-card-top { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 16px; }
 .school-name { flex: 1; min-width: 0; font-size: 13px; }
-.job-card .school-logo { width: 44px; height: 44px; border-radius: var(--r-sm); }
-.job-card .save-wrapper { display: contents; }
-.job-card .save-wrapper .bookmark { flex-shrink: 0; position: relative; z-index: 1; }
-/* A failed save is told on its own line, so the school's name keeps its room. */
-.job-card .save-wrapper .inline-error { flex: 1 0 100%; max-width: none; margin-top: -4px; text-align: end; }
-.job-card .bookmark { width: 44px; color: var(--green-mid); border: 1px solid var(--border); }
-.job-card .bookmark.is-saved { color: var(--gold-ink); }
 .job-title { color: var(--green); font-size: 18px; font-weight: 700; }
-/* The title link covers the whole card; the save button sits above it. */
-.job-title-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.job-title-link::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; }
 .job-title-link:focus-visible { outline: none; }
-.job-card:has(.job-title-link:focus-visible) { outline: 3px solid #a38343; outline-offset: 3px; }
 .job-title-link:hover, .job-title-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .job-location { margin-top: 8px; }
 .job-location, .job-salary small, .verified { font-size: 13px; }
@@ -3593,7 +3304,54 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .job-tags { gap: 6px; margin-bottom: 16px; }
 .job-tags span { color: var(--muted); font-size: 12px; white-space: normal; }
 .job-tags .new-teacher-tag { background: var(--cream); color: var(--gold-ink); }
-.job-card-footer { margin-top: auto; font-size: 12px; flex-wrap: wrap; padding-block: 6px; }
+/* The title's link covers the whole card or note; the save button lies above it. */
+:is(.job-card, .job-note):has(.job-title-link:focus-visible) { outline: 3px solid #a38343; outline-offset: 3px; }
+:is(.job-card, .job-note) .save-wrapper { display: contents; }
+:is(.job-card, .job-note) .bookmark { position: relative; z-index: 2; flex-shrink: 0; width: 44px; height: 44px; }
+/* A failed save is told on its own line, so the school's name and the subject keep their room. */
+:is(.job-card, .job-note) .save-wrapper .inline-error { flex: 1 0 100%; max-width: none; text-align: end; }
+
+/* An opening is a folder in its subject's colour. As many stand in a row as there is room for: four on a computer, one on a phone. */
+.jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); gap: 24px 18px; }
+.job-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; border-radius: 16px; }
+.job-card-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
+.job-card-tab { position: relative; display: flex; align-items: center; gap: 7px; max-width: calc(100% - 62px); height: 38px; padding: 3px 12px 0 14px; border-radius: 12px 12px 0 0; background: var(--sub); color: var(--sub-ink); font-size: 14px; font-weight: 650; white-space: nowrap; }
+.job-card-tab svg { width: 18px; height: 18px; }
+.job-card-tab > span { overflow: hidden; text-overflow: ellipsis; }
+/* Where the tab meets the cover, the corner is cut the other way round. */
+.job-card-tab::after { content: ''; position: absolute; left: 100%; bottom: 0; width: 12px; height: 12px; background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--sub) 12px); }
+.job-card .bookmark { margin-top: -6px; border-radius: 12px; background: transparent; color: var(--green-mid); }
+.job-card .bookmark:hover { background: var(--green-soft); }
+.job-card .bookmark svg { width: 21px; height: 21px; }
+.job-card .bookmark.is-saved { color: var(--gold-ink); }
+.job-card .bookmark.is-saved svg { fill: #f4b942; }
+.job-card .save-wrapper .inline-error { order: -1; margin-bottom: 4px; }
+.job-card-cover { flex: 1; display: flex; flex-direction: column; padding: 0 6px 6px; border-radius: 0 16px 16px; background: var(--sub); transition: box-shadow .25s; }
+.job-card .job-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin: 11px 10px; color: var(--sub-ink); font-size: 19px; line-height: 1.45; text-wrap: balance; }
+/* As a box of its own the link would not be cut at the third line. */
+.job-card .job-title-link { display: inline; }
+.job-card .match-score { display: flex; align-items: center; gap: 6px; margin: -7px 10px 11px; color: var(--sub-ink); font-size: 13.5px; font-weight: 600; }
+.job-card-page { flex: 1; display: flex; flex-direction: column; padding: 12px 12px 0; border-radius: 10px; background: var(--surface); transition: translate .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s; }
+.job-card .job-salary { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.4; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+.job-card .job-salary small { letter-spacing: 0; }
+.job-card .job-tags { gap: 5px; margin: 8px 0 0; }
+.job-card .job-tags span { padding: 2px 8px; border-radius: 6px; background: color-mix(in oklab, var(--sub) 50%, #fff); color: #45574e; font-size: 12.5px; }
+.job-card .job-tags .new-teacher-tag { background: #fbebb8; color: #5f4600; font-weight: 600; }
+.job-card .school-name { display: block; flex: none; margin: 12px 0 0; color: var(--ink); font-size: 13.5px; font-weight: 550; }
+.job-card .verified { margin-left: 6px; vertical-align: -2px; }
+.job-card .verified svg { color: var(--green-mid); }
+.job-card .job-location { margin: 1px 0 10px; font-size: 13.5px; }
+.job-card .job-location svg { color: var(--green-mid); }
+.job-card-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: auto; padding-block: 8px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.job-card .job-card-footer { margin-top: auto; }
+.job-card .closing-soon { color: #8a3b12; font-weight: 650; }
+/* On the coloured cover the highlighter is white. */
+.job-card :is(.job-title, .job-card-tab) mark { background: linear-gradient(transparent 55%, #ffffffb8 55%); }
+.job-card:hover .job-card-cover { box-shadow: 0 16px 28px -20px var(--sub-ink); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* The page comes a little out of its folder. */
+  .job-card:hover .job-card-page { translate: 0 -5px; box-shadow: 0 8px 14px -10px var(--sub-ink); }
+}
 
 /* Details, forms and role-based workspaces */
 .breadcrumb { font-size: 13px; flex-wrap: wrap; }
@@ -3620,8 +3378,8 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .demo-accounts h3 { font-size: 14px; }
 .demo-account-buttons button { font-size: 13px; border-radius: 8px; }
 .demo-account-buttons button:hover { border-color: var(--green); }
-.field label, .filter-panel .field label { font-size: 14px; font-weight: 650; }
-.field input, .field select, .field textarea, .filter-panel select, .toolbar select, .toolbar input { font-size: 16px; min-height: 44px; border-color: var(--line-strong); }
+.field label { font-size: 14px; font-weight: 650; }
+.field input, .field select, .field textarea, .toolbar select, .toolbar input { font-size: 16px; min-height: 44px; border-color: var(--line-strong); }
 .field textarea { min-height: 110px; }
 .field :is(input, select, textarea):hover { border-color: var(--green); }
 .field small, .help-text, .inline-error, .inline-success { font-size: 13px; }
@@ -3658,8 +3416,7 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .wizard-step.done span { color: var(--green); }
 
 @media (min-width: 651px) and (max-width: 1000px) {
-  .jobs-grid, .schools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .search-results .jobs-grid { grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); }
+  .schools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 850px) {
@@ -3679,8 +3436,6 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   .section-heading .text-link { margin-top: 4px; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid > div:first-child { grid-column: 1 / -1; }
-  .filter-mobile { min-height: 44px; border-color: var(--line-strong); color: var(--green); }
-  .search-layout { display: block; }
   .detail-grid.job-detail-grid { display: grid; gap: 16px; }
   .detail-grid > .job-detail-content { order: initial; }
   .auth-content { padding: 28px 24px 40px; }
@@ -3921,150 +3676,212 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 .console-submit { margin-top: 12px; background: var(--gold); border-color: var(--gold); color: var(--green-deep); }
 .console-submit:hover { background: var(--gold-on-board); }
 
-/* Shared filter and sort controls: one field border and a consistent height. */
-.job-search-control {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
+/* The jobs page: the title beside the console, and the subjects as a binder's dividers on the foot of the board. */
+.job-search-hero.has-tabs { position: relative; z-index: 3; padding-block: 24px 0; }
+.has-tabs h1 { font-size: 34px; white-space: nowrap; }
+.hero-search { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 32px; }
+.hero-search .job-console-form { margin: 0; }
+.hero-search .job-console { box-shadow: 0 2px 6px #00000026; }
+.hero-search .console-field input { height: 60px; padding-block: 25px 7px; }
+.hero-search .console-field label { top: 9px; }
+.console-meta:empty { display: none; }
+/* As wide as the window, starting where the page's column starts, so on a small screen the tabs run off its edge. */
+.subject-rail { margin: 22px calc(50% - 50vw) 0; padding-inline: calc(50vw - 50%); overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* A mouse without a sideways wheel needs something to pull. */
+@media (hover: hover) and (pointer: fine) { .subject-rail { scrollbar-width: thin; scrollbar-color: var(--on-board-line) transparent; } }
+.subject-rail fieldset { min-width: max-content; margin: 0; padding: 0; border: 0; }
+.subject-tabs { display: flex; gap: 5px; height: 76px; margin: 0; padding: 0; overflow: visible clip; list-style: none; }
+.subject-tabs li { flex: 1 0 auto; }
+/* Every tab is as tall as a chosen one and stands 12px lower, so choosing it only moves it. */
+.subject-tab { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 23px 22px; align-items: center; gap: 2px 8px; min-width: 88px; height: 76px; padding: 9px 12px; translate: 0 12px; border-radius: 12px 12px 0 0; background: var(--sub); color: var(--sub-ink); cursor: pointer; transition: translate .25s cubic-bezier(.16, 1, .3, 1), background-color .2s, color .2s; }
+.subject-tab.is-all { background: var(--paper); color: var(--green); }
+.subject-tab input, .filter-pill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.subject-tab svg { grid-area: 1 / 1; width: 19px; height: 19px; }
+.subject-tab b { grid-area: 1 / 2; justify-self: end; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.subject-tab > span { grid-area: 2 / 1 / auto / -1; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.subject-tab:not(:has(:checked)) .subject-tab-check, .subject-tab:has(:checked) svg:not(.subject-tab-check) { visibility: hidden; }
+.subject-tab:hover { translate: 0 7px; }
+.subject-tab:is(:has(:checked), [aria-current]) { translate: 0 0; }
+/* Its words stay down beside the others'. */
+.subject-tab > :not(input) { transition: translate .25s cubic-bezier(.16, 1, .3, 1); }
+.subject-tab:is(:has(:checked), [aria-current]) > :is(svg, b) { translate: 0 3px; }
+.subject-tab:is(:has(:checked), [aria-current]) > span { translate: 0 10px; }
+/* Where the tabs would only just not fit, they move closer together. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .subject-tab { min-width: 0; padding-inline: 9px; }
 }
-.job-search-control > label {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 650;
+@media (min-width: 1200px) {
+  .subject-tabs:has(> :nth-child(13)) { gap: 3px; }
+  .subject-tabs:has(> :nth-child(13)) .subject-tab { min-width: 0; padding-inline: 8px; column-gap: 4px; }
 }
-.job-control-input {
-  position: relative;
-  min-width: 0;
-}
-.job-control-input :is(input, select) {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1.4;
-  transition: background-color .15s ease, border-color .15s ease;
-}
-.job-control-input select {
-  appearance: none;
-  padding-inline-end: 34px;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-.job-control-input :is(input, select):hover,
-.job-control-input :is(input, select):focus {
-  border-color: var(--green);
-}
-.job-control-input :is(input, select):focus-visible {
-  outline-offset: 2px;
-}
-/* A filter that is on reads as on, not only as a changed word. */
-.job-control-input select[data-active] {
-  border-color: var(--green);
-  background: var(--green-soft);
-  color: var(--green);
-  font-weight: 650;
-}
-.job-control-leading,
-.job-control-chevron {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--green-mid);
-  pointer-events: none;
-}
-.job-control-leading { inset-inline-start: 12px; }
-.job-control-chevron { inset-inline-end: 12px; }
+/* Once a subject is chosen the others step back into the board: the colours left are the ones on the page. */
+.subject-tabs[data-chosen] .subject-tab:not(:has(:checked)) { background: #245c49; color: #dbe8e0; }
+.subject-tabs[data-chosen] [data-subject] .subject-tab:not(:has(:checked)) svg { color: var(--sub); }
+.subject-tabs[data-chosen] .subject-tab:not(:has(:checked)):hover { background: #2c6a55; }
+/* Nothing to show here, for now. */
+.subject-tabs li .subject-tab:has([aria-disabled]):not(:has(:checked)):is(*, :hover) { translate: 0 12px; background: #1a4a3a; color: #b4cabf; }
+.subject-tabs [data-subject] .subject-tab:has([aria-disabled]):not(:has(:checked)) svg { color: inherit; }
+.subject-tab:has([aria-disabled]) input { cursor: default; }
+.job-search-hero .subject-tab:is(:focus-visible, :has(:focus-visible)) { outline: 3px solid currentColor; outline-offset: -5px; }
+.subject-rail noscript .btn { margin-block: 12px; }
 
-.job-search-layout {
-  grid-template-columns: 248px minmax(0, 1fr);
-  align-items: start;
-  gap: 32px;
-  padding-top: 32px;
-  padding-bottom: 72px;
+/* Filters on one line above the results. They stay in reach while reading on, under the menu bar when that is there. */
+html:has(.site-header):has(.filter-bar) { scroll-padding-top: calc(var(--below-bar) + var(--filter-bar, 72px)); }
+/* Here its buttons can take two lines. */
+@media (min-width: 1024px) and (max-width: 1279px) { html { --filter-bar: 124px; } }
+html:has(.site-header):has(.filter-bar :focus-visible) { scroll-padding-top: 0; }
+.filter-bar { position: sticky; z-index: 2; top: var(--below-bar); padding-block: 16px 12px; background: var(--paper); }
+.filter-bar::after { content: ''; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--paper), transparent); pointer-events: none; }
+/* Nothing shows between the menu bar and this one. At the top of the page the board lies over it. */
+.filter-bar::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--below-bar); background: var(--paper); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .filter-bar { transition: top .3s cubic-bezier(.16, 1, .3, 1); }
+  body:has(.site-header[data-bar=hidden]:not([data-open], :has(:focus-visible))) .filter-bar { top: 0; }
 }
-.job-search-layout .filter-panel {
-  padding: 20px;
-  border-radius: var(--r-md);
+@media (max-height: 499px) { .filter-bar { position: relative; top: 0; } }
+.filter-bar > .container { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.filter-facets { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.filter-pill { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; cursor: pointer; list-style: none; transition: background-color .15s, border-color .15s, color .15s; }
+.filter-pill::-webkit-details-marker { display: none; }
+.filter-pill:hover { border-color: var(--green); background: var(--green-soft); }
+.filter-pill:is([data-on], :has(:checked)) { border-color: var(--green); background: var(--green); color: #fff; }
+.filter-pill:is([data-on], :has(:checked)):hover { background: var(--green-mid); }
+.filter-pill:has(:focus-visible) { outline: 3px solid #a38343; outline-offset: 3px; }
+.filter-pill:has([aria-disabled]) { border-color: var(--border); background: none; color: #61736a; cursor: default; }
+.filter-pill:not(:has(:checked)) > input + svg { display: none; }
+.filter-pill > svg { transition: rotate .2s cubic-bezier(.16, 1, .3, 1); }
+.filter-facet { position: relative; }
+.filter-facet[open] > .filter-pill { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.filter-facet[open] > .filter-pill > svg { rotate: 180deg; }
+.filter-panel { position: absolute; z-index: 1; top: calc(100% + 8px); left: 0; width: 330px; max-height: calc(100dvh - 190px); padding: 8px; overflow-y: auto; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px #103c3014, 0 4px 10px #0f33280f, 0 24px 48px -12px #0f332840; animation: panel-in .18s cubic-bezier(.16, 1, .3, 1); }
+.filter-panel[data-end] { left: auto; right: 0; }
+@keyframes panel-in { from { opacity: 0; translate: 0 -6px; } }
+.filter-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.filter-panel legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.filter-option { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 12px; border-radius: 10px; font-size: 15px; line-height: 1.5; cursor: pointer; }
+.filter-option:hover { background: var(--green-soft); }
+.filter-option input { appearance: none; flex-shrink: 0; width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--line-strong); border-radius: 7px; background: var(--surface) center / 16px no-repeat; cursor: pointer; }
+.filter-option input:checked { border-color: var(--green); background-color: var(--green); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+.filter-option:has(:checked) { color: var(--green); font-weight: 650; }
+.filter-option b { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.filter-option:has([aria-disabled]) { background: none; color: #61736a; cursor: default; }
+.filter-option [aria-disabled] { border-color: var(--border); cursor: default; }
+
+/* The lowest pay: a slider with its stops under the middle of the bars. */
+.salary-filter { --thumb: 28px; padding: 12px 12px 8px; }
+.salary-filter p { font-size: 15px; line-height: 1.5; }
+.salary-filter p b { color: var(--green); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.salary-bars { display: flex; align-items: flex-end; height: 76px; margin: 14px calc(var(--thumb) / 2 - (100% - var(--thumb)) / 14) 0; }
+.salary-bars i { flex: 1; height: calc(var(--tall) * 100%); margin-inline: 2px; border-radius: 5px 5px 0 0; background: #d5e0d9; transition: background-color .15s; }
+.salary-bars i[data-in] { background: #f4b942; }
+.salary-bars i[data-none] { height: 3px; background: #d5e0d9; }
+.salary-filter input { --track: linear-gradient(90deg, #cbd9d1 calc(var(--at) * 100%), var(--green) calc(var(--at) * 100%)) center / 100% 6px no-repeat; appearance: none; display: block; width: 100%; height: 44px; margin: -20px 0 0; border-radius: 22px; background: transparent; cursor: pointer; }
+.salary-filter input::-webkit-slider-runnable-track { height: 28px; border-radius: 3px; background: var(--track); }
+.salary-filter input::-moz-range-track { height: 28px; border-radius: 3px; background: var(--track); }
+.salary-filter input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); border: 3px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 2px 6px #0f332859; }
+.salary-filter input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 3px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 2px 6px #0f332859; }
+.salary-filter input:focus-visible { outline: none; }
+.salary-filter input:focus-visible::-webkit-slider-thumb { outline: 3px solid #a38343; outline-offset: 2px; }
+.salary-filter input:focus-visible::-moz-range-thumb { outline: 3px solid #a38343; outline-offset: 2px; }
+.salary-ends { display: flex; justify-content: space-between; margin-top: -4px; color: var(--muted); font-size: 13px; }
+@media (scripting: none) { .salary-filter > :not(noscript), .filter-sort select + svg { display: none; } }
+
+.filter-sort { position: relative; flex-shrink: 0; min-width: 0; }
+.filter-sort select { appearance: none; field-sizing: content; max-width: 100%; min-height: 44px; padding: 6px 36px 6px 40px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.filter-sort select:hover { background: var(--green-soft); }
+.filter-sort svg { position: absolute; top: 22px; left: 13px; translate: 0 -50%; color: var(--green-mid); pointer-events: none; }
+.filter-sort select + svg { left: auto; right: 12px; }
+
+/* The same filters in a sheet from the foot of a small screen. */
+.filter-open { display: none; }
+.filter-sheet { width: 100%; max-width: 640px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--surface); color: var(--ink); overscroll-behavior: contain; }
+.filter-sheet[open] { animation: sheet-in .32s cubic-bezier(.16, 1, .3, 1); }
+.filter-sheet::backdrop { background: #0f332899; }
+@keyframes sheet-in { from { translate: 0 100%; } }
+html:has(.filter-sheet[open]) { overflow: hidden; }
+.filter-sheet-in { display: flex; flex-direction: column; max-height: 88dvh; }
+.filter-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 4px 20px; }
+.filter-sheet-head h2 { font-size: 20px; }
+.filter-sheet-body { overflow-y: auto; padding: 4px 20px 20px; overscroll-behavior: contain; }
+.filter-sheet legend { padding: 18px 0 8px; font-size: 15px; font-weight: 650; }
+.filter-sheet .filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-sheet .filter-option { gap: 8px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 12px; transition: background-color .15s, border-color .15s, color .15s; }
+.filter-sheet .filter-option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.filter-sheet .filter-option b { margin: 0; font-size: 13px; }
+.filter-sheet .filter-option b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.filter-sheet .filter-option:has(:checked) { border-color: var(--green); background: var(--green); color: #fff; }
+.filter-sheet .filter-option:has(:checked) b { color: #cfe0d6; }
+.filter-sheet .filter-option:has([aria-disabled]) { border-color: var(--border); }
+.filter-sheet .filter-option:has(:focus-visible) { outline: 3px solid #a38343; outline-offset: 2px; }
+.filter-sheet .filter-pill { font-size: 15px; font-weight: 400; }
+.filter-sheet .filter-pill:has(:checked) { font-weight: 600; }
+.filter-sheet .salary-filter { max-width: 440px; padding: 0; }
+.filter-sheet-foot { display: flex; align-items: center; gap: 12px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+.filter-sheet-foot .btn { flex: 1; min-height: 50px; border-radius: 12px; font-size: 16px; }
+.filter-clear { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--green); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.job-search-results { padding-bottom: 72px; }
+.job-search-results .results-toolbar { align-items: center; justify-content: flex-start; gap: 6px 14px; min-height: 44px; margin: 4px 0 18px; }
+.job-search-results .results-toolbar h2 { font-size: 22px; font-weight: 700; }
+.job-search-results .results-subtitle { margin: 0; }
+.job-search-results .job-empty { max-width: 960px; }
+.active-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.active-filters li:not([data-subject]) { --sub: #e1eee6; --sub-ink: var(--green); }
+.active-filters a { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 10px 4px 12px; border-radius: 10px; background: var(--sub); color: var(--sub-ink); font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+/* 44px to press. */
+.active-filters a::before { content: ''; position: absolute; inset: -3px; }
+.active-filters a:hover { box-shadow: inset 0 0 0 1.5px var(--sub-ink); }
+.active-filters .clear-filters { padding-inline: 6px; background: none; text-decoration: underline; text-underline-offset: 4px; }
+.active-filters .clear-filters:hover { box-shadow: none; color: var(--green-mid); }
+.job-search-results .pagination { gap: 6px; margin-top: 36px; }
+.job-search-results .pagination a { width: auto; height: 44px; border-color: transparent; border-radius: 12px; background: none; color: var(--green); font-size: 15px; font-weight: 600; }
+.job-search-results .pagination a:hover { background: var(--green-soft); }
+.job-search-results .pagination a.active { background: var(--green); color: #fff; }
+
+@media (max-width: 1100px) {
+  .hero-search { grid-template-columns: minmax(0, 1fr); }
 }
-@media (min-width: 901px) and (min-height: 780px) {
-  .job-search-layout .filter-panel {
-    position: sticky;
-    top: var(--below-bar);
-  }
+@media (max-width: 1023px) {
+  .filter-facets { display: none; }
+  .filter-open { display: inline-flex; flex-shrink: 0; }
+  .filter-sort { flex-shrink: 1; }
 }
-.job-search-layout .filter-header,
-#job-filter-dialog .filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 44px;
-  gap: 8px;
-  margin-bottom: 12px;
+/* The sheet needs JavaScript. Without it a small screen gets the bar, its panels hanging from the bar's own foot. */
+@media (max-width: 1023px) and (scripting: none) {
+  .filter-open { display: none; }
+  .filter-bar { position: relative; top: 0; }
+  .filter-bar > .container { flex-direction: column; }
+  .filter-facets { display: flex; }
+  .filter-facet { position: static; }
+  .filter-panel { left: 18px; width: min(330px, calc(100% - 36px)); }
 }
-.job-search-layout .filter-header h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 16px;
+@media (max-width: 650px) {
+  .job-search-hero.has-tabs { padding-block: 16px 0; }
+  .has-tabs h1 { font-size: 26px; }
+  .hero-search { gap: 8px; }
+  .hero-search .console-field input { height: 54px; padding-block: 23px 5px; }
+  .hero-search .console-field label { top: 8px; }
+  .subject-rail { margin-top: 14px; }
+  .subject-tabs { height: 68px; }
+  .subject-tab { grid-template-rows: 21px 21px; height: 68px; padding: 7px 11px; translate: 0 11px; }
+  .subject-tab:hover { translate: 0 11px; }
+  .filter-bar { padding-block: 12px 8px; }
+  .job-search-results .results-toolbar { margin-bottom: 12px; }
+  .job-search-results .results-toolbar h2 { font-size: 20px; }
+  .jobs-grid { gap: 18px; }
 }
-.filter-clear {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--green);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.filter-clear:hover { color: var(--green-mid); }
-.job-filter-form,
-.job-filter-controls {
-  display: grid;
-  gap: 12px;
-}
-.job-filter-more {
-  margin-block-start: 12px;
-  border-top: 1px solid var(--border);
-}
-.job-filter-more summary {
-  display: flex;
-  min-height: 44px;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-inline: 2px;
-  color: var(--green);
-  font-size: 14px;
-  font-weight: 650;
-  list-style: none;
-  cursor: pointer;
-}
-.job-filter-more summary::-webkit-details-marker { display: none; }
-.job-filter-more summary svg { transition: transform .2s ease; }
-.job-filter-more[open] summary svg { transform: rotate(180deg); }
-.job-filter-more[open] .job-filter-controls { padding-block-end: 4px; }
-.job-filter-form .btn { padding-block: 8px; }
-.job-results .results-toolbar {
+
+.school-results .results-toolbar {
   align-items: flex-end;
   gap: 12px 16px;
   margin-bottom: 16px;
 }
-.job-results .results-toolbar h2 {
+.school-results .results-toolbar h2 {
   margin: 0;
   font-size: 24px;
   line-height: 1.35;
 }
-.job-results .results-subtitle {
+.school-results .results-subtitle {
   margin: 2px 0 0;
   color: var(--muted);
   font-size: 15px;
@@ -4077,13 +3894,6 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
 @keyframes count-tick {
   from { opacity: 0; translate: 0 .4em; }
 }
-.job-search-layout .sort-form {
-  flex-wrap: nowrap;
-  max-width: 100%;
-}
-.job-search-layout .sort-form label { white-space: nowrap; }
-.job-search-layout .sort-form select { font-size: 14px; }
-.job-search-layout .active-filters a { min-height: 44px; }
 .job-results :is(.jobs-grid, .schools-grid, .job-empty, .pagination) { transition: opacity .2s ease; }
 .job-results[data-pending] :is(.jobs-grid, .schools-grid, .job-empty, .pagination) {
   opacity: .5;
@@ -4201,42 +4011,6 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   .job-empty[data-enter] .art-loose { animation: glass-looks .7s cubic-bezier(.16, 1, .3, 1) both; }
 }
 @keyframes glass-looks { from { translate: 90px 46px; rotate: 14deg; } }
-#job-filter-dialog {
-  width: min(420px, calc(100% - 32px));
-  padding: 16px;
-}
-.filter-dialog-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.filter-dialog-actions .btn { flex: 1; }
-
-@media (max-width: 900px) {
-  .job-search-layout {
-    display: block;
-  }
-  .job-search-layout > .desktop-filters { display: none; }
-  .job-search-layout > .filter-mobile {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin-bottom: 16px;
-    padding: 8px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    background: var(--surface);
-    color: var(--green);
-    font-size: 14px;
-    font-weight: 650;
-  }
-  .job-search-layout > .filter-mobile:hover { background: var(--green-soft); }
-}
 
 @media (max-width: 650px) {
   .job-search-hero { padding-block: 24px 20px; }
@@ -4273,9 +4047,8 @@ fieldset, .detail-main, .search-results, .job-card, .school-card { min-width: 0;
   .console-popular span { flex-shrink: 0; }
   .console-popular ul { flex-wrap: nowrap; }
   .console-popular li { flex-shrink: 0; }
-  .job-search-layout { padding-top: 20px; }
-  .job-results .results-toolbar { gap: 8px 12px; }
-  .job-results .results-toolbar h2 { font-size: 20px; }
+  .school-results .results-toolbar { gap: 8px 12px; }
+  .school-results .results-toolbar h2 { font-size: 20px; }
   .results-note { flex-wrap: wrap; }
 }
 

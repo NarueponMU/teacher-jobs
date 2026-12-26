@@ -95,8 +95,8 @@ test('mobile layouts avoid page overflow and provide navigation', async ({ page 
     await page.getByRole('button', { name: 'เปิดเมนู' }).click();
     await expect(page.locator('#phone-menu')).toBeVisible();
     await page.goto('/jobs?province=' + encodeURIComponent('กรุงเทพมหานคร'));
-    const filterButton = page.getByRole('button', { name: 'กรองตำแหน่งงาน' });
-    const dialog = page.getByRole('dialog', { name: 'กรองตำแหน่งงาน' });
+    const filterButton = page.getByRole('button', { name: /^ตัวกรอง/ });
+    const dialog = page.getByRole('dialog', { name: 'ตัวกรอง' });
     await filterButton.click();
     await expect(dialog.getByRole('button', { name: 'ปิดตัวกรอง' })).toBeFocused();
     const showResults = dialog.getByRole('button', { name: /^ดู \d+ ตำแหน่ง$/ });
@@ -105,14 +105,13 @@ test('mobile layouts avoid page overflow and provide navigation', async ({ page 
     await expect(dialog).not.toBeVisible();
     await expect(filterButton).toBeFocused();
     await filterButton.click();
-    await expect(dialog.getByLabel('เงินเดือนขั้นต่ำ')).not.toBeVisible();
-    await dialog.getByText('ตัวกรองเพิ่มเติม', { exact: true }).click();
-    await expect(dialog.getByLabel('เงินเดือนขั้นต่ำ')).toBeVisible();
     // Filters apply as soon as they change; the dialog's button only closes it.
-    await dialog.getByLabel('กลุ่มสาระ').selectOption('math');
-    await expect(page).toHaveURL(/subject=math/);
+    await dialog.locator('.filter-option', { hasText: 'สัญญาจ้าง' }).click();
+    await expect(page).toHaveURL(url => url.searchParams.get('type') === 'สัญญาจ้าง');
     await showResults.click();
     await expect(dialog).not.toBeVisible();
+    await page.locator('.subject-tab', { hasText: 'คณิตศาสตร์' }).click();
+    await expect(page).toHaveURL(/subject=math/);
     const activeFilters = page.getByRole('list', { name: 'ตัวกรองที่ใช้อยู่' });
     await expect(activeFilters).toBeVisible();
     // The search runs as the teacher types; there is no search button to press.
@@ -124,6 +123,7 @@ test('mobile layouts avoid page overflow and provide navigation', async ({ page 
     await expect(page.locator('#search-province')).toHaveValue('กรุงเทพมหานคร');
     await activeFilters.getByRole('link', { name: 'นำตัวกรอง คณิตศาสตร์ ออก' }).click();
     await activeFilters.getByRole('link', { name: 'นำตัวกรอง กรุงเทพมหานคร ออก' }).click();
+    await activeFilters.getByRole('link', { name: 'นำตัวกรอง สัญญาจ้าง ออก' }).click();
     await expect(activeFilters).toHaveCount(0);
     await expect(page.locator('#search-q')).toHaveValue('คณิตศาสตร์');
     await expect(page.locator('#search-province')).toHaveValue('');

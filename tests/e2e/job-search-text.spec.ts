@@ -8,12 +8,13 @@ test('a place typed as the search text finds its jobs, and the card shows why', 
         await expect(card.locator('.job-location mark').last()).toHaveText('เชียงใหม่');
 });
 
-test('a level is shown on the card only when the search asked for it', async ({ page }) => {
+test('every card names its level, marked when the search asked for it', async ({ page }) => {
     await page.goto('/jobs?q=ครูคณิต ประถม');
-    await expect(page.locator('.job-card').first().locator('.job-tags mark').filter({ hasText: 'ประถม' })).toBeVisible();
+    const tags = page.locator('.job-card').first().locator('.job-tags');
+    await expect(tags.locator('mark').filter({ hasText: 'ประถม' })).toBeVisible();
     await page.goto('/jobs?q=คณิต');
-    await expect(page.locator('.job-card').first()).toBeVisible();
-    await expect(page.locator('.job-card').first()).not.toContainText('ประถมศึกษา');
+    await expect(tags).toContainText(/ปฐมวัย|ประถมศึกษา|มัธยมศึกษา/);
+    await expect(tags.locator('mark')).toHaveCount(0);
 });
 
 test('results stay on screen while everyday words are typed letter by letter', async ({ page }) => {

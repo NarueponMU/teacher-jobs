@@ -9,7 +9,7 @@ import type { InterviewView } from './portal-widgets';
 import { JourneySection, NextMeetings, SheetHeading } from './journey-panel';
 import { FoundProfileArt, JourneyScene, LetterArt, TeacherPortrait } from './paper-art';
 import { SubjectIcon } from './subject-icon';
-import { Badge, JobCard, SectionHeading } from './ui';
+import { Badge, JobNote, SectionHeading } from './ui';
 
 type Journey = ReturnType<typeof teacherJourney<InterviewView>>;
 const stopIcons: Record<StopId, typeof School> = { profile: UserRound, jobs: Search, applications: FileText, interview: CalendarDays, job: School };
@@ -33,7 +33,7 @@ export function MatchingJobs({ journey, total, profile, saved }: { journey: Jour
         </div>}/>
         {jobs.length ? <ul className="board-notes">
             {jobs.map(job => <li key={job.id} className="note" data-subject={job.subject_id}>
-                <JobCard job={job} profile={profile} saved={saved.includes(job.id)} viewer="TEACHER" subjectLine={<p className="note-subject"><SubjectIcon id={job.subject_id}/>{job.subject_name}</p>}/>
+                <JobNote job={job} profile={profile} saved={saved.includes(job.id)} viewer="TEACHER" subject={job.subject_name}/>
             </li>)}
         </ul> : <NoOpenings applied={total > 0} ready={ready} found={journey.found}/>}
     </section>;
