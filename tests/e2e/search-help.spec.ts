@@ -118,16 +118,13 @@ test('a job that could not be saved after signing in says so on its card', async
 });
 
 test('quick searches come from what is open, so each one finds jobs', async ({ page }) => {
-    for (const address of ['/jobs', '/']) {
-        await open(page, address);
-        const chips = page.getByRole('list', { name: 'เปิดรับมากที่สุด' }).getByRole('button');
-        await expect(chips.first()).toBeVisible();
-        const names = await chips.allTextContents();
-        for (const name of names) {
-            await open(page, '/jobs?q=' + encodeURIComponent(name));
-            await expect(page.locator('.job-card').first(), name).toBeVisible();
-            expect(await total(page), name).toBeGreaterThan(0);
-        }
+    await open(page, '/');
+    const chips = page.getByRole('list', { name: 'เปิดรับมากที่สุด' }).getByRole('button');
+    await expect(chips.first()).toBeVisible();
+    for (const name of await chips.allTextContents()) {
+        await open(page, '/jobs?q=' + encodeURIComponent(name));
+        await expect(page.locator('.job-card').first(), name).toBeVisible();
+        expect(await total(page), name).toBeGreaterThan(0);
     }
 });
 

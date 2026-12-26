@@ -26,6 +26,6 @@ export default async function Home({ searchParams }: {
         teacher ? getSavedIds(teacher.id) : [] as string[],
     ]);
     return <PublicLayout>
-        <HomeView jobs={jobs} found={found} search={search} popular={popular.map(searchName)} schools={schools} subjects={subjects} profile={profile} saved={saved} viewer={user?.role}/>
+        <HomeView jobs={jobs} found={found} search={search} popular={popular.map(subject => searchName(subject.name))} schools={schools} subjects={subjects} profile={profile} saved={saved} viewer={user?.role}/>
     </PublicLayout>;
 }

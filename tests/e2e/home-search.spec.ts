@@ -74,7 +74,7 @@ test('every note on the board names its subject in the colour its tile uses', as
         const subject = await note.getAttribute('data-subject');
         const tile = page.locator(`.subject-index [data-subject="${subject}"]`);
         if (await tile.count())
-            expect(await note.locator('.job-card').evaluate(el => getComputedStyle(el).backgroundColor))
+            expect(await note.locator('.job-note').evaluate(el => getComputedStyle(el).backgroundColor))
                 .toBe(await tile.locator('a').evaluate(el => getComputedStyle(el).backgroundColor));
     }
 });

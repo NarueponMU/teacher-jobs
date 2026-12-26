@@ -2,8 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { FoundProfileArt, SubjectArt } from './paper-art';
-import { SubjectIcon } from './subject-icon';
-import { ButtonLink, JobCard, SectionHeading } from './ui';
+import { ButtonLink, JobNote, SectionHeading } from './ui';
 import type { JobView, Profile, Role, Subject } from '@/lib/types';
 
 const featuredSubjects = ['math', 'english', 'science', 'thai', 'coding', 'early', 'art', 'social'];
@@ -41,8 +40,7 @@ export function OpeningsBoard({ jobs, profile = null, saved = [], viewer }: {
                 </nav>
                 <ul className="board-notes">
                     {jobs.slice(0, 6).map((job, index) => <li key={job.id} className="note" data-subject={job.subject_id} style={nth(index)}>
-                        <JobCard job={job} profile={profile} saved={saved.includes(job.id)} viewer={viewer}
-                            subjectLine={<p className="note-subject"><SubjectIcon id={job.subject_id}/>{shortSubjectName(job.subject_name)}</p>}/>
+                        <JobNote job={job} profile={profile} saved={saved.includes(job.id)} viewer={viewer} subject={shortSubjectName(job.subject_name)}/>
                     </li>)}
                 </ul>
             </> : <OpenNote viewer={viewer}/>}

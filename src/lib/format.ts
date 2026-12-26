@@ -1,5 +1,7 @@
 export const money = (value: number | null) => value === null ? 'ตามตกลง' : new Intl.NumberFormat('th-TH').format(value);
-export const salary = (min: number | null, max: number | null) => min === null ? 'เงินเดือนตามตกลง' : `${money(min)}${max !== null ? ` – ${money(max)}` : '+'} บาท`;
+/** "20,000 – 30,000", for a job that says what it pays. */
+export const payRange = (min: number, max: number | null) => `${money(min)}${max !== null ? ` – ${money(max)}` : '+'}`;
+export const salary = (min: number | null, max: number | null) => min === null ? 'เงินเดือนตามตกลง' : `${payRange(min, max)} บาท`;
 export function date(value: string | undefined | null, withTime = false) {
     if (!value)
         return 'ยังไม่ระบุ';

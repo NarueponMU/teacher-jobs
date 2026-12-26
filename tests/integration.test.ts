@@ -9,6 +9,7 @@ import { applyToJob, authorizedApplication, setApplicationStatus, addNote, sched
 import { uploadDocument, downloadDocument } from '../src/services/documents.ts';
 import type { JobFilters } from '../src/repositories/index.ts';
 import { countJobs, openSubjects, getProfile, getJob, getFields, getApplication, listJobs, applicationNotes, applicationTimeline, getSchool, getSchoolMembership, getNotifications, invitedTeachers } from '../src/repositories/index.ts';
+import { jobFacets } from '../src/services/job-facets.ts';
 import { demoPdf } from '../scripts/pdf-fixture.ts';
 import type { User } from '../src/lib/types.ts';
 import { profile as exampleProfile } from './fixtures.ts';
@@ -91,7 +92,37 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
             const searches: JobFilters[] = [{}, { salary: '50000' }, { salary: '50000', mayPay: '1' }, { q: 'คณิต', province: 'ไม่มีจังหวัดนี้' }, { q: 'ครู ทดสอบ', level: 'ประถมศึกษา' }];
             assert.deepEqual(await countJobs(searches), await Promise.all(searches.map(async search => (await listJobs(search)).length)));
             assert.deepEqual(await countJobs([]), []);
-            assert.deepEqual(await openSubjects(4), ['คณิตศาสตร์']);
+            assert.deepEqual((await openSubjects(4)).map(subject => subject.name), ['คณิตศาสตร์']);
+            for (const id of ids)
+                await setJobStatus(schoolUser, id, 'CLOSED');
+        });
+        await t.test('a filter takes several values, and every option says how many openings it would show', async () => {
+            const ids: string[] = [];
+            const posts = [['math', 'ประถมศึกษา', 'งานประจำ', 20000], ['math', 'มัธยมศึกษาตอนต้น', 'สัญญาจ้าง', 30000], ['science', 'ประถมศึกษา', 'งานประจำ', 34999], ['art', 'ประถมศึกษา', 'งานประจำ', 60000], ['art', 'ปฐมวัย', 'งานประจำ', null], ['art', 'ปฐมวัย', 'งานประจำ', 15000]] as const;
+            for (const [subject_id, level, job_type, salary_min] of posts) {
+                ids.push(await saveJob(schoolUser, { ...jobData, title: 'ครูตัวกรอง', subject_id, level, job_type, salary_min, salary_max: salary_min && salary_min + 10000 }));
+                await setJobStatus(schoolUser, ids.at(-1)!, 'PUBLISHED');
+            }
+            const q = 'ตัวกรอง', count = async (filters: JobFilters) => (await listJobs({ q, ...filters })).length;
+            assert.equal(await count({ subject: 'math' }), 2);
+            assert.equal(await count({ subject: 'math,science' }), 3);
+            assert.equal(await count({ subject: 'math,no-such-subject' }), 2);
+            assert.equal(await count({ subject: 'no-such-subject' }), 0);
+            assert.equal(await count({ subject: 'math,science', level: 'ประถมศึกษา,ปฐมวัย' }), 2);
+            const subjects = ['math', 'science', 'art'];
+            for (const filters of [{}, { subject: 'math,art', type: 'งานประจำ' }, { level: 'ประถมศึกษา', salary: '30000', mayPay: '1' }] as JobFilters[]) {
+                const facets = await jobFacets({ q, ...filters }, subjects);
+                assert.equal(facets.anySubject, await count({ ...filters, subject: '' }));
+                for (const subject of subjects)
+                    assert.equal(facets.subject[subject], await count({ ...filters, subject }), subject);
+                for (const level of ['ปฐมวัย', 'ประถมศึกษา', 'อาชีวศึกษา'])
+                    assert.equal(facets.level[level], await count({ ...filters, level }), level);
+                assert.equal(facets.type['สัญญาจ้าง'], await count({ ...filters, type: 'สัญญาจ้าง' }));
+                assert.equal(facets.experience, await count({ ...filters, experience: 'new' }));
+                assert.equal(facets.license, await count({ ...filters, license: 'no' }));
+            }
+            // 15,000 is below the first step; an opening that names no pay is in no bar.
+            assert.deepEqual((await jobFacets({ q }, [])).salary, [1, 1, 0, 2, 0, 0, 0, 1]);
             for (const id of ids)
                 await setJobStatus(schoolUser, id, 'CLOSED');
         });

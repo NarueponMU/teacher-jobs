@@ -102,7 +102,7 @@ test('only those who can save a job are offered to', async ({ page }) => {
     await login(page, 'school');
     for (const address of ['/', '/jobs', '/schools/school-1']) {
         await open(page, address);
-        await expect(page.locator('.job-card').first()).toBeVisible();
+        await expect(page.locator('.job-card, .job-note').first()).toBeVisible();
         await expect(save, address).toHaveCount(0);
     }
 });
