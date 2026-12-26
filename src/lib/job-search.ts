@@ -1,7 +1,7 @@
 import { money } from './format.ts';
 
-/** Every job search parameter "ล้างทั้งหมด" above the results removes. The search text and the sort order stay. */
-export const filterKeys = ['province', 'subject', 'level', 'type', 'schoolType', 'salary', 'mayPay', 'experience', 'license'] as const;
+/** Every parameter of a job or school search that "ล้างทั้งหมด" above the results removes. The search text and the sort order stay. */
+export const filterKeys = ['province', 'subject', 'level', 'type', 'schoolType', 'salary', 'mayPay', 'experience', 'license', 'hiring'] as const;
 type FilterKey = typeof filterKeys[number];
 /** New values for search parameters. An empty one removes the parameter: `undefined` is lost on the way from the server to the browser. */
 export type Changes = Record<string, string>;
@@ -28,7 +28,7 @@ export type OpenWay = Way & { count: number };
 
 /** What a search opens up to without each filter, the least of what was asked given up first. */
 const withoutFilter: readonly (readonly [FilterKey, string])[] = [
-    ['salary', 'ไม่จำกัดเงินเดือน'], ['license', 'รวมงานที่ต้องมีใบอนุญาต'], ['experience', 'รวมงานที่ต้องมีประสบการณ์'],
+    ['hiring', 'รวมโรงเรียนที่ยังไม่เปิดรับ'], ['salary', 'ไม่จำกัดเงินเดือน'], ['license', 'รวมงานที่ต้องมีใบอนุญาต'], ['experience', 'รวมงานที่ต้องมีประสบการณ์'],
     ['type', 'ดูทุกประเภทการจ้างงาน'], ['schoolType', 'ดูทุกประเภทโรงเรียน'], ['level', 'ดูทุกระดับชั้น'],
     ['province', 'ดูทุกจังหวัด'], ['subject', 'ดูทุกกลุ่มสาระ'],
 ];
