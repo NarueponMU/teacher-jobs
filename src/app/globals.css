@@ -3678,6 +3678,8 @@ fieldset, .detail-main, .search-results, .school-card { min-width: 0; }
 
 /* The jobs page: the title beside the console, and the subjects as a binder's dividers on the foot of the board. */
 .job-search-hero.has-tabs { position: relative; z-index: 3; padding-block: 24px 0; }
+/* With nothing open there are no tabs to stand on the foot of the board. */
+.job-search-hero.has-tabs:not(:has(.subject-rail)) { padding-bottom: 24px; }
 .has-tabs h1 { font-size: 34px; white-space: nowrap; }
 .hero-search { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 32px; }
 .hero-search .job-console-form { margin: 0; }
