@@ -315,3 +315,18 @@ test.describe('without JavaScript', () => {
             await expect(page.locator('.job-card, .job-empty').first()).toBeVisible();
         });
 });
+
+test('the board keeps its foot when no subject has openings and there are no tabs', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [390, 820, 1470]) {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, '/jobs');
+        // The sample jobs are always open, so the tabs are taken away as the server leaves them out.
+        const foot = await page.evaluate(() => {
+            document.querySelector('.subject-rail')!.remove();
+            const bottom = (name: string) => document.querySelector(name)!.getBoundingClientRect().bottom;
+            return bottom('.job-search-hero') - bottom('.job-console');
+        });
+        expect(foot, `below the search at ${width}`).toBeGreaterThanOrEqual(16);
+    }
+});
