@@ -6,11 +6,14 @@ export const arrived = (page: Page) => expect(page.locator('.loading-state')).to
 /** Opens an address and waits until a visitor could read and use the page. The browser's load event comes earlier:
  *  - loading.tsx stays up for as much as 300 ms after it, with the real page beside it in a hidden box;
  *  - React may not have taken over yet, so a click or a scroll goes unanswered. Next adds its route announcer in the
- *    same step that starts the menu bar's own listeners. */
+ *    same step that starts the menu bar's own listeners;
+ *  - the bar notes where the page stands one frame after that. A test that scrolls sooner looks to it like a page
+ *    opened halfway down, where the bar stays. */
 export async function open(page: Page, address: string) {
     await page.goto(address);
     await arrived(page);
     await expect(page.locator('next-route-announcer')).toBeAttached();
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 }
 
 export type Who = 'teacher' | 'school' | 'admin';
