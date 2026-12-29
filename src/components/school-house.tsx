@@ -2,28 +2,16 @@ import Link from 'next/link';
 import { MapPin, ShieldCheck } from 'lucide-react';
 import { daysLeft, money } from '@/lib/format';
 import { searchName } from '@/lib/job-search';
-import { monogram, roomsOf, unbrokenFrom } from '@/lib/schools';
+import { kindOf, monogram, roomsOf, unbrokenFrom } from '@/lib/schools';
 import type { HiringSchool, Room, SchoolFilters } from '@/lib/schools';
 import { markedParts } from '@/lib/search-terms';
 import { HouseCard } from './house-card';
+import { Porch } from './school-porch';
 import { SubjectIcon } from './subject-icon';
 import { Highlight } from './ui';
 
 /** Up to this many rooms are all shown; of more, one less and a row that opens the rest. */
 const ROOMS = 4;
-
-/** The gable: the school's emblem, and its flag up while it is hiring. */
-function Porch({ letters, hiring }: { letters: string; hiring: boolean }) {
-    return <svg className="house-porch" viewBox="0 0 88 78" aria-hidden="true">
-        {hiring && <g className="flag"><path d="M44 0v22" stroke="#7d6a45" strokeWidth="2.5" strokeLinecap="round"/><path d="M45 1C52-2 58 4 66 1V13C58 16 52 10 45 13Z" fill="#f4b942"/></g>}
-        <path d="M14 44L44 24L74 44V79H14Z" fill="#fff"/>
-        <path d="M14 52L44 31L74 52V57L44 36L14 57Z" fill="#103c30" opacity=".1"/>
-        <path d="M44 16L88 47V54L44 24L0 54V47Z" fill="var(--eave)"/>
-        <path d="M44 13L88 44V49L44 19.5L0 49V44Z" fill="var(--roof)"/>
-        <circle cx="44" cy="53" r="18.5" fill="#fffaf0" stroke="var(--roof)" strokeWidth="3"/>
-        <text x="44" y="58">{letters}</text>
-    </svg>;
-}
 
 /** Marked text cut in two at this letter. */
 function cut(parts: ReturnType<typeof markedParts>, at: number) {
@@ -61,7 +49,7 @@ export function SchoolHouse({ school, openings, filters }: HiringSchool & { filt
     const rooms = roomsOf(openings, filters);
     const rest = rooms.length > ROOMS ? rooms.slice(ROOMS - 1) : [];
     const days = openings.length ? Math.min(...openings.map(opening => daysLeft(opening.closes_at))) : 0;
-    const kind = school.school_type.replace(/^โรงเรียน/, '');
+    const kind = kindOf(school.school_type);
     return <HouseCard kind={kind}
         roof={<><div className="house-roof"/><Porch letters={monogram(school)} hiring={openings.length > 0}/><span className="house-kind"><Highlight text={kind} query={query}/></span></>}
         rooms={rooms.length > 0 && rooms.map(room => <RoomRow key={room.subject_id} room={room} school={school.name}/>)}
