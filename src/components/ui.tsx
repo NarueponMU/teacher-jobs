@@ -46,11 +46,12 @@ export function PageHeading({ eyebrow, title, description, action }: {
 /** Two views of one menu entry, each with its own address. */
 function SectionTabs({ label, tabs, current }: {
     label: string;
-    tabs: [href: string, name: string][];
+    /** `note` says how things stand on a page that is not open. */
+    tabs: [href: string, name: string, note?: ReactNode][];
     current: string;
-}) { return <nav className="section-tabs" aria-label={label}>{tabs.map(([href, name]) => <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>{name}</Link>)}</nav>; }
+}) { return <nav className="section-tabs" aria-label={label}>{tabs.map(([href, name, note]) => <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>{name}{note}</Link>)}</nav>; }
 export function ApplicationTabs({ current }: { current: string }) { return <SectionTabs label="ใบสมัครและนัดสัมภาษณ์" current={current} tabs={[['/teacher/applications', 'ใบสมัคร'], ['/teacher/interviews', 'นัดสัมภาษณ์']]}/>; }
-export function SchoolTabs({ current }: { current: string }) { return <SectionTabs label="ข้อมูลและการยืนยันโรงเรียน" current={current} tabs={[['/school/profile', 'ข้อมูลโรงเรียน'], ['/school/verification', 'การยืนยัน']]}/>; }
+export function SchoolTabs({ current, verification }: { current: string; verification?: ReactNode }) { return <SectionTabs label="ข้อมูลและการยืนยันโรงเรียน" current={current} tabs={[['/school/profile', 'ข้อมูลโรงเรียน'], ['/school/verification', 'การยืนยัน', verification]]}/>; }
 export function EmptyState({ title = 'ยังไม่มีรายการ', description, href, label = 'เริ่มต้นเลย' }: {
     title?: string;
     description?: string;

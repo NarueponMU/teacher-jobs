@@ -5,20 +5,38 @@ import { json } from '@/lib/types';
 import { schoolJobs, schoolApplications, getProfile, invitedTeachers } from '@/repositories';
 import { query } from '@/lib/db';
 import { date } from '@/lib/format';
+import { kindOf } from '@/lib/schools';
 import { applicationLabels, verificationLabels, jobLabels } from '@/messages/th';
-import { PageHeading, ButtonLink, Badge, EmptyState, SchoolLogo, Verified, SchoolTabs } from './ui';
+import { PageHeading, ButtonLink, Badge, EmptyState, SchoolTabs } from './ui';
 import { ActionButton } from './actions';
-import { SchoolForm, VerificationForm } from './school-forms';
+import { VerificationForm } from './school-forms';
+import { BenefitList, SchoolForm, SchoolRoof } from './school-hall';
 import { ApplicantBoard, type ApplicantRow } from './applicant-board';
 import { matchJob } from '@/services/matching';
 import { asksForPapers, isJobOpen, isSchoolProfileComplete } from '@/services/rules';
 import { VerificationStep } from './layouts';
 import { discoverCandidates } from '@/services/applications';
 import type { Profile } from '@/lib/types';
-export function SchoolProfileSection({ school, member }: {
+export async function SchoolProfileSection({ school, member }: {
     school: School;
-    member: Membership | null;
-}) { return <><PageHeading title="ข้อมูลโรงเรียน" description="ให้คุณครูได้รู้จักตัวตนและวัฒนธรรมของโรงเรียน" action={school.verification === 'VERIFIED' && <ButtonLink href={'/schools/' + school.id} variant="secondary"><ExternalLink size={15}/>ดูหน้าสาธารณะ</ButtonLink>}/><SchoolTabs current="/school/profile"/><div className="split-layout">{member?.role === 'RECRUITER' ? <div className="panel"><SchoolLogo school={school}/><h2 style={{ marginTop: 20 }}>{school.name}</h2><p className="prose">{school.about}</p><p className="help-text">เฉพาะเจ้าของและผู้ดูแลโรงเรียนที่แก้ไขข้อมูลส่วนนี้ได้</p></div> : <SchoolForm school={school}/>}<aside className="panel profile-aside"><SchoolLogo school={school} size="large"/><h2 style={{ marginTop: 17 }}>{school.name}</h2><p>{school.school_type} · {school.province}</p><div style={{ marginTop: 12 }}>{school.verification === 'VERIFIED' ? <Verified /> : <Badge tone="cream">{verificationLabels[school.verification]}</Badge>}</div><div className="info-divider"/><p>ข้อมูลที่ชัดเจนช่วยให้คุณครูเลือกโรงเรียนที่เหมาะกับตนเองได้ง่ายขึ้น</p></aside></div></>; }
+    member: Membership;
+}) {
+    const verified = school.verification === 'VERIFIED';
+    const openings = verified ? (await schoolJobs(school.id)).filter(job => isJobOpen(job, school.active, school.verification)).length : 0;
+    return <>
+        <PageHeading title="ข้อมูลโรงเรียน" description="คุณครูรู้จักโรงเรียนของคุณจากข้อมูลชุดนี้" action={verified && <ButtonLink href={'/schools/' + school.id} variant="secondary"><ExternalLink size={15}/>ดูหน้าสาธารณะ</ButtonLink>}/>
+        <SchoolTabs current="/school/profile" verification={<Badge tone={verified ? 'green' : 'cream'}>{verificationLabels[school.verification]}</Badge>}/>
+        {member.role === 'RECRUITER' ? <div className="hall" data-kind={kindOf(school.school_type)}>
+            <SchoolRoof school={school} initials={school.initials} hiring={openings > 0} verified={verified}/>
+            <div className="hall-wall is-read"><div className="hall-rooms">
+                <section><h2>รู้จักโรงเรียน</h2><p className="prose">{school.about || 'ยังไม่มีคำแนะนำโรงเรียน'}</p></section>
+                {school.benefits.trim() && <section><h2>สวัสดิการที่มีให้คุณครู</h2><BenefitList text={school.benefits}/></section>}
+                {school.website && <section><h2>เว็บไซต์</h2><a href={school.website} target="_blank" rel="noreferrer" className="text-link">{school.website}<ExternalLink size={15} aria-hidden="true"/></a></section>}
+                <p className="hall-note">เฉพาะเจ้าของและผู้ดูแลโรงเรียนที่แก้ไขข้อมูลส่วนนี้ได้</p>
+            </div></div>
+        </div> : <SchoolForm school={school} owner={member.user_id} openings={openings}/>}
+    </>;
+}
 export async function VerificationSection({ school, member }: {
     school: School;
     member: Membership;

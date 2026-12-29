@@ -20,8 +20,12 @@ export async function api(url: string, data: unknown) {
         user?: { role: string };
     };
 }
-function Confirmation({ message, onCancel, onConfirm }: {
-    message: string;
+/** Asks before something that cannot simply be taken back. Keep it outside a form, or its buttons would send that form. */
+export function Confirmation({ title = 'ยืนยันการดำเนินการ', action = 'ยืนยัน', children, onCancel, onConfirm }: {
+    title?: string;
+    /** What the button that goes on says. */
+    action?: string;
+    children: ReactNode;
     onCancel: () => void;
     onConfirm: () => void;
 }) {
@@ -29,8 +33,8 @@ function Confirmation({ message, onCancel, onConfirm }: {
     useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
     return <dialog ref={dialog} className="dialog confirm-dialog" onCancel={onCancel} aria-labelledby="confirm-title">
   <button autoFocus className="icon-button dialog-close" onClick={onCancel} aria-label="ยกเลิก"><X size={20}/></button>
-  <h2 id="confirm-title">ยืนยันการดำเนินการ</h2><p>{message}</p>
-  <div className="form-actions"><button className="btn btn-secondary" onClick={onCancel}>ยกเลิก</button><button className="btn" onClick={onConfirm}>ยืนยัน</button></div>
+  <h2 id="confirm-title">{title}</h2>{children}
+  <div className="form-actions"><button className="btn btn-secondary" onClick={onCancel}>ยกเลิก</button><button className="btn" onClick={onConfirm}>{action}</button></div>
  </dialog>;
 }
 export function ActionButton({ endpoint, data, children, variant = 'secondary', confirm, className = '' }: {
@@ -70,7 +74,7 @@ export function ActionButton({ endpoint, data, children, variant = 'secondary', 
     }
     return <><button className={`btn btn-${variant} ${className}`} disabled={pending} onClick={() => confirm ? setConfirming(true) : execute()}>{pending ? <LoaderCircle size={16} className="spin"/> : null}{children}</button>
  {error && <p className="inline-error" role="alert">{error}</p>}{success && <span className="inline-success" role="status"><CheckCircle2 size={14}/>{success}</span>}
- {confirming && <Confirmation message={confirm || ''} onCancel={() => setConfirming(false)} onConfirm={execute}/>}</>;
+ {confirming && <Confirmation onCancel={() => setConfirming(false)} onConfirm={execute}><p>{confirm}</p></Confirmation>}</>;
 }
 /** The job whose card to show when the visitor is back from signing in, and why it is not saved if it is not. */
 let returningTo: { id: string; error: string } | undefined;

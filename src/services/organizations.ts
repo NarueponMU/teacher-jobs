@@ -3,7 +3,7 @@ import { assert, AppError } from '../lib/errors.ts';
 import { getSchool, getSchoolMembership, getJob, getDocument } from '../repositories/index.ts';
 import { schoolSchema, profileSchema, jobSchema } from '../schemas/index.ts';
 import type { User, Membership } from '../lib/types.ts';
-import { isSchoolProfileComplete } from './rules.ts';
+import { identityChanges, isSchoolProfileComplete } from './rules.ts';
 /** `userId` is null for what was done outside the site, such as a command. */
 export async function audit(userId: string | null, action: string, entityId: string, detail = '') { await query('INSERT INTO audit_logs(id,actor_id,action,entity_id,detail,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, action, entityId, detail, now()]); }
 export async function notify(userId: string, title: string, body: string, href: string) { await query('INSERT INTO notifications(id,user_id,title,body,href,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), userId, title, body, href, now()]); }
@@ -41,7 +41,7 @@ export async function saveSchool(user: User, input: unknown, schoolId?: string) 
             await lockSchool(schoolId);
             await requireMembership(user, schoolId, true);
             const old = await getSchool(schoolId);
-            const identityChanged = old && (old.name !== data.name || old.province !== data.province || old.school_type !== data.school_type);
+            const identityChanged = old && identityChanges(old, data).length > 0;
             const columns = Object.keys(data);
             await query(`UPDATE schools SET ${columns.map((c, i) => `${c}=$${i + 1}`).join(',')},updated_at=$8 WHERE id=$9`, [...Object.values(data), now(), schoolId]);
             if (identityChanged && old.verification === 'VERIFIED')

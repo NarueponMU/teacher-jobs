@@ -24,6 +24,9 @@ export function schoolDetailsMissing(school: Pick<School, 'district' | 'about'>)
     return [...(school.district.trim() ? [] : ['อำเภอ']), ...(school.about.trim().length >= 20 ? [] : ['คำแนะนำโรงเรียน'])];
 }
 export const isSchoolProfileComplete = (school: Pick<School, 'district' | 'about'>) => !schoolDetailsMissing(school).length;
+/** What the papers prove about a school. Changing any of it once verified takes new papers, and the open posts are hidden until those are checked. */
+const identity = ['name', 'school_type', 'province'] as const;
+export const identityChanges = (old: Pick<School, typeof identity[number]>, changed: Pick<School, typeof identity[number]>) => identity.filter(field => old[field] !== changed[field]);
 /** The papers are the school's to send: none have been yet, or more were asked for. */
 export const asksForPapers = (school: Pick<School, 'verification'>) => ['DRAFT', 'NEEDS_INFO'].includes(school.verification);
 export function profileCompletion(p: Parameters<typeof profileSections>[0]) {

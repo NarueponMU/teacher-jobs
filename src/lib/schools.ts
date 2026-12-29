@@ -102,6 +102,8 @@ export function roomsOf(openings: readonly Opening[], filters: SchoolFilters): R
 const thaiWords = new Intl.Segmenter('th', { granularity: 'word' });
 const PREFIX = 'โรงเรียน';
 const afterPrefix = (name: string) => name.startsWith(PREFIX) ? name.slice(PREFIX.length) : name;
+/** The kind of school in a word, which is also what gives its roof the colour (`[data-kind]`). */
+export const kindOf = afterPrefix;
 const wordsOf = (name: string) => [...thaiWords.segment(name)].filter(part => part.isWordLike);
 
 /** What the database gives every school that signs up. */

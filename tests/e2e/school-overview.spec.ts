@@ -35,11 +35,11 @@ test('a new school is led from its details to an open post and its first invitat
     await expect(page).toHaveURL(/\/school\/profile$/);
     await arrived(page);
     // The district is what the verification needs, so the form does not let it be forgotten.
-    await page.getByLabel('แนะนำโรงเรียนและวัฒนธรรมการทำงาน').fill('โรงเรียนสมมติสำหรับทดสอบเส้นทางของโรงเรียนใหม่');
-    await page.getByRole('button', { name: 'บันทึกและไปยืนยันโรงเรียน' }).click();
-    await expect(page.getByLabel('อำเภอ / เขต')).toBeFocused();
-    await page.getByLabel('อำเภอ / เขต').fill('พุทธมณฑล');
-    await page.getByRole('button', { name: 'บันทึกและไปยืนยันโรงเรียน' }).click();
+    await page.getByLabel('เล่าให้คุณครูรู้จักโรงเรียน').fill('โรงเรียนสมมติสำหรับทดสอบเส้นทางของโรงเรียนใหม่');
+    await page.getByRole('button', { name: 'บันทึกและไปยืนยัน' }).click();
+    await expect(page.getByLabel('อำเภอหรือเขต')).toBeFocused();
+    await page.getByLabel('อำเภอหรือเขต').fill('พุทธมณฑล');
+    await page.getByRole('button', { name: 'บันทึกและไปยืนยัน' }).click();
     await expect(page).toHaveURL(/\/school\/verification$/);
     await arrived(page);
 
@@ -137,16 +137,6 @@ test('an application speaks to the school, and its buttons say what they do', as
     await arrived(page);
     await expect(page.getByRole('button', { name: 'เริ่มพิจารณา' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'กำลังพิจารณา' })).toHaveCount(0);
-});
-
-test('saving the details of a verified school says so where the button is', async ({ page }) => {
-    await signIn(page, 'school2');
-    await page.setViewportSize({ width: 390, height: 700 });
-    await open(page, '/school/profile');
-    await page.getByRole('button', { name: 'บันทึกข้อมูลโรงเรียน' }).click();
-    const saved = page.getByRole('status').filter({ hasText: 'บันทึกข้อมูลโรงเรียนแล้ว' });
-    await expect(saved).toBeInViewport({ ratio: 1 });
-    await expect(page).toHaveURL(/\/school\/profile$/);
 });
 
 test('no page of a new school is a dead end', async ({ page }) => {

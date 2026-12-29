@@ -45,10 +45,10 @@ test('school onboarding, administrator verification and job publication', async 
         await register(page, 'SCHOOL', `school-${stamp}@example.test`, 'เจ้าของโรงเรียนทดสอบ', { name: schoolName, province: 'นครปฐม', type: 'โรงเรียนเอกชน' });
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(schoolName);
         await page.goto('/school/profile');
-        await expect(page.locator('select[name=province]')).toHaveValue('นครปฐม');
+        await expect(page.locator('input[name=province]')).toHaveValue('นครปฐม');
         await page.locator('input[name=district]').fill('พุทธมณฑล');
         await page.locator('textarea[name=about]').fill('โรงเรียนสมมติสำหรับทดสอบการลงทะเบียนและรับสมัครคุณครู ไม่มีการรับสมัครจริง');
-        await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/schools') && r.ok()), page.getByRole('button', { name: 'บันทึกและไปยืนยันโรงเรียน' }).click()]);
+        await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/schools') && r.ok()), page.getByRole('button', { name: 'บันทึกและไปยืนยัน' }).click()]);
         await expect(page).toHaveURL(/\/school\/verification$/);
         await page.locator('input[type=file]').setInputFiles({ name: 'fictional-evidence.pdf', mimeType: 'application/pdf', buffer: demoPdf() });
         await expect(page.getByText('fictional-evidence.pdf', { exact: true })).toBeVisible();

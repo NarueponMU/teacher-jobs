@@ -104,7 +104,7 @@ export function Textarea({ label, help, error, optional, wide = true, ...props }
     wide?: boolean;
 }) { const id = props.id || props.name; return <Field {...{ id, label, help, error, optional, wide }} required={props.required}><textarea id={id} {...props} aria-invalid={!!error}
         aria-describedby={notesId(id, { help, error }, props['aria-describedby'])}/><Remaining value={props.value} max={props.maxLength}/></Field>; }
-export interface Choice { value: string; label: string; icon?: ReactNode; subject?: string }
+export interface Choice { value: string; label: string; icon?: ReactNode; subject?: string; kind?: string }
 /** One answer out of a few, all of them in view. */
 export function Choices({ name, label, options, value, onChange, required, help, error, optional, className = '' }: FieldNotes & {
     name: string;
@@ -117,7 +117,7 @@ export function Choices({ name, label, options, value, onChange, required, help,
 }) {
     return <fieldset id={name} className={`field wide choices ${className}`} data-invalid={error ? '' : undefined} aria-describedby={notesId(name, { help, error })}>
         <legend><LabelText required={required} optional={optional}>{label}</LabelText></legend>
-        <div className="choices-list">{options.map(option => <label key={option.value} className="choice" data-subject={option.subject}>
+        <div className="choices-list">{options.map(option => <label key={option.value} className="choice" data-subject={option.subject} data-kind={option.kind}>
             <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)}/>
             {option.icon}<span>{option.label}</span>
         </label>)}</div>

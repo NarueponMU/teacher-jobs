@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/session';
 import { getSchool, getSchoolMembership, getNotifications } from '@/repositories';
-import { SchoolForm } from '@/components/school-forms';
+import { SchoolForm } from '@/components/school-hall';
 import { SchoolProfileSection, VerificationSection, SchoolJobsSection, SchoolApplicantsSection, SchoolCandidatesSection } from '@/components/school-sections';
 import { NotificationsPage, InterviewList, listInterviews } from '@/components/portal-widgets';
 import { SetupNotice, SuspendedNotice } from '@/components/layouts';
@@ -23,7 +23,7 @@ export default async function SchoolSection({ params, searchParams }: {
     const member = await getSchoolMembership(user.id);
     const school = member ? await getSchool(member.school_id) : null;
     if (!school || !member)
-        return section === 'profile' ? <><PageHeading title="ข้อมูลโรงเรียน" description="เริ่มต้นจากข้อมูลที่คุณครูควรรู้จัก"/><SchoolForm school={null}/></> : <SetupNotice />;
+        return section === 'profile' ? <><PageHeading title="ข้อมูลโรงเรียน" description="คุณครูรู้จักโรงเรียนของคุณจากข้อมูลชุดนี้"/><SchoolForm school={null} owner={user.id}/></> : <SetupNotice />;
     if (!school.active)
         return <SuspendedNotice/>;
     if (section === 'profile')
