@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matchJob } from '../src/services/matching.ts';
-import { canTransition, isJobOpen, profileCompletion, applicationMissing, validLicense, isSchoolProfileComplete, offerProblem } from '../src/services/rules.ts';
+import { canTransition, isJobOpen, isJobPublic, profileCompletion, applicationMissing, validLicense, isSchoolProfileComplete, offerProblem } from '../src/services/rules.ts';
 import { jobSchema, registerSchema, profileSchema } from '../src/schemas/index.ts';
 import { hashPassword, verifyPassword } from '../src/services/auth.ts';
 import { profile, job } from './fixtures.ts';
@@ -34,6 +34,14 @@ test('an offer cannot be taken up once the places are filled or the school is su
     assert.match(offerProblem({ vacancies: 2, school_active: 0 }, 0)!, /ระงับ/);
 });
 test('deadline equality is closed, future opening is closed', () => { assert.equal(isJobOpen({ ...job, closes_at: '2026-12-20T00:00:00.000Z' }, 1, 'VERIFIED', new Date('2026-12-20T00:00:00.000Z')), false); assert.equal(isJobOpen({ ...job, opens_at: '2099-01-01T00:00:00.000Z' }), false); });
+test('a post is public once it was published by a school that is verified and not suspended', () => {
+    assert.equal(isJobPublic(job), true);
+    // What was public keeps its page after it closes.
+    const closed = { ...job, status: 'CLOSED' };
+    assert.equal(isJobPublic(closed), true);
+    for (const hidden of [{ published_at: null }, { school_active: 0 }, { verification: 'NEEDS_INFO' }, { verification: 'PENDING' }])
+        assert.equal(isJobPublic({ ...job, ...hidden }), false, JSON.stringify(hidden));
+});
 test('paused, suspended and unverified schools cannot receive applications', () => { assert.equal(isJobOpen({ ...job, status: 'PAUSED' }), false); assert.equal(isJobOpen(job, 0), false); assert.equal(isJobOpen(job, 1, 'PENDING'), false); });
 test('completion and minimum application requirements are distinct', () => { assert.equal(profileCompletion(null), 0); assert.equal(profileCompletion(profile), 100); assert.deepEqual(applicationMissing(profile), []); assert.ok(applicationMissing({ ...profile, phone: '' }).includes('เบอร์โทรศัพท์')); });
 test('license is valid through the end of its Bangkok calendar day', () => { assert.equal(validLicense({ ...profile, license_expires: '2026-12-20' }, new Date('2026-12-20T16:59:59Z')), true); assert.equal(validLicense({ ...profile, license_expires: '2026-12-20' }, new Date('2026-12-20T17:00:00Z')), false); });

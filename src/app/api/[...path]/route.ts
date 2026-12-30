@@ -10,7 +10,7 @@ import { applyToJob, setApplicationStatus, scheduleInterview, respondInterview, 
 import { uploadDocument, downloadDocument } from '@/services/documents';
 import { MAX_PDF_BYTES } from '@/lib/document-limits';
 import { getJob, getSchool } from '@/repositories';
-import { asksForPapers } from '@/services/rules';
+import { asksForPapers, isJobPublic } from '@/services/rules';
 import type { ApplicationStatus } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -183,7 +183,7 @@ export async function POST(request: NextRequest, context: Context) {
             assert(user.role === 'TEACHER', 'สำหรับครูเท่านั้น', 403);
             const jobId = string('id');
             const job = await getJob(jobId);
-            assert(job?.published_at && job.school_active && job.verification === 'VERIFIED', 'ไม่พบงาน', 404);
+            assert(job && isJobPublic(job), 'ไม่พบงาน', 404);
             await transaction(async () => {
                 const saved = await query('SELECT job_id FROM saved_jobs WHERE user_id=$1 AND job_id=$2', [user.id, jobId]);
                 // `saved: true` only ever saves, for a job picked before signing in; without it the button toggles.

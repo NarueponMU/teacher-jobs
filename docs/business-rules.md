@@ -3,7 +3,7 @@
 ## Trust and authorization
 
 - Guest access is limited to verified, active schools and their published jobs, within the opening/deadline window.
-- A job that was published can retain a closed detail page; draft jobs are visible only to their school's members.
+- A job that was published can retain a closed detail page; draft jobs are visible only to their school's members. The detail page, the application page and saving a job share one rule (`isJobPublic`).
 - New school accounts create an organization before posting. Owner/administrator can edit identity, submit evidence, create/edit/publish jobs. Recruiters can read applicants, record internal notes and operate recruitment/interviews.
 - School access is checked against the target object's school membership on every protected operation. Removing membership takes effect on the next request. Suspended schools lose internal recruitment and document access.
 - Teacher application and document access is checked by owner. Platform admins can review school evidence, but do not receive blanket access to teacher resumes.
@@ -71,7 +71,7 @@ Times are accepted as ISO UTC; browser datetime-local values are converted expli
 
 Unknown criteria receive no points and reduce reported data coverage. Weights are not renormalized, so missing information cannot inflate a score. Each criterion displays earned/possible points, with explicit required-qualification gaps. No gender, age, religion, appearance or sensitive personal traits participate. No algorithmic automatic rejection occurs based on score. Explicit prerequisites are validated independently.
 
-The same service ranks jobs for teachers, submitted candidates for a posting, and discoverable teachers against a selected posting. Independent discovery returns only opted-in, open-to-work, active accounts. It excludes contact information and document links.
+The same service ranks jobs for teachers, submitted candidates for a posting, and discoverable teachers against a selected posting. Independent discovery returns only opted-in, open-to-work, active accounts. All of them are scored before the page shows the best 100, and it says how many there are. It excludes contact information and document links.
 
 ## Data, security and prototype limits
 

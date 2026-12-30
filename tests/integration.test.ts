@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { readFile, readdir, rm } from 'node:fs/promises';
-import { query, closeDatabase, now, id } from '../src/lib/db.ts';
-import { register, login, sessionUser, hashPassword, rateLimit } from '../src/services/auth.ts';
-import { saveProfile, saveSchool, saveJob, submitVerification, adminAction, setJobStatus, requireMembership } from '../src/services/organizations.ts';
+import { query, transaction, closeDatabase, now, id } from '../src/lib/db.ts';
+import { register, login, sessionUser, hashPassword, rateLimit, tokenHash } from '../src/services/auth.ts';
+import { saveProfile, saveSchool, saveJob, submitVerification, adminAction, setJobStatus, requireMembership, audit } from '../src/services/organizations.ts';
 import { applyToJob, authorizedApplication, setApplicationStatus, addNote, scheduleInterview, respondInterview, discoverCandidates, inviteToApply } from '../src/services/applications.ts';
 import { uploadDocument, downloadDocument } from '../src/services/documents.ts';
 import type { JobFilters } from '../src/repositories/index.ts';
-import { countJobs, openSubjects, getProfile, getJob, getFields, getApplication, listJobs, applicationNotes, applicationTimeline, getSchool, getSchoolMembership, getNotifications, invitedTeachers } from '../src/repositories/index.ts';
+import { countJobs, openSubjects, getProfile, getJob, getFields, getApplication, listJobs, applicationInterviews, applicationNotes, applicationTimeline, getSchool, getSchoolMembership, getNotifications, invitedTeachers } from '../src/repositories/index.ts';
 import { jobFacets } from '../src/services/job-facets.ts';
 import { demoPdf } from '../scripts/pdf-fixture.ts';
 import type { User } from '../src/lib/types.ts';
@@ -64,6 +64,20 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
         await saveProfile(teacher, profileInput);
         const jobData = { school_id: schoolId, title: 'ครูคณิตศาสตร์ทดสอบ', subject_id: 'math', level: 'ประถมศึกษา', description: 'ร่วมสร้างห้องเรียนที่มีความสุขและส่งเสริมศักยภาพของนักเรียน', requirements: 'ปริญญาตรี', min_years: 0, requires_license: false, salary_min: 20000, salary_max: 35000, job_type: 'งานประจำ', vacancies: 1, skills: ['Google Classroom'], opens_at: new Date(Date.now() - 60000).toISOString(), closes_at: new Date(Date.now() + 86400000).toISOString(), fields: [{ id: 'motivation', label: 'ทำไมจึงสนใจ?', type: 'textarea' as const, required: true }] };
         const jobId = await saveJob(schoolUser, jobData);
+        /** A job teachers can apply for now, once the school is verified. */
+        const publish = async (title: string, changes: Partial<typeof jobData> = {}) => {
+            const published = await saveJob(schoolUser, { ...jobData, title, fields: [], ...changes });
+            await setJobStatus(schoolUser, published, 'PUBLISHED');
+            return published;
+        };
+        const isListed = async (listedId: string) => (await listJobs()).some(job => job.id === listedId);
+        const applyTo = async (who: User, appliedId: string) => applyToJob(who, { job_id: appliedId, form_version_id: (await getJob(appliedId))!.form_version_id, answers: {}, consent: true });
+        /** A teacher ready to apply, signed up from an address of their own so that the sign-up limit is not in the way. */
+        const newTeacher = async (name: string, address: string) => {
+            const made = (await register({ name, email: `${name.toLowerCase().replaceAll(' ', '-')}@example.test`, password: 'TeacherPassword123', role: 'TEACHER', consent: true }, address)).user!;
+            await saveProfile(made, profileInput);
+            return made;
+        };
         let applicationId = '';
         let interviewId = '';
         let resumeId = '';
@@ -152,7 +166,7 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
             const second = (await register({ name: 'Second Teacher', email: 'second@example.test', password: 'TeacherPassword123', role: 'TEACHER', consent: true }, client)).user!;
             await saveProfile(second, { ...profileInput, subject_id: 'english' });
             const job = (await getJob(jobId))!;
-            await assert.rejects(applyToJob(second, { job_id: jobId, form_version_id: job.form_version_id, answers: { motivation: 'test' }, consent: true }), /ครบจำนวน|ปิดรับ/);
+            await assert.rejects(applyToJob(second, { job_id: jobId, form_version_id: job.form_version_id, answers: { motivation: 'test' }, consent: true }), /ปิดรับ/);
             const raceJobId = await saveJob(schoolUser, { ...jobData, fields: [] });
             await setJobStatus(schoolUser, raceJobId, 'PUBLISHED');
             const raceJob = (await getJob(raceJobId))!;
@@ -200,6 +214,28 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
         });
         await t.test('degree, license and deadline checks are enforced at actual submission', async () => { const strictId = await saveJob(schoolUser, { ...jobData, requires_license: true, min_degree: 'ปริญญาโท', fields: [] }); await setJobStatus(schoolUser, strictId, 'PUBLISHED'); const strict = (await getJob(strictId))!; const data = { job_id: strictId, form_version_id: strict.form_version_id, answers: {}, consent: true }; await assert.rejects(applyToJob(teacher, data), /คุณวุฒิขั้นต่ำ/); await saveProfile(teacher, { ...profileInput, degree: 'ปริญญาโท', license: 'NONE' }); await assert.rejects(applyToJob(teacher, data), /ใบอนุญาต/); await saveProfile(teacher, { ...profileInput, degree: 'ปริญญาโท' }); await query('UPDATE job_posts SET opens_at=$1,closes_at=$2 WHERE id=$3', [new Date(Date.now() - 86400000).toISOString(), new Date(Date.now() - 1000).toISOString(), strictId]); await assert.rejects(applyToJob(teacher, data), /ปิดรับหรือหมดเขต/); await saveProfile(teacher, profileInput); });
         await t.test('privacy gates independent candidate discovery', async () => { assert.equal((await discoverCandidates(schoolUser)).some(c => c.user_id === teacher.id), false); await saveProfile(teacher, { ...profileInput, discoverable: true }); const discovered = (await discoverCandidates(schoolUser)).find(c => c.user_id === teacher.id)!; assert.ok(discovered); assert.equal('phone' in discovered, false); assert.equal('email' in discovered, false); assert.equal('resume_id' in discovered, false); await saveProfile(teacher, { ...profileInput, discoverable: true, open_to_work: false }); assert.equal((await discoverCandidates(schoolUser)).some(c => c.user_id === teacher.id), false); });
+        await t.test('candidate search ranks every teacher a school can find, however many there are', async () => {
+            const crowd = Array.from({ length: 101 }, (_, index) => `crowd-${index}`), best = crowd[100];
+            await transaction(async () => {
+                for (const [index, userId] of crowd.entries()) {
+                    await query("INSERT INTO users(id,email,name,password_hash,role,created_at,updated_at) VALUES($1,$2,$3,'-','TEACHER',$4,$4)", [userId, `${userId}@example.test`, `Teacher ${index}`, now()]);
+                    // Everyone but the last teaches another subject at another level, so has 65 points of 100.
+                    await query("INSERT INTO teacher_profiles(user_id,phone,province,subject_id,level,years,license,license_expires,degree,skills,preferred_provinces,expected_salary,discoverable,open_to_work,updated_at) VALUES($1,'0800000000','กรุงเทพมหานคร',$2,$3,3,'VALID','2099-12-31','ปริญญาตรี','[\"Google Classroom\"]','[]',25000,1,1,$4)",
+                        [userId, userId === best ? 'math' : 'english', userId === best ? 'ประถมศึกษา' : 'ปฐมวัย', new Date(Date.UTC(2026, 0, 1, 0, index === 50 ? 500 : index)).toISOString()]);
+                }
+            });
+            const ranked = await discoverCandidates(schoolUser, (await getJob(jobId))!);
+            assert.deepEqual([ranked.length, ranked[0].user_id, ranked[0].score, ranked[1].score, ranked.at(-1)!.score], [101, best, 100, 65, 65]);
+            // Among equals, and without a job to compare with, whoever looked after their profile last comes first.
+            const latest = [best, ...crowd.slice(0, 100).reverse()].filter(userId => userId !== 'crowd-50');
+            assert.deepEqual(ranked.map(c => c.user_id), [best, 'crowd-50', ...latest.slice(1)]);
+            const unranked = await discoverCandidates(schoolUser);
+            assert.deepEqual(unranked.map(c => c.user_id), ['crowd-50', ...latest]);
+            assert.equal(unranked[0].score, null);
+            // A school reads this much about a teacher who has not applied, and no more.
+            assert.deepEqual(Object.keys(ranked[0]).sort(), ['headline', 'level', 'name', 'province', 'score', 'subject_id', 'subject_name', 'user_id', 'years']);
+            await query("UPDATE teacher_profiles SET discoverable=0 WHERE user_id LIKE 'crowd-%'");
+        });
         await t.test('a school invites a teacher it can find to an open job, once', async () => {
             const invited = await saveJob(schoolUser, { ...jobData, title: 'ครูคณิตศาสตร์ที่ชวนสมัคร' });
             const findable = (await register({ name: 'Findable Teacher', email: 'findable@example.test', password: 'TeacherPassword123', role: 'TEACHER', consent: true }, client)).user!;
@@ -263,7 +299,71 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
             assert.deepEqual((await query<{ actor_id: string | null }>("SELECT actor_id FROM audit_logs WHERE action='ADMIN_GRANTED' AND entity_id=$1", [user!.id])).map(row => row.actor_id), [null]);
         });
         await t.test('recruiters can screen but cannot change organization or publish jobs', async () => { const recruiter = (await register({ name: 'Recruiter', email: 'hr@example.test', password: 'RecruiterPassword123', role: 'SCHOOL', consent: true }, client)).user!; await query("INSERT INTO school_members(school_id,user_id,role) VALUES($1,$2,'RECRUITER')", [schoolId, recruiter.id]); assert.equal((await authorizedApplication(recruiter, applicationId)).id, applicationId); await assert.rejects(saveSchool(recruiter, schoolData, schoolId), /ผู้ดูแลโรงเรียน/); await assert.rejects(setJobStatus(recruiter, jobId, 'CLOSED'), /ผู้ดูแลโรงเรียน/); await query('DELETE FROM school_members WHERE user_id=$1', [recruiter.id]); await assert.rejects(authorizedApplication(recruiter, applicationId), /ไม่พบข้อมูล/); });
-        await t.test('suspended schools disappear from public search and lose internal access', async () => { await adminAction(admin, { action: 'suspend-school', id: schoolId }); assert.equal((await listJobs()).length, 0); await assert.rejects(authorizedApplication(schoolUser, applicationId), /ระงับ/); await assert.rejects(downloadDocument(schoolUser, resumeId), /ไม่พบเอกสาร/); await adminAction(admin, { action: 'restore-school', id: schoolId }); });
+        await t.test('a job with every place taken refuses applications even while its post is still up', async () => {
+            const full = await publish('ครูที่รับครบแล้วแต่ประกาศยังอยู่');
+            const hired = await applyTo(await newTeacher('Hired Already', '203.0.113.31'), full);
+            const late = await newTeacher('One Too Late', '203.0.113.31');
+            await query("UPDATE applications SET status='HIRED' WHERE id=$1", [hired]);
+            assert.equal((await getJob(full))?.status, 'PUBLISHED');
+            await assert.rejects(applyTo(late, full), /ครบจำนวน/);
+            await setJobStatus(schoolUser, full, 'CLOSED');
+        });
+        await t.test('an application that ends calls off its interview and the other side hears of it', async () => {
+            const candidate = await newTeacher('Interview Candidate', '203.0.113.32');
+            const ended = async (by: User, status: 'REJECTED' | 'WITHDRAWN') => {
+                const post = await publish(`ครูที่นัดแล้ว ${status}`), application = await applyTo(candidate, post);
+                await setApplicationStatus(schoolUser, application, 'UNDER_REVIEW');
+                await setApplicationStatus(schoolUser, application, 'SHORTLISTED');
+                await scheduleInterview(schoolUser, { application_id: application, starts_at: new Date(Date.now() + 3600000).toISOString(), mode: 'ONSITE', location: 'ห้องประชุมโรงเรียน', details: '' });
+                await setApplicationStatus(by, application, status);
+                await setJobStatus(schoolUser, post, 'CLOSED');
+                assert.deepEqual((await applicationInterviews(application)).map(interview => interview.status), ['CANCELLED'], status);
+                return application;
+            };
+            const rejected = await ended(schoolUser, 'REJECTED');
+            assert.deepEqual((await getNotifications(candidate.id)).filter(n => n.href === `/teacher/applications/${rejected}` && n.title === 'สถานะใบสมัครเปลี่ยนแปลง').map(n => n.body).sort(),
+                ['ครูที่นัดแล้ว REJECTED: กำลังพิจารณา', 'ครูที่นัดแล้ว REJECTED: ผ่านการคัดกรอง', 'ครูที่นัดแล้ว REJECTED: ไม่ผ่านการคัดเลือก']);
+            const withdrawn = await ended(candidate, 'WITHDRAWN');
+            assert.deepEqual((await getNotifications(schoolUser.id)).filter(n => n.href === `/school/applicants/${withdrawn}`).map(n => n.title).sort(), ['ถอนใบสมัคร', 'มีผู้สมัครใหม่']);
+        });
+        await t.test('editing a draft gives its applicants the new questions and keeps the old version', async () => {
+            const question = (label: string) => [{ id: 'q', label, type: 'text' as const, required: true }];
+            const draft = await saveJob(schoolUser, { ...jobData, title: 'ฉบับร่างที่แก้คำถาม', fields: question('คำถามเดิม') });
+            const before = (await getJob(draft))!.form_version_id;
+            await saveJob(schoolUser, { ...jobData, title: 'ฉบับร่างที่แก้คำถาม', fields: question('คำถามใหม่') }, draft);
+            const after = (await getJob(draft))!.form_version_id;
+            assert.deepEqual([(await getFields(before))[0].label, (await getFields(after))[0].label], ['คำถามเดิม', 'คำถามใหม่']);
+        });
+        await t.test('an administrator takes a job off the site, and the log says who did it and why', async () => {
+            const post = await publish('ประกาศที่แอดมินพัก');
+            assert.equal(await isListed(post), true);
+            await adminAction(admin, { action: 'pause-job', id: post, note: 'ตรวจสอบเงินเดือน' });
+            assert.deepEqual([(await getJob(post))?.status, await isListed(post)], ['PAUSED', false]);
+            assert.deepEqual(await query("SELECT actor_id,action,detail FROM audit_logs WHERE entity_id=$1 AND action LIKE 'ADMIN%'", [post]), [{ actor_id: admin.id, action: 'ADMIN_PAUSE-JOB', detail: 'ตรวจสอบเงินเดือน' }]);
+            await setJobStatus(schoolUser, post, 'CLOSED');
+        });
+        await t.test('a session ends when it expires, and for good when the account is suspended', async () => {
+            const signIn = async () => (await login({ email: 'interview-candidate@example.test', password: 'TeacherPassword123' }, '203.0.113.33'));
+            const expired = await signIn(), suspended = await signIn(), userId = expired.user!.id;
+            assert.deepEqual([(await sessionUser(expired.token))?.id, (await sessionUser(suspended.token))?.id], [userId, userId]);
+            await query('UPDATE sessions SET expires_at=$1 WHERE id=$2', [new Date(Date.now() - 1000).toISOString(), tokenHash(expired.token)]);
+            assert.equal(await sessionUser(expired.token), null);
+            assert.equal((await sessionUser(suspended.token))?.id, userId, 'the other session goes on');
+            await adminAction(admin, { action: 'suspend-user', id: userId });
+            await adminAction(admin, { action: 'restore-user', id: userId });
+            assert.equal(await sessionUser(suspended.token), null, 'a restored account signs in again');
+        });
+        await t.test('suspended schools disappear from public search and lose internal access', async () => {
+            const post = await publish('ครูของโรงเรียนที่ถูกระงับ');
+            assert.equal(await isListed(post), true);
+            await adminAction(admin, { action: 'suspend-school', id: schoolId });
+            assert.equal(await isListed(post), false);
+            await assert.rejects(authorizedApplication(schoolUser, applicationId), /ระงับ/);
+            await assert.rejects(downloadDocument(schoolUser, resumeId), /ไม่พบเอกสาร/);
+            await adminAction(admin, { action: 'restore-school', id: schoolId });
+            assert.equal(await isListed(post), true);
+            await setJobStatus(schoolUser, post, 'CLOSED');
+        });
         await t.test('school sign-up registers the school, which needs its profile before verification', async () => {
             const owner = (await register({ name: 'Signup Owner', email: 'signup-school@example.test', password: 'SchoolPassword123', role: 'SCHOOL', consent: true, school: { name: 'โรงเรียนลงทะเบียนทดสอบ', province: 'นครปฐม', school_type: 'โรงเรียนรัฐบาล' } }, client)).user!;
             const membership = (await getSchoolMembership(owner.id))!;
@@ -276,9 +376,44 @@ test(`database-backed end-to-end recruitment services (${database.DATABASE_DRIVE
             await saveSchool(owner, { ...schoolData, name: school.name, province: school.province, school_type: school.school_type }, school.id);
             await submitVerification(owner, school.id, evidence.id, '');
             assert.equal((await getSchool(school.id))?.verification, 'PENDING');
+            // Asking for more has to say what is missing.
+            await assert.rejects(adminAction(admin, { action: 'needs-info', id: school.id, note: '  สั้น  ' }), /ระบุข้อมูล/);
+            assert.equal((await getSchool(school.id))?.verification, 'PENDING');
+            await adminAction(admin, { action: 'needs-info', id: school.id, note: 'ขอใบอนุญาตจัดตั้งโรงเรียน' });
+            const asked = (await getSchool(school.id))!;
+            assert.deepEqual([asked.verification, asked.verification_note], ['NEEDS_INFO', 'ขอใบอนุญาตจัดตั้งโรงเรียน']);
         });
-        await t.test('identity changes require renewed verification', async () => { await saveSchool(schoolUser, { ...schoolData, name: 'โรงเรียนชื่อใหม่ทดสอบ' }, schoolId); assert.equal((await listJobs()).length, 0); await assert.rejects(setJobStatus(schoolUser, jobId, 'PUBLISHED'), /เปลี่ยนสถานะ/); });
-        await t.test('persistent rate limits and transaction rollbacks enforce boundaries', async () => { await rateLimit('test-limit', 1, 15); await assert.rejects(rateLimit('test-limit', 1, 15), /คำขอมากเกินไป/); assert.ok((await query('SELECT id FROM audit_logs')).length > 0); assert.equal((await getProfile(teacher.id))?.phone, exampleProfile.phone); await assert.rejects(requireMembership(secondSchoolUser, schoolId), /ไม่พบข้อมูล/); assert.ok(otherSchoolId); });
+        await t.test('identity changes require renewed verification', async () => {
+            const post = await publish('ครูของโรงเรียนที่เปลี่ยนชื่อ'), draft = await saveJob(schoolUser, { ...jobData, title: 'ฉบับร่างของโรงเรียนที่เปลี่ยนชื่อ' });
+            assert.equal(await isListed(post), true);
+            await saveSchool(schoolUser, { ...schoolData, name: 'โรงเรียนชื่อใหม่ทดสอบ' }, schoolId);
+            assert.equal((await getSchool(schoolId))?.verification, 'NEEDS_INFO');
+            assert.deepEqual([(await getJob(post))?.status, await isListed(post)], ['PUBLISHED', false]);
+            await assert.rejects(setJobStatus(schoolUser, draft, 'PUBLISHED'), /ผ่านการยืนยัน/);
+        });
+        await t.test('a rate limit counts every request, however many arrive at once, and starts again with the next window', async () => {
+            const allowedOfTwenty = async () => {
+                const tries = await Promise.allSettled(Array.from({ length: 20 }, () => rateLimit('test-limit', 5, 15)));
+                for (const refused of tries.filter(result => result.status === 'rejected'))
+                    assert.match(String(refused.reason), /คำขอมากเกินไป/);
+                return tries.filter(result => result.status === 'fulfilled').length;
+            };
+            assert.equal(await allowedOfTwenty(), 5);
+            await assert.rejects(rateLimit('test-limit', 5, 15), /คำขอมากเกินไป/);
+            await query('UPDATE login_limits SET locked_until=$1 WHERE id=$2', [new Date(Date.now() - 1000).toISOString(), 'test-limit']);
+            assert.equal(await allowedOfTwenty(), 5);
+        });
+        await t.test('a transaction that fails leaves nothing behind', async () => {
+            await assert.rejects(transaction(async () => {
+                await audit(admin.id, 'NEVER_HAPPENED', schoolId);
+                throw new Error('stopped halfway');
+            }), /stopped halfway/);
+            assert.deepEqual(await query("SELECT id FROM audit_logs WHERE action='NEVER_HAPPENED'"), []);
+        });
+        await t.test('a school account belongs to its own school only', async () => {
+            assert.equal((await requireMembership(secondSchoolUser, otherSchoolId)).role, 'OWNER');
+            await assert.rejects(requireMembership(secondSchoolUser, schoolId), /ไม่พบข้อมูล/);
+        });
         await t.test('file validation rejects disguised and oversized uploads', async () => { await assert.rejects(uploadDocument(teacher, new File(['not a pdf'], 'fake.pdf', { type: 'application/pdf' })), /ไม่ใช่ PDF/); await assert.rejects(uploadDocument(teacher, new File(['hi'], 'malware.html', { type: 'text/html' })), /PDF เท่านั้น/); await assert.rejects(uploadDocument(teacher, new File([new Uint8Array(6 * 1024 * 1024)], 'huge.pdf', { type: 'application/pdf' })), /5 MB/); });
     }
     finally {

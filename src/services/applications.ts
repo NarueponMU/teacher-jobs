@@ -1,10 +1,11 @@
 import { query, transaction, id, now } from '../lib/db.ts';
 import { assert, isUniqueError, AppError } from '../lib/errors.ts';
 import { getJob, getProfile, getFields, getApplication, getSchoolMembership, getSchool, invitedTeachers, INVITATION, countHired } from '../repositories/index.ts';
-import type { User, ApplicationStatus, ApplicationView, Interview, Profile } from '../lib/types.ts';
+import type { User, ApplicationStatus, ApplicationView, Interview, JobView, Profile } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
 import { applySchema, interviewSchema } from '../schemas/index.ts';
 import { applicationMissing, isJobOpen, canTransition, offerProblem, validLicense, meetsDegree } from './rules.ts';
+import { matchJob, type Scored } from './matching.ts';
 import { requireMembership, audit, notify, notifySchool, lockSchool } from './organizations.ts';
 import { applicationLabels, interviewLabels } from '../messages/th.ts';
 export async function authorizedApplication(user: User, applicationId: string) {
@@ -136,17 +137,23 @@ export async function respondInterview(user: User, interviewId: string, status: 
         await audit(user.id, 'INTERVIEW_' + status, interviewId);
     });
 }
-export async function discoverCandidates(user: User) {
+/** Every teacher this school can find: the best match for `job` first, and otherwise whoever looked after their profile last. */
+export async function discoverCandidates(user: User, job?: JobView) {
     assert(user.role === 'SCHOOL', 'สำหรับโรงเรียนเท่านั้น', 403);
     const membership = await getSchoolMembership(user.id);
     assert(membership, 'กรุณาสร้างโรงเรียนก่อน');
     await requireMembership(user, membership.school_id);
     const school = await getSchool(membership.school_id);
     assert(school?.verification === 'VERIFIED', 'ยืนยันโรงเรียนก่อนค้นหาครู');
-    return query<Pick<Profile, 'user_id' | 'headline' | 'subject_id' | 'years' | 'province' | 'level'> & {
+    const found = await query<Scored & Pick<Profile, 'user_id' | 'headline'> & {
         name: string;
         subject_name: string;
-    }>("SELECT p.user_id,p.headline,p.subject_id,p.years,p.province,p.level,u.name,s.name AS subject_name FROM teacher_profiles p JOIN users u ON u.id=p.user_id LEFT JOIN subjects s ON s.id=p.subject_id WHERE p.discoverable=1 AND p.open_to_work=1 AND u.active=1 LIMIT 100");
+    }>("SELECT p.user_id,p.headline,p.subject_id,p.years,p.province,p.level,p.degree,p.license,p.license_expires,p.preferred_provinces,p.expected_salary,p.skills,u.name,s.name AS subject_name FROM teacher_profiles p JOIN users u ON u.id=p.user_id LEFT JOIN subjects s ON s.id=p.subject_id WHERE p.discoverable=1 AND p.open_to_work=1 AND u.active=1 ORDER BY p.updated_at DESC,p.user_id");
+    // The rest of what the score needs, such as the expected salary, is not the school's to read.
+    return found.map(teacher => ({
+        user_id: teacher.user_id, name: teacher.name, headline: teacher.headline, subject_id: teacher.subject_id, subject_name: teacher.subject_name,
+        years: teacher.years, province: teacher.province, level: teacher.level, score: job ? matchJob(teacher, job)!.score : null,
+    })).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 }
 /** Asks a teacher the school can find to apply for one of its open jobs. A teacher hears of a job only once. */
 export async function inviteToApply(user: User, jobId: string, teacherId: string) {
