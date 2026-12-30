@@ -12,6 +12,8 @@ export function canTransition(from: ApplicationStatus, to: ApplicationStatus, ac
     return transitions[from]?.includes(to) ?? false;
 }
 export function isJobOpen(job: Pick<Job, 'status' | 'opens_at' | 'closes_at'>, schoolActive = 1, verified = 'VERIFIED', at = new Date()) { return job.status === 'PUBLISHED' && schoolActive === 1 && verified === 'VERIFIED' && new Date(job.opens_at) <= at && new Date(job.closes_at) > at; }
+/** Whether anyone may read this post: it was published, by a school that is verified and not suspended. It stays readable after it closes. */
+export const isJobPublic = (job: Pick<JobView, 'published_at' | 'school_active' | 'verification'>) => !!job.published_at && !!job.school_active && job.verification === 'VERIFIED';
 /** Why nobody can be hired for this job now, if so: an offer stays open while its places fill up with others. */
 export function offerProblem(job: Pick<JobView, 'vacancies' | 'school_active'>, hired: number) {
     if (!job.school_active)

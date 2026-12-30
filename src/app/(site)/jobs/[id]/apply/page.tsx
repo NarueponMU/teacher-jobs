@@ -7,7 +7,7 @@ import { PublicLayout } from '@/components/layouts';
 import { ButtonLink, PageHeading } from '@/components/ui';
 import { ApplicationForm } from '@/components/application-form';
 import { LetterArt } from '@/components/paper-art';
-import { applicationNeeds, isJobOpen } from '@/services/rules';
+import { applicationNeeds, isJobOpen, isJobPublic } from '@/services/rules';
 import { profileParts } from '@/lib/profile-form';
 
 export default async function Apply({ params }: { params: Promise<{ id: string }> }) {
@@ -19,6 +19,9 @@ export default async function Apply({ params }: { params: Promise<{ id: string }
     const applied = (await teacherApplications(user.id)).find(a => a.job_id === id);
     if (applied)
         redirect(`/teacher/applications/${applied.id}`);
+    // As on the post's own page: whoever has the address of a hidden one learns neither its title nor its school.
+    if (!isJobPublic(job))
+        notFound();
     const profile = await getProfile(user.id);
     const needs = applicationNeeds(profile, job);
     const open = isJobOpen(job, job.school_active, job.verification);

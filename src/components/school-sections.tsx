@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Plus, ExternalLink, Sparkles, ShieldCheck, UsersRound } from 'lucide-react';
 import type { School, User, Membership } from '@/lib/types';
 import { json } from '@/lib/types';
-import { schoolJobs, schoolApplications, getProfile, invitedTeachers } from '@/repositories';
+import { schoolJobs, schoolApplications, invitedTeachers } from '@/repositories';
 import { query } from '@/lib/db';
 import { date } from '@/lib/format';
 import { kindOf } from '@/lib/schools';
@@ -83,6 +83,8 @@ export async function SchoolApplicantsSection({ school, status }: {
     });
     return <><PageHeading title="จัดการผู้สมัคร" description="รู้จักความสามารถ คัดกรองอย่างมีเหตุผล และติดตามทุกขั้นตอน"/><ApplicantBoard key={status} initialStatus={status && status in applicationLabels ? status : ''} rows={rows} jobs={jobs.map(j => ({ id: j.id, title: j.title }))}/></>;
 }
+/** As many teachers as a school is shown at once. */
+const CANDIDATES_SHOWN = 100;
 export async function SchoolCandidatesSection({ user, school, member, jobId }: {
     user: User;
     school: School;
@@ -92,20 +94,20 @@ export async function SchoolCandidatesSection({ user, school, member, jobId }: {
     const heading = <PageHeading title="ค้นหาคุณครู" description="เฉพาะครูที่เปิดรับงานและอนุญาตให้โรงเรียนค้นพบโปรไฟล์"/>;
     if (school.verification !== 'VERIFIED')
         return <>{heading}<VerificationStep school={school} member={member} reason="ค้นหาครูได้เมื่อโรงเรียนผ่านการยืนยัน"/></>;
-    const [candidates, jobs] = await Promise.all([discoverCandidates(user), schoolJobs(school.id)]);
+    const jobs = await schoolJobs(school.id);
     const open = jobs.filter(job => isJobOpen(job, school.active, school.verification));
     // A post teachers can apply for is the one to look for teachers with, so the first of them is chosen already.
     const selected = jobs.find(j => j.id === jobId) ?? open[0], inviting = open.includes(selected);
     const [invited, applications] = inviting ? await Promise.all([invitedTeachers(selected.id), schoolApplications(school.id)]) : [[], []];
-    const rows = await Promise.all(candidates.map(async (c) => { const score = selected ? matchJob(await getProfile(c.user_id), selected)?.score : null; return { ...c, score }; }));
-    if (selected)
-        rows.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    const candidates = await discoverCandidates(user, selected);
+    const rows = candidates.slice(0, CANDIDATES_SHOWN);
     return <>{heading}
         {jobs.length > 0 && <form className="toolbar" action="/school/candidates"><div className="toolbar-group"><label htmlFor="candidate-job">คะแนนตรงกับตำแหน่ง</label><select id="candidate-job" name="job" key={selected?.id} defaultValue={selected?.id ?? ''}>{!selected && <option value="">เลือกตำแหน่งงาน</option>}{jobs.map(j => <option key={j.id} value={j.id}>{j.title}{open.includes(j) ? '' : ` (${j.status === 'PUBLISHED' ? 'หมดเขต' : jobLabels[j.status]})`}</option>)}</select><button className="btn small" type="submit">แสดงผล</button></div></form>}
         <div className="notice info"><UsersRound size={20}/><div>
             <p>{inviting ? 'คุณครูที่คุณชวนจะได้รับแจ้งพร้อมลิงก์ไปที่ประกาศนี้ ' : 'ชวนคุณครูสมัครได้เมื่อมีประกาศที่เปิดรับสมัคร '}ข้อมูลติดต่อและ Resume จะเปิดให้โรงเรียนเมื่อครูส่งใบสมัครเท่านั้น</p>
             {!inviting && <Link href="/school/jobs" className="text-link">ดูประกาศงาน<ArrowRight size={15}/></Link>}
         </div></div>
+        {candidates.length > rows.length && <p className="candidate-count">แสดง {rows.length} คน{selected ? 'ที่ตรงกับตำแหน่งนี้มากที่สุด' : 'ที่อัปเดตโปรไฟล์ล่าสุด'} จากคุณครูทั้งหมด {candidates.length} คน</p>}
         {rows.length ? <div className="candidate-grid">{rows.map(c => {
             const application = applications.find(a => a.job_id === selected?.id && a.teacher_id === c.user_id);
             return <article className="candidate-card" key={c.user_id}><span className="avatar">{c.name.slice(0, 1)}</span><h3>{c.name}</h3><p>{c.headline}</p><p style={{ marginTop: 12 }}>{c.province} · ประสบการณ์ {c.years} ปี</p><Badge>{c.subject_name || 'ยังไม่ระบุสาระ'}</Badge>{selected && <span className="match-score"><Sparkles size={13}/>ตรงกับตำแหน่ง {c.score ?? 0}%</span>}

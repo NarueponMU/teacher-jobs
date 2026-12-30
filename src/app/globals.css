@@ -6095,6 +6095,7 @@ html:has(.hall-bar) { scroll-padding-bottom: 104px; }
 }
 
 .overview-none { color: var(--muted); font-size: 15px; line-height: 1.7; }
+.candidate-count { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .candidate-action { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .candidate-action .btn { width: 100%; min-height: 44px; }
 .candidate-action .text-link, .candidate-invited { display: flex; align-items: center; gap: 7px; min-height: 44px; font-size: 14px; }

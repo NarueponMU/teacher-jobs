@@ -30,19 +30,18 @@ export async function sessionUser(token: string | undefined) {
     const user = await getUser(sessions[0].user_id);
     return user?.active ? user : null;
 }
+/**
+ * Counts this request, and refuses it when its window is full. Checking and counting are one statement, so requests
+ * that arrive together cannot all read the same count and pass: PostgreSQL makes each wait for the one before it.
+ */
 export async function rateLimit(key: string, limit: number, minutes: number) {
-    await transaction(async () => {
-        const row = (await query<{
-            failures: number;
-            locked_until: string;
-        }>('SELECT * FROM login_limits WHERE id=$1', [key]))[0];
-        if (row && row.locked_until > now()) {
-            assert(row.failures < limit, 'มีคำขอมากเกินไป กรุณาลองใหม่ภายหลัง', 429);
-            await query('UPDATE login_limits SET failures=failures+1,updated_at=$1 WHERE id=$2', [now(), key]);
-        }
-        else
-            await query('INSERT INTO login_limits(id,failures,locked_until,updated_at) VALUES($1,1,$2,$3) ON CONFLICT(id) DO UPDATE SET failures=1,locked_until=excluded.locked_until,updated_at=excluded.updated_at', [key, new Date(Date.now() + minutes * 60000).toISOString(), now()]);
-    });
+    const [counted] = await query(`INSERT INTO login_limits(id,failures,locked_until,updated_at) VALUES($1,1,$2,$3)
+        ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at,
+            failures=CASE WHEN login_limits.locked_until>$3 THEN login_limits.failures+1 ELSE 1 END,
+            locked_until=CASE WHEN login_limits.locked_until>$3 THEN login_limits.locked_until ELSE excluded.locked_until END
+        WHERE COALESCE(login_limits.locked_until,'')<=$3 OR login_limits.failures<$4
+        RETURNING id`, [key, new Date(Date.now() + minutes * 60000).toISOString(), now(), limit]);
+    assert(counted, 'มีคำขอมากเกินไป กรุณาลองใหม่ภายหลัง', 429);
 }
 // Requests allowed per client and window. Every unidentified client shares one bucket (see
 // clientKey), so its ceiling is far higher: a backstop rather than a per-person limit.

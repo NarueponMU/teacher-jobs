@@ -2,7 +2,9 @@ import type { JobView, Profile } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
 import { validLicense, meetsDegree } from './rules.ts';
 export const weights = { subject: 30, qualification: 20, location: 15, experience: 15, salary: 10, level: 5, skills: 5 };
-export function matchJob(profile: Profile | null, job: JobView) {
+/** What the score is worked out from. */
+export type Scored = Pick<Profile, 'subject_id' | 'degree' | 'license' | 'license_expires' | 'province' | 'preferred_provinces' | 'years' | 'expected_salary' | 'level' | 'skills'>;
+export function matchJob(profile: Scored | null, job: JobView) {
     if (!profile)
         return null;
     const preferred = json<string[]>(profile.preferred_provinces, []);
