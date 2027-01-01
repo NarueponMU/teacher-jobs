@@ -28,6 +28,7 @@ test('the current entry covers the pages below it', () => {
     assert.equal(current('TEACHER', '/jobs/job-1/apply'), 'ค้นหางาน');
     assert.equal(current('SCHOOL', '/school/jobs/new'), 'ประกาศงาน');
     assert.equal(current(undefined, '/for-schools'), 'สำหรับโรงเรียน');
+    assert.equal(current('ADMIN', '/admin/hires'), 'ประกาศงาน');
 });
 
 test('a page without an entry lights none', () => {

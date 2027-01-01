@@ -25,7 +25,7 @@ export default async function SchoolSection({ params, searchParams }: {
     if (!school || !member)
         return section === 'profile' ? <><PageHeading title="ข้อมูลโรงเรียน" description="คุณครูรู้จักโรงเรียนของคุณจากข้อมูลชุดนี้"/><SchoolForm school={null} owner={user.id}/></> : <SetupNotice />;
     if (!school.active)
-        return <SuspendedNotice/>;
+        return <SuspendedNotice reason={school.suspended_for}/>;
     if (section === 'profile')
         return <SchoolProfileSection school={school} member={member}/>;
     if (section === 'verification')

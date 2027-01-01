@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { MapPin, ShieldCheck } from 'lucide-react';
-import { daysLeft, money } from '@/lib/format';
+import { closingIn, daysLeft, money } from '@/lib/format';
 import { searchName } from '@/lib/job-search';
 import { kindOf, monogram, roomsOf, unbrokenFrom } from '@/lib/schools';
 import type { HiringSchool, Room, SchoolFilters } from '@/lib/schools';
@@ -48,7 +48,7 @@ export function SchoolHouse({ school, openings, filters }: HiringSchool & { filt
     const query = filters.q?.trim();
     const rooms = roomsOf(openings, filters);
     const rest = rooms.length > ROOMS ? rooms.slice(ROOMS - 1) : [];
-    const days = openings.length ? Math.min(...openings.map(opening => daysLeft(opening.closes_at))) : 0;
+    const [first] = openings.map(opening => opening.closes_at).sort((a, b) => Date.parse(a) - Date.parse(b));
     const kind = kindOf(school.school_type);
     return <HouseCard kind={kind}
         roof={<><div className="house-roof"/><Porch letters={monogram(school)} hiring={openings.length > 0}/><span className="house-kind"><Highlight text={kind} query={query}/></span></>}
@@ -56,7 +56,7 @@ export function SchoolHouse({ school, openings, filters }: HiringSchool & { filt
         more={rest.length > 0 && <>อีก {rest.length} วิชา<span className="swatches" aria-hidden="true">{rest.slice(0, 5).map(({ subject_id }) => <i key={subject_id} data-subject={subject_id}><SubjectIcon id={subject_id}/></i>)}</span></>}
         foot={openings.length ? <>
             <b>{openings.length} ตำแหน่ง</b>
-            <span className={days <= 14 ? 'soon' : undefined}>{openings.length > 1 ? 'ปิดรับเร็วสุด' : 'ปิดรับ'}ใน {days} วัน</span>
+            <span className={daysLeft(first) <= 14 ? 'soon' : undefined}>{openings.length > 1 ? 'ปิดรับเร็วสุด' : 'ปิดรับ'}{closingIn(first)}</span>
         </> : 'ยังไม่มีตำแหน่งเปิดรับ'}>
         <h3><Link href={`/schools/${school.id}`}><SchoolName name={school.name} query={query}/></Link></h3>
         <p className="house-where"><MapPin size={14} aria-hidden="true"/><span>{school.district && <><Highlight text={school.district} query={query}/>, </>}<Highlight text={school.province} query={query}/></span></p>

@@ -5,7 +5,7 @@ import { OpeningsBoard, SubjectIndex } from './openings-board';
 import { ButtonLink, SchoolCard, SectionHeading } from './ui';
 import type { JobView, School, Subject, Profile, Role } from '@/lib/types';
 import { provinces } from '@/messages/th';
-import { daysLeft, money } from '@/lib/format';
+import { closingIn, daysLeft, money } from '@/lib/format';
 import { menuFor } from '@/lib/navigation';
 import { openingsBySchool } from '@/lib/schools';
 
@@ -38,21 +38,18 @@ function LatestJobsLaptop({ jobs, searching }: { jobs: JobView[]; searching: boo
                                     <span>{jobs.length} ตำแหน่ง{searching ? '' : 'เปิดรับ'}</span>
                                 </div>
                                 {latest.length ? <ul className="mb-list">
-                                    {latest.map((job, index) => {
-                                        const remaining = daysLeft(job.closes_at);
-                                        return <li key={job.id} style={{ '--i': index } as React.CSSProperties}>
-                                            <Link href={`/jobs/${job.id}`}>
-                                                <span className="mb-row-main">
-                                                    <b>{job.title}</b>
-                                                    <small>{job.school_name}, {job.province}</small>
-                                                </span>
-                                                <span className="mb-row-side">
-                                                    <span className={remaining <= 14 ? 'is-soon' : undefined}>ปิดรับใน {remaining} วัน</span>
-                                                    <small>{job.salary_min === null ? 'เงินเดือนตามตกลง' : `เริ่ม ${money(job.salary_min)} บาท`}</small>
-                                                </span>
-                                            </Link>
-                                        </li>;
-                                    })}
+                                    {latest.map((job, index) => <li key={job.id} style={{ '--i': index } as React.CSSProperties}>
+                                        <Link href={`/jobs/${job.id}`}>
+                                            <span className="mb-row-main">
+                                                <b>{job.title}</b>
+                                                <small>{job.school_name}, {job.province}</small>
+                                            </span>
+                                            <span className="mb-row-side">
+                                                <span className={daysLeft(job.closes_at) <= 14 ? 'is-soon' : undefined}>ปิดรับ{closingIn(job.closes_at)}</span>
+                                                <small>{job.salary_min === null ? 'เงินเดือนตามตกลง' : `เริ่ม ${money(job.salary_min)} บาท`}</small>
+                                            </span>
+                                        </Link>
+                                    </li>)}
                                 </ul> : searching ? <div className="mb-empty">
                                     <span className="mb-empty-icon" aria-hidden="true"><SearchX size={22}/></span>
                                     <p>ไม่พบงานที่ตรงกับการค้นหา</p>

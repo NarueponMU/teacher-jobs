@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Check, GraduationCap, MapPin, ShieldCheck, BriefcaseBusiness, Sparkles, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { JobView, School, Profile, Role } from '@/lib/types';
-import { salary, payRange, daysLeft } from '@/lib/format';
+import { salary, payRange, closingIn, daysLeft } from '@/lib/format';
 import { searchName } from '@/lib/job-search';
 import { monogram } from '@/lib/schools';
 import { markedParts } from '@/lib/search-terms';
@@ -52,6 +52,9 @@ function SectionTabs({ label, tabs, current }: {
 }) { return <nav className="section-tabs" aria-label={label}>{tabs.map(([href, name, note]) => <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>{name}{note}</Link>)}</nav>; }
 export function ApplicationTabs({ current }: { current: string }) { return <SectionTabs label="ใบสมัครและนัดสัมภาษณ์" current={current} tabs={[['/teacher/applications', 'ใบสมัคร'], ['/teacher/interviews', 'นัดสัมภาษณ์']]}/>; }
 export function SchoolTabs({ current, verification }: { current: string; verification?: ReactNode }) { return <SectionTabs label="ข้อมูลและการยืนยันโรงเรียน" current={current} tabs={[['/school/profile', 'ข้อมูลโรงเรียน'], ['/school/verification', 'การยืนยัน', verification]]}/>; }
+export function AdminJobTabs({ current }: { current: string }) { return <SectionTabs label="ประกาศงานและการจ้าง" current={current} tabs={[['/admin/jobs', 'ประกาศงาน'], ['/admin/hires', 'การจ้าง']]}/>; }
+/** For a post of a government school, wherever a teacher reads, sends or follows an application. Other schools have nothing to say here. */
+export const OfficialProcessNote = ({ schoolType }: { schoolType: string }) => schoolType === 'โรงเรียนรัฐบาล' && <div className="notice"><p>การสมัครผ่าน TeachMatch เป็นการแสดงความสนใจ คุณต้องทำตามขั้นตอนและช่องทางทางการของหน่วยงานเพิ่มเติม การสมัครนี้ไม่ทดแทนการสอบหรือการบรรจุ</p></div>;
 export function EmptyState({ title = 'ยังไม่มีรายการ', description, href, label = 'เริ่มต้นเลย' }: {
     title?: string;
     description?: string;
@@ -88,8 +91,7 @@ function MatchScore({ profile, job }: { profile: Profile | null; job: JobView })
     return match && <span className="match-score"><Sparkles size={15} aria-hidden="true"/>{match.score}% ตรงกับคุณ</span>;
 }
 function Closing({ job }: { job: JobView }) {
-    const remaining = daysLeft(job.closes_at);
-    return <span className={remaining <= 14 ? 'closing-soon' : 'muted'}>{remaining === 0 ? 'ปิดรับวันนี้' : `ปิดรับใน ${remaining} วัน`}</span>;
+    return <span className={daysLeft(job.closes_at) <= 14 ? 'closing-soon' : 'muted'}>ปิดรับ{closingIn(job.closes_at)}</span>;
 }
 /** An opening as a folder in its subject's colour: the subject on the tab, the title on the cover, the rest on the page inside. */
 export function JobCard({ job, profile = null, saved = false, viewer, highlight }: JobCardProps & { highlight?: string }) {

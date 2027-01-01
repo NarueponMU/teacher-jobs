@@ -19,7 +19,9 @@ export function matchJob(profile: Scored | null, job: JobView) {
         { key: 'level', label: 'ระดับชั้นที่สอน', known: !!profile.level, ratio: profile.level === job.level ? 1 : 0 },
         { key: 'skills', label: 'ทักษะที่เกี่ยวข้อง', known: !!skills.length || !requiredSkills.length, ratio: !requiredSkills.length ? 1 : requiredSkills.filter(s => skills.includes(s.toLowerCase())).length / requiredSkills.length }
     ] as const;
-    const score = Math.round(criteria.reduce((sum, c) => sum + (c.known ? c.ratio * weights[c.key] : 0), 0));
+    const counted = criteria.map(c => ({ ...c, weight: weights[c.key], points: Math.round(c.known ? c.ratio * weights[c.key] : 0) }));
+    // The sum of the whole points each criterion shows, so that whoever adds them up gets the same.
+    const score = counted.reduce((sum, c) => sum + c.points, 0);
     const gaps = [];
     if (profile.degree && !meetsDegree(profile.degree, job.min_degree))
         gaps.push('ต้องการคุณวุฒิขั้นต่ำ ' + job.min_degree);
@@ -29,5 +31,5 @@ export function matchJob(profile: Scored | null, job: JobView) {
         gaps.push(`ต้องการประสบการณ์ ${job.min_years} ปี`);
     if (!profile.degree)
         gaps.push('ยังไม่ระบุคุณวุฒิ');
-    return { score, coverage: criteria.reduce((sum, c) => sum + (c.known ? weights[c.key] : 0), 0), gaps, criteria: criteria.map(c => ({ ...c, weight: weights[c.key], points: Math.round(c.known ? c.ratio * weights[c.key] : 0) })) };
+    return { score, coverage: criteria.reduce((sum, c) => sum + (c.known ? weights[c.key] : 0), 0), gaps, criteria: counted };
 }

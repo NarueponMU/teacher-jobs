@@ -8,7 +8,7 @@ import { job } from './fixtures.ts';
 const at = new Date('2026-12-23T03:00:00.000Z');
 const school: School = {
     id: 's', name: 'โรงเรียนทดสอบ', slug: 's', province: 'นครปฐม', district: '', school_type: 'โรงเรียนเอกชน', about: '', benefits: '', website: '',
-    verification: 'DRAFT', verification_note: '', active: 1, initials: 'TM', color: 'green', created_at: '2026-12-01T00:00:00.000Z',
+    verification: 'DRAFT', verification_note: '', active: 1, suspended_for: '', initials: 'TM', color: 'green', created_at: '2026-12-01T00:00:00.000Z',
 };
 const described = { ...school, district: 'พุทธมณฑล', about: 'โรงเรียนสมมติสำหรับทดสอบเส้นทางของโรงเรียน' };
 const post = (status: string, more: Partial<JobView> = {}): JobView => ({
@@ -17,7 +17,7 @@ const post = (status: string, more: Partial<JobView> = {}): JobView => ({
 const applicant = (status: ApplicationStatus, more: Partial<ApplicationView> = {}): ApplicationView => ({
     id: `a-${status}`, job_id: 'j-PUBLISHED', teacher_id: 't', school_id: 's', status, snapshot: '{}', answers: '{}', form_version_id: null,
     created_at: '2026-12-20T00:00:00.000Z', updated_at: '2026-12-21T00:00:00.000Z', job_title: 'ครูคณิตศาสตร์', school_name: 'โรงเรียนทดสอบ',
-    teacher_name: 'มานี ใจดี', teacher_email: 't@example.test', province: 'นครปฐม', subject_id: 'math', ...more,
+    teacher_name: 'มานี ใจดี', teacher_email: 't@example.test', teacher_active: 1, province: 'นครปฐม', subject_id: 'math', ...more,
 });
 const meeting = (status: string, starts_at = '2026-12-25T03:00:00.000Z', application_id = 'a-INTERVIEW_SCHEDULED') => ({
     id: `i-${status}-${starts_at}`, application_id, starts_at, mode: 'ONLINE', location: '', details: '', status, created_at: '2026-12-20T00:00:00.000Z',
@@ -123,4 +123,11 @@ test('a recruiter is never sent to do what only the owner may', () => {
         assert.doesNotMatch(label, /เติม|ส่ง|สร้าง|เผยแพร่|ลงประกาศ/);
     }
     assert.equal(journey({ ...hiring, canManage: false, applications: [applicant('SUBMITTED')] }).next.label, 'ดูผู้สมัครใหม่');
+});
+test('a school whose post the team took off the site is told so, not to open it again', () => {
+    const held = post('PAUSED', { title: 'ครูที่ถูกพัก', admin_hold: 'เงินเดือนไม่ตรงกับที่แจ้ง' });
+    const { title, text, href } = journey({ ...verified, jobs: [held] }).next;
+    assert.deepEqual([title, text, href], ['ทีมงานพักประกาศของคุณไว้', 'ครูที่ถูกพัก: เงินเดือนไม่ตรงกับที่แจ้ง', '/school/jobs']);
+    // One that the school paused itself is its own to open.
+    assert.match(journey({ ...verified, jobs: [post('PAUSED')] }).next.text, /เปิดประกาศที่พักไว้อีกครั้ง/);
 });

@@ -1,9 +1,10 @@
 import { query } from '../lib/db.ts';
-import type { User, Profile, School, Subject, JobView, ApplicationView, Membership, FormField, Interview, Notification, Timeline, Document } from '../lib/types.ts';
+import type { User, Profile, School, Subject, JobView, ApplicationView, Membership, FormField, Interview, Notification, Timeline, Document, Hire } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
 import type { Opening } from '../lib/schools.ts';
 import { searchTerms } from '../lib/search-terms.ts';
 import { listOf } from '../lib/job-search.ts';
+import { bangkokMidnight } from '../lib/format.ts';
 export const getUser = async (id: string) => (await query<User>('SELECT id,name,email,role,active,created_at FROM users WHERE id=$1', [id]))[0] ?? null;
 export const getProfile = async (id: string) => (await query<Profile>('SELECT * FROM teacher_profiles WHERE user_id=$1', [id]))[0] ?? null;
 export const getSubjects = () => query<Subject>('SELECT * FROM subjects ORDER BY category,name');
@@ -108,7 +109,7 @@ export async function getFields(versionId: string | null) {
 export const getSavedIds = async (userId: string) => (await query<{
     job_id: string;
 }>('SELECT job_id FROM saved_jobs WHERE user_id=$1', [userId])).map(s => s.job_id);
-const applicationJoin = 'SELECT a.*,j.title AS job_title,j.subject_id,s.name AS school_name,s.province,u.name AS teacher_name,u.email AS teacher_email FROM applications a JOIN job_posts j ON j.id=a.job_id JOIN schools s ON s.id=a.school_id JOIN users u ON u.id=a.teacher_id';
+const applicationJoin = 'SELECT a.*,j.title AS job_title,j.subject_id,s.name AS school_name,s.province,u.name AS teacher_name,u.email AS teacher_email,u.active AS teacher_active FROM applications a JOIN job_posts j ON j.id=a.job_id JOIN schools s ON s.id=a.school_id JOIN users u ON u.id=a.teacher_id';
 export const teacherApplications = (userId: string) => query<ApplicationView>(`${applicationJoin} WHERE a.teacher_id=$1 ORDER BY a.created_at DESC`, [userId]);
 export const schoolApplications = (schoolId: string) => query<ApplicationView>(`${applicationJoin} WHERE a.school_id=$1 ORDER BY a.created_at DESC`, [schoolId]);
 export const getApplication = async (id: string) => (await query<ApplicationView>(`${applicationJoin} WHERE a.id=$1`, [id]))[0] ?? null;
@@ -135,3 +136,9 @@ export const countHired = async (jobId: string) => Number((await query<{ count: 
 /** The title of the notification that is an invitation: a teacher has been invited to a job when they have one that leads to it. */
 export const INVITATION = 'โรงเรียนชวนคุณสมัครงาน';
 export const invitedTeachers = async (jobId: string) => (await query<Pick<Notification, 'user_id'>>('SELECT user_id FROM notifications WHERE title=$1 AND href=$2', [INVITATION, `/jobs/${jobId}`])).map(n => n.user_id);
+/** How many invitations a school has sent today, by the calendar in Thailand, for all its posts. */
+export const invitationsToday = async (schoolId: string) => Number((await query<{ count: number }>("SELECT COUNT(*) AS count FROM notifications n JOIN job_posts j ON n.href='/jobs/'||j.id WHERE n.title=$1 AND j.school_id=$2 AND n.created_at>=$3", [INVITATION, schoolId, bangkokMidnight()]))[0].count);
+/** Everyone recorded as hired, the latest first, for an administrator to put a mistake right: who, where and when, and none of the application itself. */
+export const listHires = () => query<Hire>(`SELECT a.id,u.name AS teacher_name,j.title AS job_title,s.name AS school_name,a.updated_at AS hired_at,
+    CASE WHEN a.teacher_id=(SELECT h.actor_id FROM application_history h WHERE h.application_id=a.id AND h.status='HIRED' ORDER BY h.created_at DESC LIMIT 1) THEN 1 ELSE 0 END AS accepted
+    FROM applications a JOIN users u ON u.id=a.teacher_id JOIN job_posts j ON j.id=a.job_id JOIN schools s ON s.id=a.school_id WHERE a.status='HIRED' ORDER BY a.updated_at DESC,a.id`);

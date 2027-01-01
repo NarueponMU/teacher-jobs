@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { open } from './open';
+import { demoPdf } from '../../scripts/pdf-fixture';
+import { arrived, open } from './open';
 
 const password = 'TeachMatch!2026', origin = 'http://localhost:3100';
 let made = 0;
@@ -129,6 +130,58 @@ test('a verified school is asked before a change that takes its posts down', asy
     await expect(name).toHaveValue('โรงเรียนชื่อใหม่');
     await name.fill(old);
     await expect(bar(page)).toHaveCount(0);
+});
+
+test('a school whose papers are being checked is asked before a change that needs new ones', async ({ page, browser }) => {
+    const name = `โรงเรียนรอตรวจ ${Date.now()}`;
+    await signUp(page, { name, province: 'นครปฐม', school_type: 'โรงเรียนเอกชน' });
+    const sendPapers = async () => {
+        await page.locator('input[type=file]').setInputFiles({ name: 'evidence.pdf', mimeType: 'application/pdf', buffer: demoPdf() });
+        await expect(page.getByText('evidence.pdf', { exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'ส่งตรวจสอบโรงเรียน' }).click();
+        await expect(page.getByText('สถานะปัจจุบัน: รอตรวจสอบ')).toBeVisible();
+    };
+    await open(page, '/school/profile');
+    await page.getByLabel('อำเภอหรือเขต').fill('พุทธมณฑล');
+    await about(page).fill('โรงเรียนสมมติสำหรับทดสอบการแก้ชื่อระหว่างรอตรวจ');
+    await save(page).click();
+    await expect(page).toHaveURL(/\/school\/verification$/);
+    await arrived(page);
+    await sendPapers();
+    const admin = await browser.newPage(), waiting = (name: string) => admin.getByRole('article').filter({ hasText: name });
+    await signIn(admin, 'admin');
+    await open(admin, '/admin/schools');
+    await expect(waiting(name)).toHaveCount(1);
+
+    // What the papers do not prove is saved as before.
+    await open(page, '/school/profile');
+    await expect(page.locator('.hall-note')).toContainText('ต้องส่งเอกสารใหม่');
+    await about(page).fill('โรงเรียนสมมติที่แก้คำแนะนำระหว่างรอตรวจได้ตามปกติ');
+    await save(page).click();
+    await expect(page.getByRole('status').filter({ hasText: 'บันทึกข้อมูลแล้ว' })).toBeVisible();
+
+    await page.getByLabel('ชื่อโรงเรียนภาษาไทย').fill(name + ' ใหม่');
+    await expect(bar(page)).toContainText('ต้องส่งเอกสารใหม่');
+    await save(page).click();
+    const dialog = page.getByRole('dialog', { name: 'ต้องส่งเอกสารใหม่' });
+    await expect(dialog).toContainText('เอกสารที่ส่งไว้จะถูกยกเลิก');
+    await dialog.getByRole('button', { name: 'บันทึกและไปส่งเอกสาร' }).click();
+    await expect(page).toHaveURL(/\/school\/verification$/);
+    await arrived(page);
+    await expect(page.locator('main')).toContainText('ยกเลิกเพราะข้อมูลโรงเรียนเปลี่ยน');
+
+    // The page the team still has open cannot approve the new name on the old papers.
+    await waiting(name).getByRole('button', { name: 'อนุมัติโรงเรียน' }).click();
+    await expect(waiting(name).getByRole('alert')).toContainText('ไม่ได้อยู่ระหว่างตรวจสอบ');
+    await sendPapers();
+    await waiting(name).getByRole('button', { name: 'อนุมัติโรงเรียน' }).click();
+    await expect(waiting(name).getByRole('alert')).toContainText('เอกสารชุดใหม่');
+    await open(admin, '/admin/schools');
+    await waiting(name + ' ใหม่').getByRole('button', { name: 'อนุมัติโรงเรียน' }).click();
+    await expect(waiting(name + ' ใหม่')).toHaveCount(0);
+    await admin.close();
+    await open(page, '/school/profile');
+    await expect(roof(page)).toContainText('ยืนยันโรงเรียนแล้ว');
 });
 
 test('a recruiter reads the profile without a form', async ({ page }) => {

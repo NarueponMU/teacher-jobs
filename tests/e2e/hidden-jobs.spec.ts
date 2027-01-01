@@ -10,9 +10,9 @@ async function post(page: Page, path: string, data: unknown) {
     return response.json();
 }
 const signIn = (page: Page, email: string) => post(page, 'auth/login', { email, password });
-const asAdmin = async (page: Page, action: string, id: string) => {
+const asAdmin = async (page: Page, action: string, id: string, note?: string) => {
     await signIn(page, 'admin@teachmatch.local');
-    await post(page, 'admin', { action, id });
+    await post(page, 'admin', { action, id, note });
 };
 const details = { province: 'นครปฐม', district: 'พุทธมณฑล', school_type: 'โรงเรียนเอกชน', about: 'โรงเรียนสมมติสำหรับทดสอบประกาศที่ยังไม่แสดงต่อสาธารณะ', benefits: '', website: '' };
 
@@ -69,7 +69,7 @@ test('a teacher with the address of a hidden post does not learn its title or it
     await expect(page.locator('main')).toContainText(titles.closed);
     await expect(page.locator('main')).toContainText(CLOSED);
 
-    await asAdmin(page, 'suspend-school', school.id);
+    await asAdmin(page, 'suspend-school', school.id, 'ตรวจสอบเอกสารของโรงเรียน');
     await hidden(openJob, titles.open);
     await asAdmin(page, 'restore-school', school.id);
     await school.signIn();

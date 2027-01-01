@@ -1,0 +1,2 @@
+ALTER TABLE job_posts ADD COLUMN admin_hold TEXT NOT NULL DEFAULT '';
+ALTER TABLE job_posts ADD COLUMN hold_appeal TEXT NOT NULL DEFAULT '';

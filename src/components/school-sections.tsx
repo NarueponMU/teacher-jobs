@@ -2,18 +2,19 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Plus, ExternalLink, Sparkles, ShieldCheck, UsersRound } from 'lucide-react';
 import type { School, User, Membership } from '@/lib/types';
 import { json } from '@/lib/types';
-import { schoolJobs, schoolApplications, invitedTeachers } from '@/repositories';
+import { schoolJobs, schoolApplications, invitationsToday, invitedTeachers } from '@/repositories';
 import { query } from '@/lib/db';
 import { date } from '@/lib/format';
 import { kindOf } from '@/lib/schools';
-import { applicationLabels, verificationLabels, jobLabels } from '@/messages/th';
+import { applicationLabels, verificationLabels, jobLabels, heldLabel } from '@/messages/th';
 import { PageHeading, ButtonLink, Badge, EmptyState, SchoolTabs } from './ui';
 import { ActionButton } from './actions';
+import { ReasonButton } from './reason-button';
 import { VerificationForm } from './school-forms';
 import { BenefitList, SchoolForm, SchoolRoof } from './school-hall';
 import { ApplicantBoard, type ApplicantRow } from './applicant-board';
 import { matchJob } from '@/services/matching';
-import { asksForPapers, isJobOpen, isSchoolProfileComplete } from '@/services/rules';
+import { asksForPapers, INVITES_PER_DAY, isHeld, isJobOpen, isSchoolProfileComplete, jobMoves } from '@/services/rules';
 import { VerificationStep } from './layouts';
 import { discoverCandidates } from '@/services/applications';
 import type { Profile } from '@/lib/types';
@@ -66,7 +67,7 @@ export async function VerificationSection({ school, member }: {
 export async function SchoolJobsSection({ school, member }: {
     school: School;
     member: Membership;
-}) { const jobs = await schoolJobs(school.id); const allowed: Record<string, string[]> = { DRAFT: ['PUBLISHED', 'ARCHIVED'], PUBLISHED: ['PAUSED', 'CLOSED'], PAUSED: ['PUBLISHED', 'CLOSED'], CLOSED: ['ARCHIVED'], EXPIRED: ['ARCHIVED'], ARCHIVED: [] }; return <><PageHeading title="ประกาศงาน" description="จัดการตำแหน่งที่เปิดรับและฉบับร่างของโรงเรียน" action={member.role !== 'RECRUITER' && <ButtonLink href="/school/jobs/new"><Plus size={16}/>สร้างประกาศงาน</ButtonLink>}/><VerificationStep school={school} member={member} reason="เผยแพร่ได้เมื่อโรงเรียนผ่านการยืนยัน"/>{jobs.length ? <div className="table-wrap"><table><thead><tr><th>ตำแหน่งงาน</th><th>อัตรา</th><th>ปิดรับ</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>{jobs.map(job => <tr key={job.id}><td><h3>{job.title}</h3><p className="muted">{job.subject_name} · {job.level}</p></td><td>{job.vacancies}</td><td>{date(job.closes_at)}</td><td><Badge tone={job.status === 'PUBLISHED' ? 'green' : 'gray'}>{job.status === 'PUBLISHED' && new Date(job.closes_at) <= new Date() ? 'หมดเขต' : jobLabels[job.status]}</Badge></td><td><div className="table-actions"><Link href={'/jobs/' + job.id} className="text-link">ดูประกาศ</Link>{member.role !== 'RECRUITER' && <>{job.status === 'DRAFT' && <Link href={`/school/jobs/${job.id}/edit`} className="btn btn-secondary">แก้ไข</Link>}{allowed[job.status]?.filter(status => status !== 'PUBLISHED' || school.verification === 'VERIFIED').map(status => <ActionButton key={status} endpoint="jobs/status" data={{ id: job.id, status }} variant={status === 'PUBLISHED' ? 'primary' : 'secondary'} confirm={status === 'CLOSED' ? 'ปิดรับสมัครตำแหน่งนี้? ครูจะสมัครเพิ่มเติมไม่ได้' : undefined}>{status === 'PUBLISHED' ? 'เผยแพร่' : jobLabels[status]}</ActionButton>)}</>}</div></td></tr>)}</tbody></table></div> : <EmptyState title="ยังไม่มีประกาศงาน" description="เริ่มต้นด้วยตำแหน่งแรกที่โรงเรียนของคุณกำลังมองหา" href={member.role === 'RECRUITER' ? undefined : '/school/jobs/new'} label="สร้างประกาศงาน"/>}<p className="summary-note">คุณสมบัติและแบบฟอร์มของงานที่เผยแพร่แล้วถูกล็อก หากเปลี่ยนเงื่อนไขให้สร้างประกาศใหม่</p></>; }
+}) { const jobs = await schoolJobs(school.id); return <><PageHeading title="ประกาศงาน" description="จัดการตำแหน่งที่เปิดรับและฉบับร่างของโรงเรียน" action={member.role !== 'RECRUITER' && <ButtonLink href="/school/jobs/new"><Plus size={16}/>สร้างประกาศงาน</ButtonLink>}/><VerificationStep school={school} member={member} reason="เผยแพร่ได้เมื่อโรงเรียนผ่านการยืนยัน"/>{jobs.length ? <div className="table-wrap"><table><thead><tr><th>ตำแหน่งงาน</th><th>อัตรา</th><th>ปิดรับ</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>{jobs.map(job => <tr key={job.id}><td><h3>{job.title}</h3><p className="muted">{job.subject_name} · {job.level}</p>{isHeld(job) && <div className="hold-note"><b>เหตุผลที่พัก</b> {job.admin_hold}{job.hold_appeal ? <small>ส่งคำขอตรวจอีกครั้งแล้ว รอทีมงานตอบ</small> : member.role !== 'RECRUITER' && <ReasonButton endpoint="jobs/review" data={{ id: job.id }} title="ขอให้ทีมงานตรวจอีกครั้ง" about={`ทีมงานพักประกาศนี้เพราะ: ${job.admin_hold}`} label="บอกทีมงานว่าทำไมประกาศนี้ควรเผยแพร่ได้" action="ส่งให้ทีมงาน">ขอตรวจอีกครั้ง</ReasonButton>}</div>}</td><td>{job.vacancies}</td><td>{date(job.closes_at)}</td><td><Badge tone={job.status === 'PUBLISHED' ? 'green' : isHeld(job) ? 'cream' : 'gray'}>{job.status === 'PUBLISHED' && new Date(job.closes_at) <= new Date() ? 'หมดเขต' : isHeld(job) ? heldLabel : jobLabels[job.status]}</Badge></td><td><div className="table-actions"><Link href={'/jobs/' + job.id} className="text-link">ดูประกาศ</Link>{member.role !== 'RECRUITER' && <>{job.status === 'DRAFT' && <Link href={`/school/jobs/${job.id}/edit`} className="btn btn-secondary">แก้ไข</Link>}{jobMoves(job).filter(status => status !== 'PUBLISHED' || school.verification === 'VERIFIED').map(status => <ActionButton key={status} endpoint="jobs/status" data={{ id: job.id, status }} variant={status === 'PUBLISHED' ? 'primary' : 'secondary'} confirm={status === 'CLOSED' ? 'ปิดรับสมัครตำแหน่งนี้? ครูจะสมัครเพิ่มเติมไม่ได้' : undefined}>{status === 'PUBLISHED' ? 'เผยแพร่' : jobLabels[status]}</ActionButton>)}</>}</div></td></tr>)}</tbody></table></div> : <EmptyState title="ยังไม่มีประกาศงาน" description="เริ่มต้นด้วยตำแหน่งแรกที่โรงเรียนของคุณกำลังมองหา" href={member.role === 'RECRUITER' ? undefined : '/school/jobs/new'} label="สร้างประกาศงาน"/>}<p className="summary-note">คุณสมบัติและแบบฟอร์มของงานที่เผยแพร่แล้วถูกล็อก หากเปลี่ยนเงื่อนไขให้สร้างประกาศใหม่</p></>; }
 export async function SchoolApplicantsSection({ school, status }: {
     school: School;
     /** The step to show first, for a link that is about it. */
@@ -98,22 +99,26 @@ export async function SchoolCandidatesSection({ user, school, member, jobId }: {
     const open = jobs.filter(job => isJobOpen(job, school.active, school.verification));
     // A post teachers can apply for is the one to look for teachers with, so the first of them is chosen already.
     const selected = jobs.find(j => j.id === jobId) ?? open[0], inviting = open.includes(selected);
-    const [invited, applications] = inviting ? await Promise.all([invitedTeachers(selected.id), schoolApplications(school.id)]) : [[], []];
+    const [invited, applications, sentToday] = inviting ? await Promise.all([invitedTeachers(selected.id), schoolApplications(school.id), invitationsToday(school.id)]) : [[], [], 0];
+    const left = Math.max(0, INVITES_PER_DAY - sentToday);
     const candidates = await discoverCandidates(user, selected);
     const rows = candidates.slice(0, CANDIDATES_SHOWN);
     return <>{heading}
         {jobs.length > 0 && <form className="toolbar" action="/school/candidates"><div className="toolbar-group"><label htmlFor="candidate-job">คะแนนตรงกับตำแหน่ง</label><select id="candidate-job" name="job" key={selected?.id} defaultValue={selected?.id ?? ''}>{!selected && <option value="">เลือกตำแหน่งงาน</option>}{jobs.map(j => <option key={j.id} value={j.id}>{j.title}{open.includes(j) ? '' : ` (${j.status === 'PUBLISHED' ? 'หมดเขต' : jobLabels[j.status]})`}</option>)}</select><button className="btn small" type="submit">แสดงผล</button></div></form>}
         <div className="notice info"><UsersRound size={20}/><div>
             <p>{inviting ? 'คุณครูที่คุณชวนจะได้รับแจ้งพร้อมลิงก์ไปที่ประกาศนี้ ' : 'ชวนคุณครูสมัครได้เมื่อมีประกาศที่เปิดรับสมัคร '}ข้อมูลติดต่อและ Resume จะเปิดให้โรงเรียนเมื่อครูส่งใบสมัครเท่านั้น</p>
-            {!inviting && <Link href="/school/jobs" className="text-link">ดูประกาศงาน<ArrowRight size={15}/></Link>}
+            {inviting ? <p>{left ? `วันนี้ส่งคำชวนได้อีก ${left} จาก ${INVITES_PER_DAY} ครั้ง` : `วันนี้ส่งคำชวนครบ ${INVITES_PER_DAY} ครั้งแล้ว ส่งต่อได้พรุ่งนี้`}</p>
+                : <Link href="/school/jobs" className="text-link">ดูประกาศงาน<ArrowRight size={15}/></Link>}
         </div></div>
         {candidates.length > rows.length && <p className="candidate-count">แสดง {rows.length} คน{selected ? 'ที่ตรงกับตำแหน่งนี้มากที่สุด' : 'ที่อัปเดตโปรไฟล์ล่าสุด'} จากคุณครูทั้งหมด {candidates.length} คน</p>}
         {rows.length ? <div className="candidate-grid">{rows.map(c => {
             const application = applications.find(a => a.job_id === selected?.id && a.teacher_id === c.user_id);
+            const action = !inviting ? null
+                : application ? <Link href={`/school/applicants/${application.id}`} className="text-link">สมัครแล้ว เปิดใบสมัคร<ArrowRight size={15}/></Link>
+                : invited.includes(c.user_id) ? <span className="candidate-invited"><CheckCircle2 size={17} aria-hidden="true"/>ชวนแล้ว</span>
+                : left > 0 && <ActionButton endpoint="candidates/invite" data={{ job_id: selected.id, teacher_id: c.user_id }}>ชวนสมัครงานนี้</ActionButton>;
             return <article className="candidate-card" key={c.user_id}><span className="avatar">{c.name.slice(0, 1)}</span><h3>{c.name}</h3><p>{c.headline}</p><p style={{ marginTop: 12 }}>{c.province} · ประสบการณ์ {c.years} ปี</p><Badge>{c.subject_name || 'ยังไม่ระบุสาระ'}</Badge>{selected && <span className="match-score"><Sparkles size={13}/>ตรงกับตำแหน่ง {c.score ?? 0}%</span>}
-                {inviting && <div className="candidate-action">{application ? <Link href={`/school/applicants/${application.id}`} className="text-link">สมัครแล้ว เปิดใบสมัคร<ArrowRight size={15}/></Link>
-                    : invited.includes(c.user_id) ? <span className="candidate-invited"><CheckCircle2 size={17} aria-hidden="true"/>ชวนแล้ว</span>
-                    : <ActionButton endpoint="candidates/invite" data={{ job_id: selected.id, teacher_id: c.user_id }}>ชวนสมัครงานนี้</ActionButton>}</div>}
+                {action && <div className="candidate-action">{action}</div>}
             </article>;
         })}</div> : <EmptyState title="ยังไม่มีคุณครูเปิดให้ค้นพบโปรไฟล์" description="ระหว่างนี้คุณครูยังสมัครเข้ามาทางประกาศงานได้ตามปกติ" href="/school/jobs" label="ดูประกาศงาน"/>}
     </>;

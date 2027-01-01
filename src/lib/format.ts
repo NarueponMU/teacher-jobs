@@ -10,7 +10,17 @@ export function date(value: string | undefined | null, withTime = false) {
 }
 /** The time in Thailand. Intl is left out of it: some versions of Node add น. to a Thai time and others do not. */
 export const time = (value: string) => `${localDateTime(value).slice(11)} น.`;
-export function daysLeft(value: string, at = Date.now()) { return Math.max(0, Math.ceil((new Date(value).getTime() - at) / 86400000)); }
+/** Which day it is in Thailand, as a number: two moments of the same day there give the same one. */
+export const bangkokDay = (value: string | number | Date) => Math.floor((new Date(value).getTime() + 7 * 3600000) / 86400000);
+/** When the day it is in Thailand began there, as the database writes a time. */
+export const bangkokMidnight = (at = Date.now()) => new Date(bangkokDay(at) * 86400000 - 7 * 3600000).toISOString();
+/** How many days from now on the calendar in Thailand; 0 is today. */
+export const daysLeft = (value: string, at = Date.now()) => Math.max(0, bangkokDay(value) - bangkokDay(at));
+/** When a post closes, to follow ปิดรับ: "ใน 3 วัน", and on the last day "วันนี้ 16:30 น." */
+export function closingIn(value: string, at = Date.now()) {
+    const days = daysLeft(value, at);
+    return days ? `ใน ${days} วัน` : `วันนี้ ${time(value)}`;
+}
 export const localDateTime = (value: string) => new Date(new Date(value).getTime() + 7 * 3600000).toISOString().slice(0, 16);
 /** คุณ and a first name. Thai names follow it directly; a name in another script needs a space. */
 export function courtesyName(name: string) {

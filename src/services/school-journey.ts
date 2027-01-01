@@ -2,7 +2,7 @@ import type { ApplicationStatus, ApplicationView, Interview, JobView, School } f
 import { date } from '../lib/format.ts';
 import { daysAway } from './journey.ts';
 import type { NextStep, Stop } from './journey.ts';
-import { asksForPapers, isJobOpen, schoolDetailsMissing } from './rules.ts';
+import { asksForPapers, isHeld, isJobOpen, schoolDetailsMissing } from './rules.ts';
 
 /* Where a school stands between signing up and a new teacher, and the one thing worth doing next. The stops, the picture and
    the button of /school all come from here, as those of /teacher come from `teacherJourney`. */
@@ -99,6 +99,9 @@ export function schoolJourney<I extends InterviewFact>({ school, canManage, jobs
             return { title: hired.length === 1 ? `ยินดีด้วย ได้ ${hired[0].teacher_name} มาร่วมทีมแล้ว` : `ยินดีด้วย ได้ครูใหม่แล้ว ${hired.length} คน`, text: 'มีตำแหน่งต่อไปเมื่อไร ลงประกาศได้เลย', label: 'ลงประกาศตำแหน่งต่อไป', href: '/school/jobs/new' };
         if (drafts.length)
             return { title: 'ฉบับร่างเลยวันปิดรับแล้ว', text: `${drafts[0].title} เลือกวันปิดรับใหม่ก่อนเผยแพร่`, label: 'แก้วันปิดรับสมัคร', href: `/school/jobs/${drafts[0].id}/edit` };
+        const held = jobs.find(isHeld);
+        if (held)
+            return { title: 'ทีมงานพักประกาศของคุณไว้', text: `${held.title}: ${held.admin_hold}`, label: 'ดูประกาศงาน', href: '/school/jobs' };
         return jobs.length ? { title: 'ตอนนี้ไม่มีประกาศที่เปิดรับ', text: 'เปิดประกาศที่พักไว้อีกครั้ง หรือลงประกาศใหม่', label: 'ดูประกาศงาน', href: '/school/jobs' }
             : { title: 'ลงประกาศงานแรกได้แล้ว', text: 'บอกตำแหน่ง คุณสมบัติ และสิ่งที่คุณครูจะได้รับ', label: 'สร้างประกาศงาน', href: '/school/jobs/new' };
     };

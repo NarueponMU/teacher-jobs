@@ -81,11 +81,14 @@ export async function login(input: unknown, client: string) {
     await rateLimit(emailLimit, 8, 15);
     const row = (await query<User & {
         password_hash: string;
+        suspended_for: string;
     }>('SELECT * FROM users WHERE email=$1', [data.email]))[0];
     // Fixed dummy hash keeps unknown accounts on the same password verification path.
     const dummy = '00000000000000000000000000000000:' + '00'.repeat(64);
     const valid = await verifyPassword(data.password, row?.password_hash ?? dummy);
-    assert(valid && row?.active, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 401);
+    assert(valid && row, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 401);
+    // Only whoever knows the password learns that the account exists and why it is suspended.
+    assert(row.active, 'บัญชีนี้ถูกระงับการใช้งาน' + (row.suspended_for && ` เหตุผล: ${row.suspended_for}`), 403);
     await query('DELETE FROM login_limits WHERE id=$1', [emailLimit]);
     return { user: await getUser(row.id), token: await createSession(row.id) };
 }

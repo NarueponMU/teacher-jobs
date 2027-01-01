@@ -2,7 +2,9 @@ export const applicationLabels: Record<string, string> = { SUBMITTED: 'ส่ง
 /** What a school does to bring an application to each status, for the button that does it. */
 export const applicationActions: Record<string, string> = { UNDER_REVIEW: 'เริ่มพิจารณา', SHORTLISTED: 'ให้ผ่านการคัดกรอง', OFFERED: 'เสนอการจ้าง', HIRED: 'ยืนยันการจ้าง', REJECTED: 'ไม่ผ่านการคัดเลือก' };
 export const jobLabels: Record<string, string> = { DRAFT: 'ฉบับร่าง', PUBLISHED: 'เปิดรับสมัคร', PAUSED: 'พักประกาศ', CLOSED: 'ปิดรับสมัคร', EXPIRED: 'หมดเขต', ARCHIVED: 'เก็บถาวร' };
-export const verificationLabels: Record<string, string> = { DRAFT: 'ยังไม่ส่งตรวจสอบ', PENDING: 'รอตรวจสอบ', VERIFIED: 'ยืนยันแล้ว', NEEDS_INFO: 'ขอข้อมูลเพิ่มเติม' };
+/** In place of its status, for a post that an administrator took off the site. */
+export const heldLabel = 'ทีมงานพักไว้';
+export const verificationLabels: Record<string, string> = { DRAFT: 'ยังไม่ส่งตรวจสอบ', PENDING: 'รอตรวจสอบ', VERIFIED: 'ยืนยันแล้ว', NEEDS_INFO: 'ขอข้อมูลเพิ่มเติม', OUTDATED: 'ยกเลิกเพราะข้อมูลโรงเรียนเปลี่ยน' };
 export const interviewLabels: Record<string, string> = { SCHEDULED: 'รอตอบรับ', ACCEPTED: 'ตอบรับแล้ว', DECLINED: 'ปฏิเสธนัด', RESCHEDULE_REQUESTED: 'ขอเลื่อนนัด', COMPLETED: 'เสร็จสิ้น', CANCELLED: 'ยกเลิก' };
 export const schoolTypes = ['โรงเรียนเอกชน', 'โรงเรียนรัฐบาล', 'โรงเรียนนานาชาติ', 'โรงเรียนสองภาษา', 'โรงเรียนสาธิต', 'โรงเรียนอาชีวศึกษา', 'อื่น ๆ'];
 export const levels = ['ปฐมวัย', 'ประถมศึกษา', 'มัธยมศึกษาตอนต้น', 'มัธยมศึกษาตอนปลาย', 'อาชีวศึกษา'];

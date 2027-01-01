@@ -5,7 +5,7 @@ import { AppError, assert } from '@/lib/errors';
 import { currentUser } from '@/lib/session';
 import { clientKey } from '@/lib/client-ip';
 import { login, register, tokenHash, rateLimit } from '@/services/auth';
-import { saveProfile, saveSchool, submitVerification, saveJob, setJobStatus, adminAction } from '@/services/organizations';
+import { saveProfile, saveSchool, submitVerification, saveJob, setJobStatus, askForReview, adminAction } from '@/services/organizations';
 import { applyToJob, setApplicationStatus, scheduleInterview, respondInterview, addNote, inviteToApply } from '@/services/applications';
 import { uploadDocument, downloadDocument } from '@/services/documents';
 import { MAX_PDF_BYTES } from '@/lib/document-limits';
@@ -155,6 +155,10 @@ export async function POST(request: NextRequest, context: Context) {
             await setJobStatus(user, string('id'), string('status'));
             return NextResponse.json({ message: 'อัปเดตสถานะประกาศแล้ว' });
         }
+        if (route === 'jobs/review') {
+            await askForReview(user, string('id'), string('note'));
+            return NextResponse.json({ message: 'ส่งให้ทีมงานตรวจอีกครั้งแล้ว' });
+        }
         if (route === 'applications') {
             const appId = await applyToJob(user, data);
             return NextResponse.json({ id: appId, redirect: `/teacher/applications/${appId}` });
@@ -202,7 +206,7 @@ export async function POST(request: NextRequest, context: Context) {
             return NextResponse.json({ message: 'อ่านการแจ้งเตือนแล้ว' });
         }
         if (route === 'admin') {
-            await adminAction(user, { action: string('action'), id: string('id'), note: typeof data.note === 'string' ? data.note : undefined });
+            await adminAction(user, { action: string('action'), id: string('id'), note: typeof data.note === 'string' ? data.note : undefined, submission: typeof data.submission === 'string' ? data.submission : undefined });
             return NextResponse.json({ message: 'ดำเนินการเรียบร้อยแล้ว' });
         }
         throw new AppError('ไม่พบคำสั่งนี้', 404);

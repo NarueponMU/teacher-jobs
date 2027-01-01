@@ -6095,6 +6095,14 @@ html:has(.hall-bar) { scroll-padding-bottom: 104px; }
 }
 
 .overview-none { color: var(--muted); font-size: 15px; line-height: 1.7; }
+.hold-note { margin-top: 8px; max-width: 46ch; color: var(--ink); font-size: 14px; line-height: 1.55; }
+.hold-note b { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+.hold-note small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.hold-note .btn { display: flex; margin-top: 10px; }
+.confirm-dialog form { margin-top: 18px; }
+.hold-case { display: grid; gap: 2px; max-width: 65ch; margin: 0 0 18px; font-size: 15px; line-height: 1.6; }
+.hold-case dt { color: var(--muted); font-size: 13px; }
+.hold-case dd { margin: 0 0 10px; overflow-wrap: anywhere; white-space: pre-line; }
 .candidate-count { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .candidate-action { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .candidate-action .btn { width: 100%; min-height: 44px; }
