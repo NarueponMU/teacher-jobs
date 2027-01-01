@@ -17,12 +17,14 @@ const names: Record<Step, [name: string, short: string]> = { check: ['ข้อ�
 const licenseLabels: Record<string, string> = { VALID: 'มีใบอนุญาต', PENDING: 'กำลังดำเนินการ', EXPIRED: 'หมดอายุ', NONE: 'ยังไม่มี' };
 const NO_ANSWERS: Record<string, string> = {};
 
-export function ApplicationForm({ job, profile, fields, user, resumeName }: {
+export function ApplicationForm({ job, profile, fields, user, resumeName, notice }: {
     job: Pick<JobView, 'id' | 'title' | 'school_name' | 'form_version_id'>;
     profile: Profile;
     fields: FormField[];
     user: Pick<User, 'id' | 'name' | 'email'>;
     resumeName?: string;
+    /** What to know before sending, above the consent. */
+    notice?: ReactNode;
 }) {
     const router = useRouter();
     const { values: answers, setValues: setAnswers } = useDraft(`apply:${user.id}:${job.id}`, NO_ANSWERS);
@@ -119,6 +121,7 @@ export function ApplicationForm({ job, profile, fields, user, resumeName }: {
                 <div className="step-head"><h2 id="step-title" tabIndex={-1}>ตรวจอีกครั้งก่อนส่ง</h2><p>ใบสมัครตำแหน่ง{job.title} ถึง{job.school_name}</p></div>
                 <Sheet title="ผู้สมัคร" edit={<button type="button" className="text-link" onClick={() => open('check')}>ดูข้อมูลทั้งหมด</button>} rows={[['ชื่อ', user.name], ['อีเมล', user.email], ['เบอร์โทรศัพท์', profile.phone]]}/>
                 {fields.length > 0 && <Sheet title="คำตอบของคุณ" edit={<button type="button" className="text-link" onClick={() => open('questions')}>แก้คำตอบ</button>} rows={fields.map(field => [field.label, answers[field.id]])} long/>}
+                {notice}
                 <div className="step-consent" data-invalid={consentError ? '' : undefined}>
                     <label className="checkbox-row"><input type="checkbox" name="consent" id="consent" checked={consent} required aria-invalid={!!consentError} aria-describedby={`consent-hint${consentError ? ' consent-error' : ''}`} onChange={e => { setConsent(e.target.checked); setConsentError(''); }}/>
                         <span>ฉันยืนยันว่าข้อมูลถูกต้อง และยินยอมให้โรงเรียนนี้เข้าถึงข้อมูลใบสมัครเพื่อพิจารณาการจ้างงาน</span></label>

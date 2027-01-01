@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Mail, Settings2, ShieldCheck, HeartHandshake } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CircleAlert, Mail, Settings2, ShieldCheck, HeartHandshake } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { footerFor, menuFor } from '@/lib/navigation';
 import { currentUser } from '@/lib/session';
@@ -37,5 +37,6 @@ export function VerificationStep({ school, member, reason }: { school: School; m
     return <div className="notice"><ShieldCheck size={22}/><div><h3>{reason}</h3><p>{text}</p><Link href={href} className="text-link">{label}<ArrowRight size={15}/></Link></div></div>;
 }
 export function SetupNotice() { return <div className="notice"><Settings2 size={22}/><div><h3>เริ่มต้นด้วยข้อมูลโรงเรียน</h3><p>บอกข้อมูลและส่งตรวจสอบ เพื่อให้คุณครูมั่นใจในทุกโอกาส</p><Link href="/school/profile" className="text-link">เติมข้อมูลโรงเรียน<ArrowRight size={15}/></Link></div></div>; }
-export const SuspendedNotice = () => <div className="notice error"><p>โรงเรียนถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ</p></div>;
+export const SuspendedNotice = ({ reason }: { reason: string }) => <div className="notice error"><CircleAlert size={22} aria-hidden="true"/><div><h3>โรงเรียนถูกระงับการใช้งาน</h3>
+    <p>ประกาศงานไม่แสดงต่อคุณครู และจัดการผู้สมัครไม่ได้จนกว่าทีมงานจะคืนสิทธิ์</p>{reason && <div className="hold-note"><b>เหตุผลที่ระงับ</b> {reason}</div>}</div></div>;
 export function ContactNote() { return <div className="notice"><Mail size={22}/><div><h3>ต้องการความช่วยเหลือ?</h3><p>ระบบนี้เป็นต้นแบบสำหรับพัฒนาและทดสอบ ยังไม่มีฝ่ายบริการหรือการส่งอีเมลจริง</p></div></div>; }

@@ -1,0 +1,2 @@
+ALTER TABLE schools ADD COLUMN suspended_for TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN suspended_for TEXT NOT NULL DEFAULT '';

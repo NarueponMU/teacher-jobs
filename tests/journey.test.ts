@@ -12,7 +12,7 @@ const ready = { ...nothing, profile };
 const application = (status: ApplicationStatus, more: Partial<ApplicationView> = {}): ApplicationView => ({
     id: `a-${status}`, job_id: 'j', teacher_id: 't', school_id: 's', status, snapshot: '{}', answers: '{}', form_version_id: null,
     created_at: '2026-12-20T00:00:00.000Z', updated_at: '2026-12-21T00:00:00.000Z', job_title: 'ครูคณิตศาสตร์', school_name: 'โรงเรียนทดสอบ',
-    teacher_name: 'ครู', teacher_email: 't@example.test', province: 'กรุงเทพมหานคร', subject_id: 'math', ...more,
+    teacher_name: 'ครู', teacher_email: 't@example.test', teacher_active: 1, province: 'กรุงเทพมหานคร', subject_id: 'math', ...more,
 });
 const interview = (status: string, starts_at = '2026-12-25T16:26:00.000Z', application_id = 'a-INTERVIEW_SCHEDULED') => ({
     id: `i-${status}-${starts_at}`, application_id, starts_at, mode: 'ONLINE', location: '', details: '', status, created_at: '2026-12-20T00:00:00.000Z',
@@ -55,6 +55,8 @@ test('a saved job comes before looking for more, the one that closes first on to
     const { next } = teacherJourney(facts, at);
     assert.equal(next.href, '/jobs/soon');
     assert.match(next.text, /ครูศิลปะ.*ปิดรับใน 3 วัน/);
+    const today = { ...soon, closes_at: '2026-12-23T09:30:00.000Z' };
+    assert.match(teacherJourney({ ...facts, jobs: [job, today] }, at).next.text, /ครูศิลปะ.*ปิดรับวันนี้ 16:30 น\./);
     // One already applied for, or no longer open, is not something to do.
     assert.equal(teacherJourney({ ...facts, saved: ['j', 'gone'], applications: [application('REJECTED')] }, at).next.href, '/jobs?sort=recommended');
 });

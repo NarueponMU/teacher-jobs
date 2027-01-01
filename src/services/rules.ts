@@ -1,4 +1,4 @@
-import type { ApplicationStatus, Job, JobView, Profile, School } from '../lib/types.ts';
+import type { ApplicationStatus, ApplicationView, Interview, Job, JobView, Profile, School } from '../lib/types.ts';
 import { profileSections } from '../lib/profile-form.ts';
 import type { ProfilePart } from '../lib/profile-form.ts';
 export { profileSections };
@@ -11,9 +11,23 @@ export function canTransition(from: ApplicationStatus, to: ApplicationStatus, ac
         return ['HIRED', 'OFFER_DECLINED'].includes(to) ? from === 'OFFERED' : to === 'WITHDRAWN' && !['HIRED', 'REJECTED', 'WITHDRAWN', 'OFFER_DECLINED'].includes(from);
     return transitions[from]?.includes(to) ?? false;
 }
+/** The answers a teacher may give to an interview now: any but the one already given, until the school replaces it. Turning it down is final. */
+export const interviewAnswers = ({ status }: Pick<Interview, 'status'>) =>
+    ['SCHEDULED', 'ACCEPTED', 'RESCHEDULE_REQUESTED'].includes(status) ? ['ACCEPTED', 'RESCHEDULE_REQUESTED', 'DECLINED'].filter(answer => answer !== status) : [];
 export function isJobOpen(job: Pick<Job, 'status' | 'opens_at' | 'closes_at'>, schoolActive = 1, verified = 'VERIFIED', at = new Date()) { return job.status === 'PUBLISHED' && schoolActive === 1 && verified === 'VERIFIED' && new Date(job.opens_at) <= at && new Date(job.closes_at) > at; }
-/** Whether anyone may read this post: it was published, by a school that is verified and not suspended. It stays readable after it closes. */
-export const isJobPublic = (job: Pick<JobView, 'published_at' | 'school_active' | 'verification'>) => !!job.published_at && !!job.school_active && job.verification === 'VERIFIED';
+const moves: Record<string, string[]> = { DRAFT: ['PUBLISHED', 'ARCHIVED'], PUBLISHED: ['PAUSED', 'CLOSED'], PAUSED: ['PUBLISHED', 'CLOSED'], CLOSED: ['ARCHIVED'], EXPIRED: ['ARCHIVED'], ARCHIVED: [] };
+/** Taken off the site by an administrator, who alone can let it back. */
+export const isHeld = (job: Pick<Job, 'status' | 'admin_hold'>) => job.status === 'PAUSED' && !!job.admin_hold;
+/** What its school may do with a post next. */
+export const jobMoves = (job: Pick<Job, 'status' | 'admin_hold'>) => (moves[job.status] ?? []).filter(next => next !== 'PUBLISHED' || !isHeld(job));
+/** The fewest letters that say why. */
+export const MIN_REASON = 6;
+/** The most a month, in baht, that a post may offer or a teacher ask for. */
+export const MAX_SALARY = 500000;
+/** How many invitations a school may send in a day, for all its posts and members together. */
+export const INVITES_PER_DAY = 30;
+/** Whether anyone may read this post: it was published, by a school that is verified and not suspended, and no administrator took it off the site. It stays readable after it closes. */
+export const isJobPublic = (job: Pick<JobView, 'published_at' | 'school_active' | 'verification' | 'admin_hold'>) => !!job.published_at && !!job.school_active && job.verification === 'VERIFIED' && !job.admin_hold;
 /** Why nobody can be hired for this job now, if so: an offer stays open while its places fill up with others. */
 export function offerProblem(job: Pick<JobView, 'vacancies' | 'school_active'>, hired: number) {
     if (!job.school_active)
@@ -21,12 +35,21 @@ export function offerProblem(job: Pick<JobView, 'vacancies' | 'school_active'>, 
     if (hired >= job.vacancies)
         return 'ตำแหน่งนี้รับครบจำนวนแล้ว';
 }
+/** Why the school cannot take this applicant to `next` now, if so. It can turn one down at any time. */
+export function stepProblem(next: ApplicationStatus, { teacher_active }: Pick<ApplicationView, 'teacher_active'>, job: Parameters<typeof offerProblem>[0], hired: number) {
+    if (next === 'REJECTED')
+        return;
+    if (!teacher_active)
+        return 'บัญชีผู้สมัครใช้งานไม่ได้ในตอนนี้';
+    if (next === 'OFFERED' || next === 'HIRED')
+        return offerProblem(job, hired);
+}
 /** What a school has yet to say about itself (as the form for it requires) before it can ask for verification. */
 export function schoolDetailsMissing(school: Pick<School, 'district' | 'about'>) {
     return [...(school.district.trim() ? [] : ['อำเภอ']), ...(school.about.trim().length >= 20 ? [] : ['คำแนะนำโรงเรียน'])];
 }
 export const isSchoolProfileComplete = (school: Pick<School, 'district' | 'about'>) => !schoolDetailsMissing(school).length;
-/** What the papers prove about a school. Changing any of it once verified takes new papers, and the open posts are hidden until those are checked. */
+/** What the papers prove about a school. Changing any of it once they are sent takes new papers, and the open posts of a verified school are hidden until those are checked. */
 const identity = ['name', 'school_type', 'province'] as const;
 export const identityChanges = (old: Pick<School, typeof identity[number]>, changed: Pick<School, typeof identity[number]>) => identity.filter(field => old[field] !== changed[field]);
 /** The papers are the school's to send: none have been yet, or more were asked for. */

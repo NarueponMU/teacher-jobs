@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stoodStill } from './for-schools-tools';
 import { open } from './open';
 
 const number = (text: string | null) => Number(text!.match(/[\d,]+/)![0].replace(',', ''));
@@ -76,7 +77,9 @@ test('each option says how many openings it leaves, and one that leaves none can
     const none = option(page, 'อาชีวศึกษา');
     await expect(none.locator('b')).toHaveText(/^0/);
     const before = page.url();
-    // Pressed like a person does: Playwright's own click waits for a control that is not disabled.
+    // Pressed like a person does: Playwright's own click waits for a control that is not disabled. Its clicks
+    // above can scroll the page, which glides, and a place measured on the way is no longer the option's.
+    await stoodStill(page);
     const box = (await none.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(400);

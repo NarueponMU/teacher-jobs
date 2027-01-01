@@ -8,7 +8,7 @@ export const sampleSkills = ['GeoGebra', 'Google Classroom', 'จัดการ
 export const sampleJob: JobView = {
     id: 'sample-job', school_id: 'sample-school', title: 'ครูคณิตศาสตร์', subject_id: 'math', subject_name: 'คณิตศาสตร์', level: 'มัธยมศึกษาตอนต้น',
     description: '', requirements: '', min_degree: 'ปริญญาตรี', min_years: 3, requires_license: 1, salary_min: 22000, salary_max: 28000,
-    job_type: 'งานประจำ', vacancies: 1, skills: JSON.stringify(sampleSkills), status: 'DRAFT', published_at: null, opens_at: at, closes_at: at,
+    job_type: 'งานประจำ', vacancies: 1, skills: JSON.stringify(sampleSkills), status: 'DRAFT', published_at: null, admin_hold: '', hold_appeal: '', opens_at: at, closes_at: at,
     form_version_id: null, created_at: at, updated_at: at, school_name: 'โรงเรียนตัวอย่างวิทยา', province: 'กรุงเทพมหานคร', district: 'บางกะปิ',
     school_type: 'โรงเรียนเอกชน', verification: 'PENDING', school_active: 1, initials: 'ตย', color: 'green',
 };

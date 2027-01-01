@@ -69,7 +69,7 @@ const menus: Record<Role, SiteMenu> = {
             { href: '/admin', label: 'ภาพรวม', icon: 'overview' },
             { href: '/admin/schools', label: 'โรงเรียน', icon: 'verify' },
             { href: '/admin/users', label: 'ผู้ใช้งาน', icon: 'people' },
-            { href: '/admin/jobs', label: 'ประกาศงาน', icon: 'jobs' },
+            { href: '/admin/jobs', label: 'ประกาศงาน', icon: 'jobs', within: ['/admin/hires'] },
             { href: '/admin/audit', label: 'ประวัติ', icon: 'history' },
         ],
         account: [publicJobs],

@@ -1,5 +1,5 @@
 import type { ApplicationStatus, ApplicationView, Interview, JobView, Profile } from '../lib/types.ts';
-import { date, daysLeft } from '../lib/format.ts';
+import { bangkokDay, closingIn, date } from '../lib/format.ts';
 import { firstOpenPart, profileErrors, profileValues } from '../lib/profile-form.ts';
 import { profileCompletion } from './rules.ts';
 
@@ -28,8 +28,6 @@ export interface JourneyFacts<I extends InterviewFact = InterviewFact> {
 type InterviewFact = Interview & { job_title: string; school_name: string };
 export interface NextStep { title: string; text: string; label: string; href: string }
 
-const DAY = 86400000;
-const bangkokDay = (value: string | Date) => Math.floor((new Date(value).getTime() + 7 * 3600000) / DAY);
 /** วันนี้, พรุ่งนี้ or อีก N วัน, by the calendar in Thailand. */
 export function daysAway(value: string, at = new Date()) {
     const days = bangkokDay(value) - bangkokDay(at);
@@ -83,10 +81,8 @@ export function teacherJourney<I extends InterviewFact>({ profile, jobs, saved, 
             return { title: 'เริ่มจากโปรไฟล์ของคุณ', text: 'กรอกครั้งเดียว ใช้สมัครได้ทุกงาน', label: 'เริ่มทำโปรไฟล์', href: profileHref };
         if (missing)
             return { title: `อีก ${missing} ช่องก็สมัครงานได้`, text: 'กรอกครั้งเดียว ใช้สมัครได้ทุกงาน', label: 'กรอกโปรไฟล์ต่อ', href: profileHref };
-        if (savedNext) {
-            const days = daysLeft(savedNext.closes_at, at.getTime());
-            return { title: 'สมัครงานที่คุณบันทึกไว้', text: `${savedNext.title} ${savedNext.school_name} ${days ? `ปิดรับใน ${days} วัน` : 'ปิดรับวันนี้'}`, label: 'ดูงานนี้', href: `/jobs/${savedNext.id}` };
-        }
+        if (savedNext)
+            return { title: 'สมัครงานที่คุณบันทึกไว้', text: `${savedNext.title} ${savedNext.school_name} ปิดรับ${closingIn(savedNext.closes_at, at.getTime())}`, label: 'ดูงานนี้', href: `/jobs/${savedNext.id}` };
         if (live.length)
             return { title: 'ใบสมัครของคุณอยู่กับโรงเรียนแล้ว', text: 'ดูได้ทุกเมื่อว่าโรงเรียนพิจารณาถึงขั้นไหน', label: 'ดูใบสมัครของฉัน', href: '/teacher/applications' };
         if (open.length)

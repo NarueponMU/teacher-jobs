@@ -28,6 +28,8 @@ export interface School {
     color: string;
     created_at: string;
     verification_note: string;
+    /** Why an administrator suspended it, while it is. */
+    suspended_for: string;
 }
 export interface FormField {
     id: string;
@@ -59,6 +61,10 @@ export interface Job {
     form_version_id: string | null;
     created_at: string;
     updated_at: string;
+    /** Why an administrator took this post off the site; empty when none did. */
+    admin_hold: string;
+    /** What the school answered to that, until an administrator has decided. */
+    hold_appeal: string;
 }
 export interface JobView extends Job {
     school_name: string;
@@ -113,8 +119,19 @@ export interface ApplicationView extends Application {
     school_name: string;
     teacher_name: string;
     teacher_email: string;
+    teacher_active: number;
     province: string;
     subject_id: string;
+}
+/** Someone recorded as hired, as far as an administrator may read it. */
+export interface Hire {
+    id: string;
+    teacher_name: string;
+    job_title: string;
+    school_name: string;
+    hired_at: string;
+    /** 1 when the teacher said yes on the site, 0 when the school recorded it. */
+    accepted: number;
 }
 export interface Timeline {
     id: string;

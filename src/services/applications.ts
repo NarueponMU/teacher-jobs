@@ -1,10 +1,10 @@
 import { query, transaction, id, now } from '../lib/db.ts';
 import { assert, isUniqueError, AppError } from '../lib/errors.ts';
-import { getJob, getProfile, getFields, getApplication, getSchoolMembership, getSchool, invitedTeachers, INVITATION, countHired } from '../repositories/index.ts';
+import { getJob, getProfile, getFields, getApplication, getSchoolMembership, getSchool, invitationsToday, invitedTeachers, INVITATION, countHired } from '../repositories/index.ts';
 import type { User, ApplicationStatus, ApplicationView, Interview, JobView, Profile } from '../lib/types.ts';
 import { json } from '../lib/types.ts';
 import { applySchema, interviewSchema } from '../schemas/index.ts';
-import { applicationMissing, isJobOpen, canTransition, offerProblem, validLicense, meetsDegree } from './rules.ts';
+import { applicationMissing, INVITES_PER_DAY, isJobOpen, canTransition, interviewAnswers, offerProblem, stepProblem, validLicense, meetsDegree } from './rules.ts';
 import { matchJob, type Scored } from './matching.ts';
 import { requireMembership, audit, notify, notifySchool, lockSchool } from './organizations.ts';
 import { applicationLabels, interviewLabels } from '../messages/th.ts';
@@ -18,6 +18,14 @@ export async function authorizedApplication(user: User, applicationId: string) {
     return application;
 }
 async function history(user: User, application: ApplicationView, status: ApplicationStatus, message = '') { await query('UPDATE applications SET status=$1,updated_at=$2 WHERE id=$3', [status, now(), application.id]); await query('INSERT INTO application_history(id,application_id,actor_id,status,message,created_at) VALUES($1,$2,$3,$4,$5,$6)', [id(), application.id, user.id, status, message, now()]); await audit(user.id, 'APPLICATION_' + status, application.id); }
+/** Refuses a step that the school cannot take with this applicant now. Call it with the school locked. */
+async function assertStep(application: ApplicationView, next: ApplicationStatus) {
+    const job = await getJob(application.job_id);
+    assert(job, 'ไม่พบงาน', 404);
+    const hired = await countHired(job.id), problem = stepProblem(next, application, job, hired);
+    assert(!problem, problem ?? '', 409);
+    return { job, hired };
+}
 export async function applyToJob(user: User, input: unknown) {
     assert(user.role === 'TEACHER', 'เฉพาะบัญชีครูที่สมัครงานได้', 403);
     const data = applySchema.parse(input);
@@ -70,15 +78,11 @@ export async function setApplicationStatus(user: User, applicationId: string, st
         const application = await authorizedApplication(user, applicationId);
         assert(canTransition(application.status, status, user.role === 'TEACHER' ? 'TEACHER' : 'SCHOOL'), 'ไม่สามารถเปลี่ยนสถานะนี้ได้ กรุณารีเฟรชข้อมูล', 409);
         assert(!['INTERVIEW_SCHEDULED', 'INTERVIEW_COMPLETED'].includes(status), 'กรุณาใช้เมนูนัดสัมภาษณ์');
-        if (status === 'HIRED') {
-            const job = await getJob(application.job_id);
-            assert(job, 'ไม่พบงาน', 404);
-            const hired = await countHired(job.id), problem = offerProblem(job, hired);
-            assert(!problem, problem ?? '', 409);
-            if (hired + 1 >= job.vacancies) {
-                await query("UPDATE job_posts SET status='CLOSED',updated_at=$1 WHERE id=$2", [now(), job.id]);
-                await audit(user.id, 'JOB_FILLED', job.id);
-            }
+        const { job, hired } = await assertStep(application, status);
+        if (status === 'HIRED' && hired + 1 >= job.vacancies) {
+            // A post the school has put in the archive stays there.
+            await query("UPDATE job_posts SET status='CLOSED',updated_at=$1 WHERE id=$2 AND status<>'ARCHIVED'", [now(), job.id]);
+            await audit(user.id, 'JOB_FILLED', job.id);
         }
         const accepted = user.role === 'TEACHER' && status === 'HIRED';
         await history(user, application, status, accepted ? 'คุณครูตอบรับข้อเสนอ' : '');
@@ -99,7 +103,9 @@ export async function scheduleInterview(user: User, input: unknown) {
         const application = await authorizedApplication(user, data.application_id);
         await requireMembership(user, application.school_id);
         assert(['SHORTLISTED', 'INTERVIEW_SCHEDULED'].includes(application.status), 'ต้องคัดเลือกผู้สมัครก่อนนัดสัมภาษณ์', 409);
-        await query("UPDATE interviews SET status='CANCELLED' WHERE application_id=$1 AND status IN ('SCHEDULED','ACCEPTED','RESCHEDULE_REQUESTED','DECLINED')", [application.id]);
+        await assertStep(application, 'INTERVIEW_SCHEDULED');
+        // One the teacher turned down keeps saying so.
+        await query("UPDATE interviews SET status='CANCELLED' WHERE application_id=$1 AND status IN ('SCHEDULED','ACCEPTED','RESCHEDULE_REQUESTED')", [application.id]);
         const interviewId = id();
         await query('INSERT INTO interviews(id,application_id,starts_at,mode,location,details,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)', [interviewId, application.id, data.starts_at, data.mode, data.location, data.details, now()]);
         await history(user, application, 'INTERVIEW_SCHEDULED', 'โรงเรียนส่งนัดสัมภาษณ์');
@@ -118,7 +124,7 @@ export async function respondInterview(user: User, interviewId: string, status: 
         assert(application.status === 'INTERVIEW_SCHEDULED', 'ใบสมัครนี้ไม่อยู่ในช่วงสัมภาษณ์', 409);
         if (user.role === 'TEACHER') {
             assert(['ACCEPTED', 'DECLINED', 'RESCHEDULE_REQUESTED'].includes(status), 'สถานะไม่ถูกต้อง');
-            assert(['SCHEDULED', 'ACCEPTED'].includes(current.status), 'นัดนี้ตอบกลับแล้ว กรุณารอนัดใหม่', 409);
+            assert(interviewAnswers(current).includes(status), 'นัดนี้ตอบกลับไม่ได้แล้ว กรุณารีเฟรชเพื่อดูนัดล่าสุด', 409);
             assert(new Date(current.starts_at) > new Date(), 'นัดนี้ผ่านไปแล้ว', 409);
             await notifySchool(application.school_id, 'ผู้สมัครตอบกลับนัดสัมภาษณ์', `${application.teacher_name}: ${interviewLabels[status]}`, `/school/applicants/${application.id}`);
         }
@@ -129,6 +135,7 @@ export async function respondInterview(user: User, interviewId: string, status: 
             if (status === 'COMPLETED') {
                 assert(current.status !== 'RESCHEDULE_REQUESTED', 'ผู้สมัครขอเลื่อนนัด กรุณานัดใหม่');
                 assert(new Date(current.starts_at) <= new Date(), 'ยังไม่ถึงเวลาสัมภาษณ์');
+                await assertStep(application, 'INTERVIEW_COMPLETED');
                 await history(user, application, 'INTERVIEW_COMPLETED', 'สัมภาษณ์เสร็จสิ้น');
             }
             await notify(application.teacher_id, 'อัปเดตนัดสัมภาษณ์', application.job_title, `/teacher/applications/${application.id}`);
@@ -155,7 +162,7 @@ export async function discoverCandidates(user: User, job?: JobView) {
         years: teacher.years, province: teacher.province, level: teacher.level, score: job ? matchJob(teacher, job)!.score : null,
     })).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 }
-/** Asks a teacher the school can find to apply for one of its open jobs. A teacher hears of a job only once. */
+/** Asks a teacher the school can find to apply for one of its open jobs. A teacher hears of a job only once, and a school asks so many times a day. */
 export async function inviteToApply(user: User, jobId: string, teacherId: string) {
     assert(user.role === 'SCHOOL', 'สำหรับโรงเรียนเท่านั้น', 403);
     await transaction(async () => {
@@ -170,6 +177,8 @@ export async function inviteToApply(user: User, jobId: string, teacherId: string
         const [found] = await query("SELECT p.user_id FROM teacher_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND p.discoverable=1 AND p.open_to_work=1 AND u.active=1", [teacherId]);
         assert(found, 'ไม่พบคุณครูที่เปิดให้ค้นพบโปรไฟล์', 404);
         assert(!(await invitedTeachers(jobId)).includes(teacherId), 'ชวนคุณครูท่านนี้แล้ว', 409);
+        // Counted with the school locked, so two members cannot both send the last one.
+        assert(await invitationsToday(job.school_id) < INVITES_PER_DAY, `วันนี้โรงเรียนส่งคำชวนครบ ${INVITES_PER_DAY} ครั้งแล้ว ส่งต่อได้พรุ่งนี้`, 429);
         await notify(teacherId, INVITATION, `${job.school_name}: ${job.title}`, `/jobs/${jobId}`);
         await audit(user.id, 'TEACHER_INVITED', jobId, teacherId);
     });

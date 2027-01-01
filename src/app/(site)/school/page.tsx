@@ -13,7 +13,7 @@ export default async function SchoolDashboard() {
         return <><PageHeading title="ยินดีต้อนรับสู่พื้นที่โรงเรียน"/><SetupNotice /></>;
     const school = await getSchool(member.school_id);
     if (!school?.active)
-        return <SuspendedNotice/>;
+        return <SuspendedNotice reason={school?.suspended_for ?? ''}/>;
     const [jobs, applications, interviews] = await Promise.all([schoolJobs(school.id), schoolApplications(school.id), listInterviews(user)]);
     const canManage = member.role !== 'RECRUITER';
     const journey = schoolJourney({ school, canManage, jobs, applications, interviews });

@@ -141,7 +141,9 @@ export function SchoolForm({ school, owner, openings = 0 }: {
     /** The papers come next: they have not been sent, or have to be sent again. */
     const onward = !school || asksForPapers(school);
     const verified = school?.verification === 'VERIFIED';
-    const proveAgain = verified ? identityChanges(kept, schoolPayload(values)) : [];
+    /** Its papers are being checked, for the name, kind and province they were sent with. */
+    const waiting = school?.verification === 'PENDING';
+    const proveAgain = verified || waiting ? identityChanges(kept, schoolPayload(values)) : [];
     const left = MIN_ABOUT - toldIn(values.about).length;
 
     const check = (fields: SchoolField[]) => setChecked(old => [...new Set([...old, ...fields])]);
@@ -225,7 +227,7 @@ export function SchoolForm({ school, owner, openings = 0 }: {
         return () => document.removeEventListener('keydown', key);
     }, []);
 
-    const status = pending ? 'กำลังบันทึก' : wrong.length ? `เหลืออีก ${wrong.length} อย่าง` : proveAgain.length ? 'บันทึกแล้วต้องยืนยันใหม่' : changed ? 'ยังไม่ได้บันทึก'
+    const status = pending ? 'กำลังบันทึก' : wrong.length ? `เหลืออีก ${wrong.length} อย่าง` : proveAgain.length ? waiting ? 'บันทึกแล้วต้องส่งเอกสารใหม่' : 'บันทึกแล้วต้องยืนยันใหม่' : changed ? 'ยังไม่ได้บันทึก'
         : dropped ? 'กลับเป็นข้อมูลที่บันทึกไว้แล้ว' : saved ? 'บันทึกข้อมูลแล้ว' : 'ข้อมูลครบแล้ว เหลือส่งเอกสาร';
     return <>
         <form ref={form} className="hall" data-kind={kindOf(values.school_type)} noValidate onSubmit={submit} onBlur={leave} aria-label="ข้อมูลโรงเรียน">
@@ -235,6 +237,7 @@ export function SchoolForm({ school, owner, openings = 0 }: {
                     <section aria-labelledby="identity-title">
                         <h2 id="identity-title">โรงเรียนของคุณ</h2>
                         {verified && <p className="hall-note">เปลี่ยนชื่อ ประเภท หรือจังหวัดเมื่อไหร่ ต้องส่งเอกสารยืนยันโรงเรียนใหม่</p>}
+                        {waiting && <p className="hall-note">ทีมงานกำลังตรวจเอกสารของคุณ ถ้าเปลี่ยนชื่อ ประเภท หรือจังหวัด ต้องส่งเอกสารใหม่</p>}
                         <div className="step-fields">
                             <Input {...typed('name')} label="ชื่อโรงเรียนภาษาไทย" required wide maxLength={200} autoComplete="organization"/>
                             <Choices name="school_type" label="ประเภทโรงเรียน" className="is-roofs" required value={values.school_type} onChange={value => set('school_type', value)} error={shown.school_type}
@@ -275,9 +278,9 @@ export function SchoolForm({ school, owner, openings = 0 }: {
                 </div>}
             </div>
         </form>
-        {asking && <Confirmation title="ต้องยืนยันโรงเรียนใหม่" action="บันทึกและไปยืนยันใหม่" onCancel={() => setAsking(false)} onConfirm={save}>
+        {asking && <Confirmation title={waiting ? 'ต้องส่งเอกสารใหม่' : 'ต้องยืนยันโรงเรียนใหม่'} action={waiting ? 'บันทึกและไปส่งเอกสาร' : 'บันทึกและไปยืนยันใหม่'} onCancel={() => setAsking(false)} onConfirm={save}>
             <dl className="hall-changes">{proveAgain.map(field => <div key={field}><dt>{schoolFieldNames[field]}</dt><dd><del>{kept[field]}</del><ArrowRight size={16} aria-label="เป็น"/><ins>{schoolPayload(values)[field]}</ins></dd></div>)}</dl>
-            <p>{openings ? `ประกาศที่เปิดรับอยู่ ${openings} ตำแหน่งจะหยุดแสดง จนกว่าทีมงานจะตรวจเอกสารชุดใหม่เสร็จ` : 'จะเผยแพร่ประกาศงานได้อีกครั้ง เมื่อทีมงานตรวจเอกสารชุดใหม่เสร็จ'}</p>
+            <p>{waiting ? 'เอกสารที่ส่งไว้จะถูกยกเลิก เพราะเป็นของข้อมูลเดิม ทีมงานจะเริ่มตรวจอีกครั้งเมื่อคุณส่งเอกสารที่ตรงกับข้อมูลใหม่' : openings ? `ประกาศที่เปิดรับอยู่ ${openings} ตำแหน่งจะหยุดแสดง จนกว่าทีมงานจะตรวจเอกสารชุดใหม่เสร็จ` : 'จะเผยแพร่ประกาศงานได้อีกครั้ง เมื่อทีมงานตรวจเอกสารชุดใหม่เสร็จ'}</p>
         </Confirmation>}
     </>;
 }

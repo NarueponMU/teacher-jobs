@@ -95,7 +95,7 @@ flowchart TD
 | Apply | `/jobs/:id/apply` (teacher session required) |
 | Teacher | `/teacher`, `/teacher/profile`, `/teacher/saved`, `/teacher/applications`, `/teacher/applications/:id`, `/teacher/interviews`, `/teacher/notifications` |
 | School | `/school`, `/school/profile`, `/school/verification`, `/school/jobs`, `/school/jobs/new`, `/school/jobs/:id/edit`, `/school/applicants`, `/school/applicants/:id`, `/school/candidates`, `/school/interviews`, `/school/notifications` |
-| Admin | `/admin`, `/admin/schools`, `/admin/users`, `/admin/jobs`, `/admin/audit`, `/admin/notifications` |
+| Admin | `/admin`, `/admin/schools`, `/admin/users`, `/admin/jobs`, `/admin/hires`, `/admin/audit`, `/admin/notifications` |
 
 Every area except Authentication lives in the `(site)` route group, whose layout holds the menu bar. `/teacher/recommended` redirects to `/jobs?sort=recommended`. `/login` and `/register` are for visitors: whoever is signed in goes on to `next`, or to their own first page (`requireVisitor`). Every page of a school or a teacher, and the application form, checks the session itself and passes its address to `requireUser(role, from)`, so signing in leads back to it; the layouts above cannot know that address.
 

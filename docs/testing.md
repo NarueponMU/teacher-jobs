@@ -47,7 +47,8 @@ TEST_DATABASE_URL=postgres://teachmatch:teachmatch_local_only@127.0.0.1:55432/te
 - Capacity guard for new applications and concurrent hires.
 - Submission-time minimum degree, valid license and elapsed deadline checks.
 - Candidate discovery opt-in/open-to-work and contact/document redaction.
-- Inviting a teacher: only to an own open job, only a teacher who can be found and has not applied, once even when two members press together.
+- Inviting a teacher: only to an own open job, only a teacher who can be found and has not applied, once even when two members press together, and no more than the day's limit.
+- A hire recorded by mistake: only an administrator takes it back, once and with a reason; both sides are told, and the place can be filled again.
 - Recruiter permission restrictions and immediate revocation on membership removal.
 - Suspended school visibility/access; re-verification after identity changes.
 - Persistent rate limit and audit records.

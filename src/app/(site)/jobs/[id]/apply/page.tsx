@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { requireUser } from '@/lib/session';
 import { getDocument, getFields, getJob, getProfile, teacherApplications } from '@/repositories';
 import { PublicLayout } from '@/components/layouts';
-import { ButtonLink, PageHeading } from '@/components/ui';
+import { ButtonLink, OfficialProcessNote, PageHeading } from '@/components/ui';
 import { ApplicationForm } from '@/components/application-form';
 import { LetterArt } from '@/components/paper-art';
 import { applicationNeeds, isJobOpen, isJobPublic } from '@/services/rules';
@@ -34,6 +34,6 @@ export default async function Apply({ params }: { params: Promise<{ id: string }
                         <span>{need.text}<small>อยู่ในส่วน{profileParts.find(part => part.id === need.part)!.name}</small></span><ArrowRight size={17} aria-hidden="true"/></Link></li>)}</ul></div>
             </div>
             : <ApplicationForm job={{ id: job.id, title: job.title, school_name: job.school_name, form_version_id: job.form_version_id }} user={{ id: user.id, name: user.name, email: user.email }} profile={profile}
-                fields={await getFields(job.form_version_id)} resumeName={profile.resume_id ? (await getDocument(profile.resume_id))?.name : undefined}/>}
+                fields={await getFields(job.form_version_id)} resumeName={profile.resume_id ? (await getDocument(profile.resume_id))?.name : undefined} notice={<OfficialProcessNote schoolType={job.school_type}/>}/>}
     </div></PublicLayout>;
 }
