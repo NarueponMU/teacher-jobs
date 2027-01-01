@@ -20,12 +20,16 @@ test('typing shows the matching openings on the laptop, as many as the jobs page
         await expect(page).toHaveURL(url => url.pathname === '/' && url.searchParams.get('q') === 'คณิตศาสตร์', { timeout: 3000 });
     }).toPass();
     await expect(results(page)).toContainText('ดูงานที่พบ');
-    for (const row of await page.locator('.mb-list li').all())
-        await expect(row).toContainText('คณิตศาสตร์');
+    await expect(page.locator('#latest-jobs-title')).toHaveText('งานที่พบ');
+    const rows = await page.locator('.mb-list a').evaluateAll(links => links.map(link => link.getAttribute('href')));
+    expect(rows.length).toBeGreaterThan(0);
     const found = await count(page);
     expect(found).toBeGreaterThan(0);
     await results(page).getByRole('link').click();
     await expect(page.locator('#job-results-title')).toHaveText(`พบ ${found} ตำแหน่งงาน`);
+    // The same openings, and not only their number. The word may be the subject's, and in no title.
+    for (const href of rows)
+        await expect(page.locator(`.job-title-link[href="${href}"]`)).toBeVisible();
 });
 
 test('Enter opens the jobs page with both fields, and Back keeps the search', async ({ page }) => {

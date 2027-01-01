@@ -128,7 +128,8 @@ test('the order can be changed: the most openings, what closes soonest, or by na
     await expect(page.locator('.house').first()).toContainText('10 ตำแหน่ง');
     await page.locator('#school-sort').selectOption('closing');
     await expect.poll(() => param(page, 'sort')).toBe('closing');
-    const days = await page.locator('.house-foot').evaluateAll(feet => feet.map(foot => Number(foot.textContent!.match(/ใน (\d+) วัน/)?.[1] ?? 0)));
+    // Today is before tomorrow, and a school with nothing open comes last.
+    const days = await page.locator('.house-foot').evaluateAll(feet => feet.map(foot => foot.textContent!.includes('วันนี้') ? 0 : Number(foot.textContent!.match(/ใน (\d+) วัน/)?.[1] ?? 999)));
     expect(days).toEqual(days.toSorted((a, b) => a - b));
     await page.locator('#school-sort').selectOption('name');
     await expect.poll(() => param(page, 'sort')).toBe('name');
@@ -141,7 +142,7 @@ test('a school with ten openings shows three subjects and opens to all of them w
     await page.setViewportSize({ width: 1470, height: 900 });
     await open(page, '/schools');
     const more = house(page, BUSY).locator('.more-rooms');
-    const places = () => page.locator('.house').evaluateAll(cards => cards.map(card => { const { x, y, height } = card.getBoundingClientRect(); return [x, y + scrollY, height].map(Math.round).join(); }));
+    const places = () => page.locator('.house').evaluateAll(cards => cards.map(card => { const { x, y, height } = card.getBoundingClientRect(); return [x, y + scrollY, height]; }));
     const before = await places();
     const folded = async () => { await expect(rooms(page, BUSY)).toHaveCount(3); await expect(more).toHaveText('อีก 4 วิชา'); };
     await folded();
@@ -149,7 +150,10 @@ test('a school with ten openings shows three subjects and opens to all of them w
     await expect(rooms(page, BUSY)).toHaveCount(7);
     await expect(more).toHaveText('ย่อ');
     await expect(more).toBeFocused();
-    expect(await places()).toEqual(before);
+    // By less than a pixel: the opened card rounds the height of its row, which moves the rows below by a fifth of one.
+    const after = await places();
+    expect(after).toHaveLength(before.length);
+    expect(Math.max(...after.flatMap((place, card) => place.map((side, i) => Math.abs(side - before[card][i]))))).toBeLessThan(1);
     // One row for a subject, with its number of openings; together they are the ten.
     const each = await rooms(page, BUSY).evaluateAll(rows => rows.map(row => Number(row.querySelector('em')?.firstChild?.nodeValue ?? 1)));
     expect(each.reduce((sum, openings) => sum + openings, 0)).toBe(10);
